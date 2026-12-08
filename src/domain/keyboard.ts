@@ -1,4 +1,4 @@
-import { MODIFIERS, type Key, type Modifier } from '@/domain/keys'
+import { joinModifiers, MODIFIERS, splitModifiers, type Key, type Modifier } from '@/domain/keys'
 
 // ブラウザで押されたキーやマウスのボタンを、keyconfig.ini の表記に変える。
 // 表記はキーボードではなく Windows の配列の設定で決まる(docs/file-formats.md のキー名の節)。
@@ -133,7 +133,7 @@ const MOUSE_BUTTONS: ReadonlyMap<number, Key> = new Map([
 
 function withModifiers(base: Key, held: HeldModifiers): PressOutcome {
   const modifiers = MODIFIERS.filter((modifier) => held[MODIFIER_FLAGS[modifier]])
-  return { kind: 'assign', key: [...modifiers, base].join('+') }
+  return { kind: 'assign', key: joinModifiers(modifiers, base) }
 }
 
 // Esc はゲームでも割り当てられず、入力待ちの枠を空きにする。
@@ -152,4 +152,20 @@ export function interpretMouse(press: MousePress): PressOutcome {
 // ブラウザの配列の対応表(KeyboardLayoutMap)から見分ける。日本語配列では、英語キーボードの [ の位置が @ になる
 export function layoutOf(layoutMap: ReadonlyMap<string, string>): KeyboardLayout {
   return layoutMap.get('BracketLeft') === '@' ? 'jis' : 'us'
+}
+
+// キー本体として書ける表記。上の対応表から作れるものと、名前のないキー(`x` と大文字の16進数)
+const BASE_KEYS: ReadonlySet<Key> = new Set([
+  ...COMMON_KEYS.values(),
+  ...LAYOUT_KEYS.us.values(),
+  ...LAYOUT_KEYS.jis.values(),
+  ...MOUSE_BUTTONS.values(),
+])
+const UNNAMED_KEY = /^x[0-9A-F]{2}$/
+
+// ゲームのファイルに書いてよい表記か。外から貼られた文字を、そのままゲームのファイルに書かないために使う。
+// 修飾キーは、ゲームと同じ順で、重ならずに並んでいる必要がある
+export function isGameKey(key: Key): boolean {
+  const { modifiers, base } = splitModifiers(key)
+  return (BASE_KEYS.has(base) || UNNAMED_KEY.test(base)) && joinModifiers(modifiers, base) === key
 }

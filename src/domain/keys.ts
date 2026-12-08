@@ -113,16 +113,41 @@ function labelOf(base: string): string {
   return LABELS[base] ?? base
 }
 
-export function describeKey(key: Key): KeyDescription {
+// 修飾キーとキー本体に分ける。修飾キーは並べられた順のまま返す
+export function splitModifiers(key: Key): { modifiers: Modifier[]; base: string } {
   const modifiers: Modifier[] = []
-  let rest = key
+  let base = key
   // 修飾キーは `SHIFT+CTRL+a` のように先頭に並ぶ。キー本体の `=` や `,` は記号のまま残る
   for (;;) {
-    const plus = rest.indexOf('+')
-    const head = rest.slice(0, plus)
+    const plus = base.indexOf('+')
+    const head = base.slice(0, plus)
     if (plus <= 0 || !isModifier(head)) break
     modifiers.push(head)
-    rest = rest.slice(plus + 1)
+    base = base.slice(plus + 1)
   }
-  return { modifiers, label: labelOf(rest) }
+  return { modifiers, base }
+}
+
+// 修飾キーとキー本体から、ゲームの表記を作る。修飾キーはゲームと同じ順に並べる
+export function joinModifiers(modifiers: readonly Modifier[], base: string): Key {
+  return [...MODIFIERS.filter((modifier) => modifiers.includes(modifier)), base].join('+')
+}
+
+export function describeKey(key: Key): KeyDescription {
+  const { modifiers, base } = splitModifiers(key)
+  return { modifiers, label: labelOf(base) }
+}
+
+// 2つ以上の機能に割り当てられたキー。同じ機能の2つの枠に同じキーがあるだけなら、動作がぶつからないので含めない(D-022)
+export function duplicateKeys(bindings: Iterable<Binding>): Set<Key> {
+  const seen = new Set<Key>()
+  const duplicates = new Set<Key>()
+  for (const binding of bindings) {
+    for (const key of new Set(binding)) {
+      if (key === null) continue
+      if (seen.has(key)) duplicates.add(key)
+      seen.add(key)
+    }
+  }
+  return duplicates
 }

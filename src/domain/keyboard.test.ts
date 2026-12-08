@@ -1,5 +1,11 @@
 import { describe, expect, test } from 'vitest'
-import { interpretKeyboard, interpretMouse, layoutOf, type KeyboardLayout } from '@/domain/keyboard'
+import {
+  interpretKeyboard,
+  interpretMouse,
+  isGameKey,
+  layoutOf,
+  type KeyboardLayout,
+} from '@/domain/keyboard'
 
 const NO_MODIFIERS = { shiftKey: false, ctrlKey: false, altKey: false }
 
@@ -128,5 +134,19 @@ describe('配列の見分け', () => {
   test('英語キーボードの [ の位置が @ なら日本語配列、そうでなければ英語配列とみなす', () => {
     expect(layoutOf(new Map([['BracketLeft', '@']]))).toBe('jis')
     expect(layoutOf(new Map([['BracketLeft', '[']]))).toBe('us')
+  })
+})
+
+describe('ゲームの表記として正しいキーかの判定', () => {
+  test('キーボードとマウスから作れる表記と、名前のないキーの表記は正しい', () => {
+    for (const key of ['a', 'SHIFT+,', 'SHIFT+CTRL+ALT+F5', 'PREVTRACK', 'CTRL+MSBTNS1', 'x80']) {
+      expect({ key, valid: isGameKey(key) }).toEqual({ key, valid: true })
+    }
+  })
+
+  test('知らない名前、修飾キーの順番や重なりがおかしいものは正しくない', () => {
+    for (const key of ['A', 'ESC', 'NONE', 'CTRL+SHIFT+a', 'SHIFT+SHIFT+a', 'SHIFT+', 'x6a', '']) {
+      expect({ key, valid: isGameKey(key) }).toEqual({ key, valid: false })
+    }
   })
 })

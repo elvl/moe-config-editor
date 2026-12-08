@@ -1,5 +1,12 @@
 import { describe, expect, test } from 'vitest'
-import { assignedSlots, describeKey, firstEmptySlot, sameBinding, withSlot } from '@/domain/keys'
+import {
+  assignedSlots,
+  describeKey,
+  duplicateKeys,
+  firstEmptySlot,
+  sameBinding,
+  withSlot,
+} from '@/domain/keys'
 
 describe('キーの表示', () => {
   test('英字は大文字で表示する', () => {
@@ -82,5 +89,30 @@ describe('枠の割り当て', () => {
   test('3つの枠がすべて同じなら、同じ割り当てとみなす', () => {
     expect(sameBinding(['a', null, 'a'], ['a', null, 'a'])).toBe(true)
     expect(sameBinding(['a', null, null], [null, 'a', null])).toBe(false)
+  })
+})
+
+describe('重複キー', () => {
+  test('2つ以上の機能に割り当てたキーを返す', () => {
+    expect(
+      duplicateKeys([
+        ['a', 'b', null],
+        [null, 'a', null],
+        ['c', null, null],
+      ]),
+    ).toEqual(new Set(['a']))
+  })
+
+  test('同じ機能の2つの枠に同じキーがあるだけなら、重複としない', () => {
+    expect(duplicateKeys([['DOWN', 'DOWN', null]])).toEqual(new Set())
+  })
+
+  test('修飾キーが違えば、別のキーとみなす', () => {
+    expect(
+      duplicateKeys([
+        ['a', null, null],
+        ['SHIFT+a', null, null],
+      ]),
+    ).toEqual(new Set())
   })
 })
