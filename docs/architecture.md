@@ -123,6 +123,7 @@ src/styles/
 ```
 
 - **カスケードレイヤー**: `main.css` で `@layer tokens, base, structure, theme;` と順序を宣言する。後のレイヤーが詳細度に関係なく勝つので、作業者は AI のセレクタの強さと戦わずに上書きできる
+- **レイヤーへの割り当ては `main.css` の `@import './x.css' layer(名前)` で行う**。各ファイルの中には `@layer` を書かない。どのファイルがどのレイヤーかを1か所で見渡せ、作業者の theme 側も普通に書くだけで theme レイヤーに入る
 - **structure/ のファイル名はコンポーネントに揃える**: `BindingGrid.vue` の `.binding-grid__*` は `structure/binding-grid.css` に書く。どこに何があるかを、ファイル名だけで辿れるようにする
 - `.vue` ファイルに `<style>` ブロックを書かない(ESLint の `vue/no-restricted-block` で検査する)
   - 理由: CSS がコンポーネントに散らばると、作業者が追いかけにくい。scoped CSS は属性セレクタで詳細度が上がり、上書きしにくい

@@ -1,0 +1,12 @@
+/* 最低限のリセットと、ページの背景色・文字色 */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background-color: var(--sys-color-surface);
+  color: var(--sys-color-on-surface);
+}

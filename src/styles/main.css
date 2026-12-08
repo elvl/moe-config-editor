@@ -1,0 +1,12 @@
+/*
+ * CSS の入口。main.ts から1回だけ読み込む(architecture.md の 6)
+ *
+ * カスケードレイヤーの順序。後のレイヤーほど、詳細度に関係なく優先される。
+ * theme は作業者が見た目を仕上げる場所なので、AI が書くどの CSS よりも強くなるよう最後に置く。
+ * 各ファイルの中には @layer を書かず、ここでの import でレイヤーに割り当てる。
+ */
+@layer tokens, base, structure, theme;
+
+@import './tokens.css' layer(tokens);
+@import './base.css' layer(base);
+@import './theme/index.css' layer(theme);
