@@ -9,4 +9,9 @@
 
 @import './tokens.css' layer(tokens);
 @import './base.css' layer(base);
+@import './structure/app.css' layer(structure);
+@import './structure/drop-zone.css' layer(structure);
+@import './structure/userdata-guide.css' layer(structure);
+@import './structure/binding-grid.css' layer(structure);
+@import './structure/key-cap.css' layer(structure);
 @import './theme/index.css' layer(theme);

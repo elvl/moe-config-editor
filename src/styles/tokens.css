@@ -11,4 +11,24 @@
 
   --sys-color-surface: #ffffff;
   --sys-color-on-surface: #1f1f1f;
+  /* 見出しなど、本文と区別したい面 */
+  --sys-color-surface-variant: #eef0f3;
+  --sys-color-outline: #c4c7cc;
+  --sys-color-primary: #2f6fde;
+  --sys-color-error: #b3261e;
+
+  --drop-zone-dragging-outline: var(--sys-color-primary);
+
+  --userdata-guide-error: var(--sys-color-error);
+
+  --binding-grid-header-bg: var(--sys-color-surface-variant);
+  --binding-grid-cell-bg: var(--sys-color-surface);
+  --binding-grid-border: var(--sys-color-outline);
+  --binding-grid-error: var(--sys-color-error);
+  /* 古い形式のファイルなどで、機能の行がファイルにないセル */
+  --binding-grid-absent: var(--sys-color-outline);
+
+  --key-cap-bg: var(--sys-color-surface);
+  --key-cap-border: var(--sys-color-outline);
+  --key-cap-modifier: var(--sys-color-primary);
 }

@@ -1,0 +1,58 @@
+/* BindingGrid.vue。縦横どちらにスクロールしても、キャラ名と機能名の見出しを固定する */
+.binding-grid {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.binding-grid__table {
+  /* collapse だと sticky のセルの罫線が一緒に動かないので separate にする */
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.binding-grid__table th,
+.binding-grid__table td {
+  border-right: 1px solid var(--binding-grid-border);
+  border-bottom: 1px solid var(--binding-grid-border);
+  white-space: nowrap;
+  vertical-align: top;
+}
+
+.binding-grid__character,
+.binding-grid__corner {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background-color: var(--binding-grid-header-bg);
+}
+
+.binding-grid__action,
+.binding-grid__corner {
+  position: sticky;
+  left: 0;
+  background-color: var(--binding-grid-header-bg);
+  text-align: start;
+}
+
+/* 縦横の見出しが交わる角は、両方の見出しより手前に出す */
+.binding-grid__corner {
+  z-index: 2;
+}
+
+.binding-grid__cell {
+  background-color: var(--binding-grid-cell-bg);
+}
+
+.binding-grid__name,
+.binding-grid__error {
+  display: block;
+}
+
+.binding-grid__error {
+  color: var(--binding-grid-error);
+}
+
+.binding-grid__cell[data-state='absent'] {
+  color: var(--binding-grid-absent);
+}

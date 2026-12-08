@@ -1,0 +1,16 @@
+/* KeyCap.vue。M3 でキーキャップ1つが1つの枠のクリック先になるので、文字だけでなく枠で当たり判定を持たせる */
+.key-cap {
+  display: inline-flex;
+  align-items: baseline;
+  min-width: 2em;
+  justify-content: center;
+  border: 1px solid var(--key-cap-border);
+  border-radius: 4px;
+  background-color: var(--key-cap-bg);
+}
+
+/* 修飾キーは、キー本体と見分けられるよう小さく色を変える */
+.key-cap__modifier {
+  font-size: 0.7em;
+  color: var(--key-cap-modifier);
+}

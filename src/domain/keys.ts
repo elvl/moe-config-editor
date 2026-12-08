@@ -9,6 +9,13 @@ export const MODIFIERS = ['SHIFT', 'CTRL', 'ALT'] as const
 
 export type Modifier = (typeof MODIFIERS)[number]
 
+// キーキャップに小さく添える修飾キーの表示
+export const MODIFIER_LABELS = {
+  SHIFT: 'S',
+  CTRL: 'C',
+  ALT: 'A',
+} as const satisfies Record<Modifier, string>
+
 export type KeyDescription = {
   modifiers: Modifier[]
   label: string

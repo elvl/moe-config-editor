@@ -1,0 +1,6 @@
+/* App.vue。画面いっぱいを使い、表だけがスクロールするようにする */
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
