@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { describe, expect, test } from 'vitest'
 import {
   assignSlot,
+  setBinding,
   parseKeyconfig,
   readBindings,
   serializeKeyconfig,
@@ -19,6 +20,10 @@ function parsed(bytes: Uint8Array): Keyconfig {
   const result = parseKeyconfig(bytes)
   if (!result.ok) throw new Error(`解析できない: ${JSON.stringify(result.error)}`)
   return result.value
+}
+
+function text(keyconfig: Keyconfig): string {
+  return String.fromCharCode(...serializeKeyconfig(keyconfig))
 }
 
 function fixture(folderName: string): Uint8Array {
@@ -101,10 +106,6 @@ describe('keyconfig.ini の解析と書き出し', () => {
 })
 
 describe('keyconfig.ini の枠の書き換え', () => {
-  function text(keyconfig: Keyconfig): string {
-    return String.fromCharCode(...serializeKeyconfig(keyconfig))
-  }
-
   test('機能の行の1つの枠だけを書き換え、ほかの行は元のバイト列のまま残す', () => {
     const original = fixture('PEARL_L.lewellyn_')
     const updated = assignSlot(parsed(original), 'targetaction', 2, 'SHIFT+=')
@@ -144,5 +145,30 @@ describe('keyconfig.ini の枠の書き換え', () => {
     // 空きの行を足すと、ゲームが次のログインで既定値を入れなくなる
     const original = bytesOf('[GameKeyMap]\r\njump=SPACE|NONE|NONE\r\n')
     expect(serializeKeyconfig(assignSlot(parsed(original), 'music1', 0, null))).toEqual(original)
+  })
+})
+
+describe('keyconfig.ini の機能の行の書き換え', () => {
+  test('3つの枠をまとめて書き換える', () => {
+    const keyconfig = parsed(bytesOf('[GameKeyMap]\r\njump=SPACE|NONE|NONE\r\n'))
+    expect(readBindings(setBinding(keyconfig, 'jump', [null, 'a', 'b'])).get('jump')).toEqual([
+      null,
+      'a',
+      'b',
+    ])
+  })
+
+  test('割り当てが変わらなければ、同じ Keyconfig を返す', () => {
+    // 変わらない操作を、undo の履歴に積まないため
+    const keyconfig = parsed(bytesOf('[GameKeyMap]\r\njump=SPACE|NONE|NONE\r\n'))
+    expect(setBinding(keyconfig, 'jump', ['SPACE', null, null])).toBe(keyconfig)
+    expect(setBinding(keyconfig, 'music1', [null, null, null])).toBe(keyconfig)
+  })
+
+  test('ファイルに行がない機能には、空きでない割り当てなら末尾に行を足す', () => {
+    const keyconfig = parsed(bytesOf('[GameKeyMap]\r\n'))
+    expect(text(setBinding(keyconfig, 'music1', ['UP', 'DOWN', null]))).toBe(
+      '[GameKeyMap]\r\nmusic1=UP|DOWN|NONE\r\n',
+    )
   })
 })

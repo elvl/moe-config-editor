@@ -1,5 +1,12 @@
 import { isActionId, type ActionId } from '@/domain/actions'
-import { EMPTY_BINDING, withSlot, type Binding, type Key, type SlotIndex } from '@/domain/keys'
+import {
+  EMPTY_BINDING,
+  sameBinding,
+  withSlot,
+  type Binding,
+  type Key,
+  type SlotIndex,
+} from '@/domain/keys'
 import type { Result } from '@/domain/result'
 
 // 書式は docs/file-formats.md の「keyconfig.ini」。
@@ -22,34 +29,34 @@ const EMPTY_SLOT = 'NONE'
 const LINE_BREAK = '\r\n'
 
 // 機能IDは = を含まないので、最初の = で分ける(キー名には = がありうる)
-const BINDING_LINE = /^([a-z0-9_]+)=([^|]+)\|([^|]+)\|([^|]+)$/
+const BINDING_LINE = /^([a-z0-9_]+)=(.*)$/
+const BINDING_VALUE = /^([^|]+)\|([^|]+)\|([^|]+)$/
 
 function slotOf(text: string): Key | null {
   return text === EMPTY_SLOT ? null : text
 }
 
+// 1つの機能の3つの枠の表記(例: `4|5|NONE`)。クリップボードの1セルにも同じ表記を使う
+export function formatBindingValue(binding: Binding): string {
+  return binding.map((key) => key ?? EMPTY_SLOT).join('|')
+}
+
+export function parseBindingValue(text: string): Binding | null {
+  const [, first, second, third] = BINDING_VALUE.exec(text) ?? []
+  if (first === undefined || second === undefined || third === undefined) return null
+  return [slotOf(first), slotOf(second), slotOf(third)]
+}
+
 function bindingText(actionId: string, binding: Binding): string {
-  return `${actionId}=${binding.map((key) => key ?? EMPTY_SLOT).join('|')}`
+  return `${actionId}=${formatBindingValue(binding)}`
 }
 
 function parseLine(text: string, lineBreak: string): KeyconfigLine {
-  const match = BINDING_LINE.exec(text)
-  const [, actionId, first, second, third] = match ?? []
-  if (
-    actionId === undefined ||
-    first === undefined ||
-    second === undefined ||
-    third === undefined
-  ) {
-    return { kind: 'other', text, lineBreak }
-  }
-  // この正規表現に合う行は、bindingText で作り直すと元の行と同じ文字列になる。だから書き出しても元に戻る
-  return {
-    kind: 'binding',
-    actionId,
-    binding: [slotOf(first), slotOf(second), slotOf(third)],
-    lineBreak,
-  }
+  const [, actionId, value] = BINDING_LINE.exec(text) ?? []
+  const binding = value === undefined ? null : parseBindingValue(value)
+  if (actionId === undefined || binding === null) return { kind: 'other', text, lineBreak }
+  // この形の行は、bindingText で作り直すと元の行と同じ文字列になる。だから書き出しても元に戻る
+  return { kind: 'binding', actionId, binding, lineBreak }
 }
 
 export function parseKeyconfig(bytes: Uint8Array): Result<Keyconfig, KeyconfigParseError> {
@@ -118,6 +125,28 @@ function appendLine(lines: readonly KeyconfigLine[], line: KeyconfigLine): Keyco
   ]
 }
 
+// 機能の3つの枠を書き換えた新しい Keyconfig を返す。割り当てが変わらなければ、同じ Keyconfig を返す
+export function setBinding(keyconfig: Keyconfig, actionId: ActionId, binding: Binding): Keyconfig {
+  const index = keyconfig.lines.findIndex(
+    (line) => line.kind === 'binding' && line.actionId === actionId,
+  )
+  const line = keyconfig.lines[index]
+  if (line?.kind === 'binding') {
+    if (sameBinding(line.binding, binding)) return keyconfig
+    return { lines: keyconfig.lines.with(index, { ...line, binding }) }
+  }
+  // 行がない機能に空きの行を足すと、ゲームが次のログインで既定値を入れなくなるので足さない
+  if (sameBinding(binding, EMPTY_BINDING)) return keyconfig
+  return {
+    lines: appendLine(keyconfig.lines, {
+      kind: 'binding',
+      actionId,
+      binding,
+      lineBreak: LINE_BREAK,
+    }),
+  }
+}
+
 // 1つの枠を書き換えた新しい Keyconfig を返す。key が null なら、その枠を空きにする
 export function assignSlot(
   keyconfig: Keyconfig,
@@ -125,23 +154,6 @@ export function assignSlot(
   slot: SlotIndex,
   key: Key | null,
 ): Keyconfig {
-  const index = keyconfig.lines.findIndex(
-    (line) => line.kind === 'binding' && line.actionId === actionId,
-  )
-  const line = keyconfig.lines[index]
-  if (line?.kind === 'binding') {
-    return {
-      lines: keyconfig.lines.with(index, { ...line, binding: withSlot(line.binding, slot, key) }),
-    }
-  }
-  // 行がない機能に空きの行を足すと、ゲームが次のログインで既定値を入れなくなるので足さない
-  if (key === null) return keyconfig
-  return {
-    lines: appendLine(keyconfig.lines, {
-      kind: 'binding',
-      actionId,
-      binding: withSlot(EMPTY_BINDING, slot, key),
-      lineBreak: LINE_BREAK,
-    }),
-  }
+  const current = readBindings(keyconfig).get(actionId) ?? EMPTY_BINDING
+  return setBinding(keyconfig, actionId, withSlot(current, slot, key))
 }
