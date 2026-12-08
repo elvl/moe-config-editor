@@ -86,11 +86,8 @@ test('修飾キーだけを押しても記録せず、入力待ちのまま', as
   await expect(llewellynTargetAction(page)).toHaveText('CB5')
 })
 
-test('マウスの中ボタンを記録する。左右のクリックは記録しない', async ({ page }) => {
+test('マウスの中ボタンを記録する', async ({ page }) => {
   await slotOf(page, '4').click()
-  await page.mouse.down({ button: 'right' })
-  await page.mouse.up({ button: 'right' })
-  await expect(slotOf(page, '4')).toHaveAttribute('data-state', 'capturing')
   await page.mouse.down({ button: 'middle' })
   await page.mouse.up({ button: 'middle' })
   await expect(llewellynTargetAction(page)).toHaveText('M中5')

@@ -19,6 +19,8 @@
   --sys-color-on-primary: #ffffff;
   /* 読み込んだときから変えたもの */
   --sys-color-changed: #fff1b8;
+  /* 注意を引きたいもの(重複など) */
+  --sys-color-warning-container: #ffd8cc;
   --sys-color-error: #b3261e;
 
   --drop-zone-dragging-outline: var(--sys-color-primary);
@@ -33,6 +35,11 @@
   --binding-grid-absent: var(--sys-color-outline);
   /* 読み込んだときから割り当てを変えたセルと、そのキャラの見出し */
   --binding-grid-changed-bg: var(--sys-color-changed);
+  /* 選択中のセル。変更済みの背景色と重なっても両方見えるよう、枠線で示す */
+  --binding-grid-selected-outline: var(--sys-color-primary);
+  /* 重複キーの表示をオンにしたときの、重複したキーのキーキャップ */
+  --binding-grid-duplicate-bg: var(--sys-color-warning-container);
+  --binding-grid-notice: var(--sys-color-error);
   /* キー入力待ちの枠のキーキャップ */
   --binding-grid-capturing-bg: var(--sys-color-primary);
   --binding-grid-capturing-fg: var(--sys-color-on-primary);

@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { ACTIONS, type ActionId } from '@/domain/actions'
 import { SERVER_ABBREVIATIONS } from '@/domain/character'
 import { assignedSlots, firstEmptySlot, type Key, type SlotIndex } from '@/domain/keys'
 import KeyCap from '@/components/KeyCap.vue'
-import { useKeyCapture } from '@/components/useKeyCapture'
+import { useGridInteraction } from '@/components/useGridInteraction'
 import { useWorkspaceStore, type CharacterColumn, type LoadError } from '@/stores/workspace'
 
 const workspace = useWorkspaceStore()
-const capture = useKeyCapture()
+const grid = useGridInteraction(useTemplateRef('scroller'))
 
 function errorMessage(error: LoadError): string {
   switch (error.kind) {
@@ -60,69 +60,112 @@ const rows = computed(() =>
 </script>
 
 <template>
-  <div class="binding-grid">
-    <table class="binding-grid__table" role="grid" aria-label="キー設定">
-      <thead>
-        <tr>
-          <th class="binding-grid__corner" scope="col">機能</th>
-          <th
-            v-for="column in workspace.columns"
-            :key="column.character.folderName"
-            class="binding-grid__character"
-            scope="col"
-            :data-state="column.kind"
-            :data-changed="column.kind === 'ok' && column.changedActions.size > 0"
-          >
-            <span class="binding-grid__server">{{
-              SERVER_ABBREVIATIONS[column.character.server]
-            }}</span>
-            <span class="binding-grid__name">{{ column.character.name }}</span>
-            <span v-if="column.kind === 'error'" class="binding-grid__error">{{
-              errorMessage(column.error)
-            }}</span>
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="row in rows" :key="row.action.id">
-          <th class="binding-grid__action" scope="row">{{ row.action.label }}</th>
-          <td
-            v-for="cell in row.cells"
-            :key="cell.folderName"
-            class="binding-grid__cell"
-            :data-state="cell.kind"
-            :data-changed="cell.kind === 'keys' && cell.changed"
-          >
-            <span
-              v-if="cell.kind === 'absent'"
-              title="ファイルにない(ゲームが次のログインで既定値を足す)"
-              >—</span
+  <section class="binding-grid">
+    <div class="binding-grid__toolbar">
+      <!-- ゲームのボタンは押している間だけ強調するが、ここでは押すたびに切り替える(D-022) -->
+      <button
+        type="button"
+        class="binding-grid__duplicates"
+        :aria-pressed="grid.showDuplicates.value"
+        @click="grid.showDuplicates.value = !grid.showDuplicates.value"
+      >
+        重複キー
+      </button>
+      <p v-if="grid.notice.value" class="binding-grid__notice" role="alert">
+        {{ grid.notice.value }}
+      </p>
+    </div>
+    <div ref="scroller" class="binding-grid__scroller">
+      <!-- 右クリックは選択に使うので、表の上ではブラウザのメニューを出さない(D-021) -->
+      <table
+        class="binding-grid__table"
+        role="grid"
+        aria-label="キー設定"
+        aria-multiselectable="true"
+        tabindex="0"
+        @keydown="grid.onGridKeydown"
+        @copy="grid.onCopy"
+        @cut="grid.onCut"
+        @paste="grid.onPaste"
+        @contextmenu.prevent
+      >
+        <thead>
+          <tr>
+            <th class="binding-grid__corner" scope="col">機能</th>
+            <th
+              v-for="(column, columnIndex) in workspace.columns"
+              :key="column.character.folderName"
+              class="binding-grid__character"
+              scope="col"
+              :data-state="column.kind"
+              :data-changed="column.kind === 'ok' && column.changedActions.size > 0"
+              @mousedown="grid.pressColumnHeader($event, columnIndex)"
+              @mouseenter="grid.enter({ column: columnIndex })"
             >
-            <template v-if="cell.kind !== 'error'">
-              <button
-                v-for="{ slot, key } in cell.slots"
-                :key="slot"
-                type="button"
-                class="binding-grid__slot"
-                :data-state="
-                  capture.isCapturing({
-                    folderName: cell.folderName,
-                    actionId: row.action.id,
-                    slot,
-                  })
-                    ? 'capturing'
-                    : 'idle'
-                "
-                @click="
-                  capture.start({ folderName: cell.folderName, actionId: row.action.id, slot })
-                "
+              <span class="binding-grid__server">{{
+                SERVER_ABBREVIATIONS[column.character.server]
+              }}</span>
+              <span class="binding-grid__name">{{ column.character.name }}</span>
+              <span v-if="column.kind === 'error'" class="binding-grid__error">{{
+                errorMessage(column.error)
+              }}</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(row, rowIndex) in rows" :key="row.action.id">
+            <th
+              class="binding-grid__action"
+              scope="row"
+              @mousedown="grid.pressRowHeader($event, rowIndex)"
+              @mouseenter="grid.enter({ row: rowIndex })"
+            >
+              {{ row.action.label }}
+            </th>
+            <td
+              v-for="(cell, columnIndex) in row.cells"
+              :key="cell.folderName"
+              class="binding-grid__cell"
+              :data-column="columnIndex"
+              :data-row="rowIndex"
+              :data-state="cell.kind"
+              :data-changed="cell.kind === 'keys' && cell.changed"
+              :aria-selected="grid.isSelected({ column: columnIndex, row: rowIndex })"
+              @mousedown="grid.pressCell($event, { column: columnIndex, row: rowIndex })"
+              @mouseenter="grid.enter({ column: columnIndex, row: rowIndex })"
+            >
+              <span
+                v-if="cell.kind === 'absent'"
+                title="ファイルにない(ゲームが次のログインで既定値を足す)"
+                >—</span
               >
-                <KeyCap :key-name="key" />
-              </button>
-            </template>
-          </td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
+              <template v-if="cell.kind !== 'error'">
+                <button
+                  v-for="{ slot, key } in cell.slots"
+                  :key="slot"
+                  type="button"
+                  class="binding-grid__slot"
+                  :data-state="
+                    grid.isCapturing({ folderName: cell.folderName, actionId: row.action.id, slot })
+                      ? 'capturing'
+                      : 'idle'
+                  "
+                  :data-duplicate="grid.isDuplicate(columnIndex, key)"
+                  @mousedown="grid.pressSlot"
+                  @click="
+                    grid.startCapture(
+                      { folderName: cell.folderName, actionId: row.action.id, slot },
+                      { column: columnIndex, row: rowIndex },
+                    )
+                  "
+                >
+                  <KeyCap :key-name="key" />
+                </button>
+              </template>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
 </template>

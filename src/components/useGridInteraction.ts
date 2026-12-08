@@ -1,0 +1,330 @@
+import { computed, nextTick, onMounted, onUnmounted, ref, watch, type Ref } from 'vue'
+import { ACTIONS } from '@/domain/actions'
+import {
+  cellRange,
+  contains,
+  moveFocus,
+  wholeColumns,
+  wholeRows,
+  type CellAddress,
+  type CellRange,
+  type Direction,
+} from '@/domain/grid'
+import { interpretKeyboard, interpretMouse, type PressOutcome } from '@/domain/keyboard'
+import { duplicateKeys, type Key } from '@/domain/keys'
+import { useWorkspaceStore, type PasteError, type SlotAddress } from '@/stores/workspace'
+
+// 表の操作の状態。一時的な UI の状態なので、ストアではなく表の composable に置く(architecture.md の 3)。
+// 選択と入力待ちは同時には起きないので、1つの値で表す
+export type GridMode =
+  | { kind: 'idle' }
+  | { kind: 'selected'; range: CellRange }
+  // マウスのボタンを押したまま範囲を広げている。by は、セル、行の見出し、列の見出しのどれから始めたか
+  | { kind: 'dragging'; range: CellRange; by: 'cells' | 'rows' | 'columns' }
+  // 入力を終えるか取り消すと、range の選択に戻る
+  | { kind: 'capturing'; address: SlotAddress; range: CellRange }
+
+const ARROW_KEYS: Readonly<Record<string, Direction>> = {
+  ArrowUp: 'up',
+  ArrowDown: 'down',
+  ArrowLeft: 'left',
+  ArrowRight: 'right',
+}
+
+function sameAddress(a: SlotAddress, b: SlotAddress): boolean {
+  return a.folderName === b.folderName && a.actionId === b.actionId && a.slot === b.slot
+}
+
+function singleCell(cell: CellAddress): CellRange {
+  return cellRange(cell, cell)
+}
+
+// root は表を包む要素。キーボードで動かした選択を、画面に入るようスクロールするために使う
+export function useGridInteraction(root: Readonly<Ref<HTMLElement | null>>) {
+  const workspace = useWorkspaceStore()
+  const mode = ref<GridMode>({ kind: 'idle' })
+  const showDuplicates = ref(false)
+  // 貼り付けられなかったときの知らせ。次の操作で消す
+  const notice = ref<string | null>(null)
+
+  const size = computed(() => ({ columns: workspace.columns.length, rows: ACTIONS.length }))
+
+  const selection = computed(() => (mode.value.kind === 'idle' ? null : mode.value.range))
+
+  // 別の userdata を読み込んだら、列の並びが変わるので選択を解く
+  watch(
+    () => (workspace.loadState.kind === 'loaded' ? workspace.loadState.baseline : null),
+    () => {
+      mode.value = { kind: 'idle' }
+    },
+  )
+
+  function columnAt(column: number) {
+    return workspace.columns[column]
+  }
+
+  // --- 入力待ち ---
+
+  function startCapture(address: SlotAddress, cell: CellAddress) {
+    notice.value = null
+    mode.value = { kind: 'capturing', address, range: singleCell(cell) }
+  }
+
+  function endCapture() {
+    if (mode.value.kind === 'capturing') mode.value = { kind: 'selected', range: mode.value.range }
+  }
+
+  function finish(address: SlotAddress, outcome: PressOutcome) {
+    switch (outcome.kind) {
+      case 'ignore':
+        return
+      case 'assign':
+        workspace.assignSlot(address, outcome.key)
+        break
+      case 'clear':
+        workspace.assignSlot(address, null)
+        break
+    }
+    endCapture()
+  }
+
+  // Tab や Alt、F5 なども記録したいので、ブラウザには処理させない(D-019)
+  function onWindowKeydown(event: KeyboardEvent) {
+    if (mode.value.kind !== 'capturing') return
+    event.preventDefault()
+    event.stopPropagation()
+    finish(mode.value.address, interpretKeyboard(event, workspace.keyboardLayout))
+  }
+
+  // 中ボタンの自動スクロールを止める。記録は mouseup で行う(D-019)
+  function onWindowMousedown(event: MouseEvent) {
+    if (mode.value.kind !== 'capturing') return
+    if (interpretMouse(event).kind !== 'ignore') event.preventDefault()
+  }
+
+  function onWindowMouseup(event: MouseEvent) {
+    if (mode.value.kind === 'dragging') {
+      mode.value = { kind: 'selected', range: mode.value.range }
+      return
+    }
+    if (mode.value.kind !== 'capturing') return
+    const outcome = interpretMouse(event)
+    if (outcome.kind === 'ignore') return
+    event.preventDefault()
+    finish(mode.value.address, outcome)
+  }
+
+  // 入力待ちの間の左クリックは、取り消すだけにする。キーキャップに届くと新しい入力待ちを始めてしまうので、ここで止める。
+  // スクロールバーの操作では click が起きないので、取り消さない(D-019)
+  function onWindowClick(event: MouseEvent) {
+    if (mode.value.kind !== 'capturing') return
+    event.preventDefault()
+    event.stopPropagation()
+    endCapture()
+  }
+
+  // ページ全体の入力を、どの要素よりも先に受け取る。入力待ちやドラッグ中でなければ、どの処理も何もしない
+  const options = { capture: true }
+  onMounted(() => {
+    window.addEventListener('keydown', onWindowKeydown, options)
+    window.addEventListener('mousedown', onWindowMousedown, options)
+    window.addEventListener('mouseup', onWindowMouseup, options)
+    window.addEventListener('click', onWindowClick, options)
+  })
+  onUnmounted(() => {
+    window.removeEventListener('keydown', onWindowKeydown, options)
+    window.removeEventListener('mousedown', onWindowMousedown, options)
+    window.removeEventListener('mouseup', onWindowMouseup, options)
+    window.removeEventListener('click', onWindowClick, options)
+  })
+
+  // --- マウスでの選択(D-021) ---
+
+  // 左ボタンと右ボタンのどちらでも選べる。キーが3つ埋まったセルは、空いているところが狭いため
+  function isSelectButton(event: MouseEvent): boolean {
+    return event.button === 0 || event.button === 2
+  }
+
+  function startDrag(range: CellRange, by: 'cells' | 'rows' | 'columns') {
+    notice.value = null
+    mode.value = { kind: 'dragging', range, by }
+  }
+
+  function pressCell(event: MouseEvent, cell: CellAddress) {
+    if (!isSelectButton(event)) return
+    // Shift を押していれば、今の起点から広げる
+    const anchor = event.shiftKey && selection.value ? selection.value.anchor : cell
+    startDrag(cellRange(anchor, cell), 'cells')
+  }
+
+  function pressRowHeader(event: MouseEvent, row: number) {
+    if (!isSelectButton(event)) return
+    const anchorRow = event.shiftKey && selection.value ? selection.value.anchor.row : row
+    startDrag(wholeRows(anchorRow, row, size.value), 'rows')
+  }
+
+  function pressColumnHeader(event: MouseEvent, column: number) {
+    if (!isSelectButton(event)) return
+    const anchorColumn = event.shiftKey && selection.value ? selection.value.anchor.column : column
+    startDrag(wholeColumns(anchorColumn, column, size.value), 'columns')
+  }
+
+  // ドラッグ中にマウスが乗ったセルや見出しまで、範囲を広げる。行で選んでいれば行の、列で選んでいれば列の番号だけを使う
+  function enter(target: Partial<CellAddress>) {
+    if (mode.value.kind !== 'dragging') return
+    const { range, by } = mode.value
+    const focus = {
+      column: by === 'rows' ? range.focus.column : (target.column ?? range.focus.column),
+      row: by === 'columns' ? range.focus.row : (target.row ?? range.focus.row),
+    }
+    mode.value = { kind: 'dragging', range: cellRange(range.anchor, focus), by }
+  }
+
+  // キーキャップの左クリックは入力。左ボタンを押したときにセルの選択が始まらないよう、セルに届けない。
+  // 右ボタンはセルに届けて、選択にする
+  function pressSlot(event: MouseEvent) {
+    if (event.button === 0) event.stopPropagation()
+  }
+
+  // --- キーボード ---
+
+  function scrollToFocus() {
+    const focus = selection.value?.focus
+    if (!focus) return
+    void nextTick(() => {
+      root.value
+        ?.querySelector(`[data-column="${focus.column}"][data-row="${focus.row}"]`)
+        ?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    })
+  }
+
+  function startCaptureAtFocus(range: CellRange) {
+    const { column, row } = range.focus
+    const target = columnAt(column)
+    const action = ACTIONS[row]
+    if (target?.kind !== 'ok' || !action) return
+    // 1つ目の枠を変えたいことが圧倒的に多い(D-021)
+    startCapture(
+      { folderName: target.character.folderName, actionId: action.id, slot: 0 },
+      range.focus,
+    )
+  }
+
+  // 表にフォーカスがあるときのキー。入力待ちの間は、window で先に受け取るのでここには届かない
+  function onGridKeydown(event: KeyboardEvent) {
+    const command = event.ctrlKey || event.metaKey
+    if (command && event.key.toLowerCase() === 'z') {
+      event.preventDefault()
+      if (event.shiftKey) workspace.redo()
+      else workspace.undo()
+      return
+    }
+    if (command && event.key.toLowerCase() === 'y') {
+      event.preventDefault()
+      workspace.redo()
+      return
+    }
+    const direction = ARROW_KEYS[event.key]
+    if (direction) {
+      event.preventDefault()
+      notice.value = null
+      const range = selection.value ?? singleCell({ column: 0, row: 0 })
+      mode.value = {
+        kind: 'selected',
+        range: selection.value ? moveFocus(range, direction, event.shiftKey, size.value) : range,
+      }
+      scrollToFocus()
+      return
+    }
+    const range = selection.value
+    if (!range) return
+    switch (event.key) {
+      case 'Enter':
+        // キーキャップのボタンにフォーカスがあっても、ボタンを押したことにしない
+        event.preventDefault()
+        startCaptureAtFocus(range)
+        return
+      case 'Delete':
+      case 'Backspace':
+        event.preventDefault()
+        workspace.clearRange(range)
+        return
+      case 'Escape':
+        mode.value = { kind: 'idle' }
+        return
+    }
+  }
+
+  // --- コピーと貼り付け ---
+
+  function onCopy(event: ClipboardEvent) {
+    const range = selection.value
+    if (!range || !event.clipboardData) return
+    event.preventDefault()
+    event.clipboardData.setData('text/plain', workspace.copyRange(range))
+  }
+
+  function onCut(event: ClipboardEvent) {
+    const range = selection.value
+    if (!range) return
+    onCopy(event)
+    workspace.clearRange(range)
+  }
+
+  function pasteErrorMessage(error: PasteError): string {
+    switch (error.kind) {
+      case 'malformed':
+        return '貼り付けられるのは、この表からコピーしたセルだけです。'
+      case 'unknown-key':
+        return `ゲームのキー設定に書けないキー名があるので、貼り付けませんでした: ${error.key}`
+    }
+  }
+
+  function onPaste(event: ClipboardEvent) {
+    const range = selection.value
+    if (!range || !event.clipboardData) return
+    event.preventDefault()
+    const result = workspace.pasteRange(range, event.clipboardData.getData('text/plain'))
+    notice.value = result.ok ? null : pasteErrorMessage(result.error)
+  }
+
+  // --- 表示のための問い合わせ ---
+
+  function isSelected(cell: CellAddress): boolean {
+    return selection.value !== null && contains(selection.value, cell)
+  }
+
+  function isCapturing(address: SlotAddress): boolean {
+    return mode.value.kind === 'capturing' && sameAddress(mode.value.address, address)
+  }
+
+  // 重複キーの表示は、選択の終点のセルのキャラについて出す。選択が別のキャラに移れば追いかける(D-022)
+  const duplicates = computed(() => {
+    const column = selection.value?.focus.column
+    const target = column === undefined ? undefined : columnAt(column)
+    if (!showDuplicates.value || column === undefined || target?.kind !== 'ok') return null
+    return { column, keys: duplicateKeys(target.bindings.values()) }
+  })
+
+  function isDuplicate(column: number, key: Key | null): boolean {
+    return key !== null && duplicates.value?.column === column && duplicates.value.keys.has(key)
+  }
+
+  return {
+    showDuplicates,
+    notice,
+    startCapture,
+    pressCell,
+    pressRowHeader,
+    pressColumnHeader,
+    pressSlot,
+    enter,
+    onGridKeydown,
+    onCopy,
+    onCut,
+    onPaste,
+    isSelected,
+    isCapturing,
+    isDuplicate,
+  }
+}

@@ -3,7 +3,8 @@ import { join } from 'node:path'
 import { unzipSync } from 'fflate'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, test } from 'vitest'
-import type { ActionId } from '@/domain/actions'
+import { ACTIONS, type ActionId } from '@/domain/actions'
+import { cellRange } from '@/domain/grid'
 import { createMemoryUserdataSource, type MemoryUserdata } from '@/io/memory-userdata-source'
 import { useWorkspaceStore } from '@/stores/workspace'
 
@@ -282,5 +283,60 @@ describe('範囲の書き換えと undo/redo', () => {
     store.assignSlot({ folderName: llewellyn, actionId: 'targetaction', slot: 0 }, 'a')
     await store.load(createMemoryUserdataSource(fixtures()))
     expect(store.canUndo).toBe(false)
+  })
+})
+
+describe('表の範囲のコピー、貼り付け、クリア', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+  })
+
+  // 列は既定の並び順の番号。Quaternion が 0、Llewellyn が 2
+  const row = (actionId: ActionId) => ACTIONS.findIndex(({ id }) => id === actionId)
+  const at = (column: number, actionId: ActionId) => ({ column, row: row(actionId) })
+  const one = (column: number, actionId: ActionId) =>
+    cellRange(at(column, actionId), at(column, actionId))
+
+  function bindingOf(
+    store: ReturnType<typeof useWorkspaceStore>,
+    column: number,
+    actionId: ActionId,
+  ) {
+    const target = store.columns[column]
+    return target?.kind === 'ok' ? target.bindings.get(actionId) : undefined
+  }
+
+  test('範囲を、ファイルの表記のタブ区切りの文字にする', async () => {
+    const store = await loaded(fixtures())
+    // Llewellyn の targetaction=4|5|NONE
+    expect(store.copyRange(cellRange(at(2, 'targetaction'), at(3, 'targetaction')))).toMatch(
+      /^4\|5\|NONE\t[^\t]+$/,
+    )
+  })
+
+  test('1つのセルをコピーして、複数のセルに貼る', async () => {
+    const store = await loaded(fixtures())
+    const text = store.copyRange(one(2, 'targetaction'))
+    const result = store.pasteRange(cellRange(at(0, 'jump'), at(1, 'jump')), text)
+    expect(result).toEqual({ ok: true, value: undefined })
+    expect(bindingOf(store, 0, 'jump')).toEqual(['4', '5', null])
+    expect(bindingOf(store, 1, 'jump')).toEqual(['4', '5', null])
+    store.undo()
+    expect(store.changedCharacters).toEqual([])
+  })
+
+  test('貼れない文字なら、何も変えずに理由を返す', async () => {
+    const store = await loaded(fixtures())
+    expect(store.pasteRange(one(0, 'jump'), 'a|ESC|NONE')).toEqual({
+      ok: false,
+      error: { kind: 'unknown-key', key: 'ESC' },
+    })
+    expect(store.canUndo).toBe(false)
+  })
+
+  test('範囲をクリアすると、3つの枠を空きにする', async () => {
+    const store = await loaded(fixtures())
+    store.clearRange(one(2, 'targetaction'))
+    expect(bindingOf(store, 2, 'targetaction')).toEqual([null, null, null])
   })
 })

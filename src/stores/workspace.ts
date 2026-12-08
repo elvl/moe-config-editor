@@ -1,10 +1,12 @@
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
-import type { ActionId } from '@/domain/actions'
+import { ACTIONS, type ActionId } from '@/domain/actions'
 import { compareCharacters, parseCharacterFolderName, type Character } from '@/domain/character'
 import { layoutOf, type KeyboardLayout } from '@/domain/keyboard'
-import { sameBinding, type Binding, type Key, type SlotIndex } from '@/domain/keys'
+import { boundsOf, pasteTargets, type CellAddress, type CellRange } from '@/domain/grid'
+import { EMPTY_BINDING, sameBinding, type Binding, type Key, type SlotIndex } from '@/domain/keys'
 import type { Result } from '@/domain/result'
+import { formatClipboard, parseClipboard, type ClipboardParseError } from '@/formats/clipboard'
 import { buildExportArchive, exportArchiveName, type ExportOptions } from '@/formats/export-archive'
 import {
   assignSlot as assignKeyconfigSlot,
@@ -51,6 +53,9 @@ export type History = {
 }
 
 const EMPTY_HISTORY: History = { past: [], future: [] }
+
+// 貼り付けられなかった理由。クリップボードの文字の形がおかしいか、ゲームに書けないキー名がある
+export type PasteError = ClipboardParseError
 
 // 1つのキャラの、1つの機能の3つの枠をまとめて書き換える指示
 export type BindingChange = { folderName: string; actionId: ActionId; binding: Binding }
@@ -228,6 +233,59 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     })
   }
 
+  // --- 表の範囲の操作。範囲は、表に並べた列(columns)と機能の表(ACTIONS)の番号で指す ---
+
+  function bindingAt({ column, row }: CellAddress): Binding {
+    const target = columns.value[column]
+    const action = ACTIONS[row]
+    // 行がない機能と、読み込めなかったキャラのセルは、すべて空きとして写す
+    if (target?.kind !== 'ok' || !action) return EMPTY_BINDING
+    return target.bindings.get(action.id) ?? EMPTY_BINDING
+  }
+
+  function changeAt({ column, row }: CellAddress, binding: Binding): BindingChange[] {
+    const target = columns.value[column]
+    const action = ACTIONS[row]
+    return target && action
+      ? [{ folderName: target.character.folderName, actionId: action.id, binding }]
+      : []
+  }
+
+  function cellsOf(range: CellRange): CellAddress[][] {
+    const { left, top, right, bottom } = boundsOf(range)
+    return Array.from({ length: bottom - top + 1 }, (_, i) =>
+      Array.from({ length: right - left + 1 }, (_, j) => ({ column: left + j, row: top + i })),
+    )
+  }
+
+  // OS のクリップボードに入れる文字
+  function copyRange(range: CellRange): string {
+    return formatClipboard(cellsOf(range).map((cells) => cells.map(bindingAt)))
+  }
+
+  function clearRange(range: CellRange) {
+    setBindings(
+      cellsOf(range)
+        .flat()
+        .flatMap((cell) => changeAt(cell, EMPTY_BINDING)),
+    )
+  }
+
+  // コピーした範囲を、選択範囲に敷き詰める(spec の M3)。1回の undo で戻せる
+  function pasteRange(range: CellRange, text: string): Result<undefined, PasteError> {
+    const parsed = parseClipboard(text)
+    if (!parsed.ok) return parsed
+    const block = parsed.value
+    const copied = { columns: block[0]?.length ?? 0, rows: block.length }
+    const size = { columns: columns.value.length, rows: ACTIONS.length }
+    setBindings(
+      pasteTargets(range, copied, size).flatMap(({ target, source }) =>
+        changeAt(target, block[source.row]?.[source.column] ?? EMPTY_BINDING),
+      ),
+    )
+    return { ok: true, value: undefined }
+  }
+
   const canUndo = computed(
     () => loadState.value.kind === 'loaded' && loadState.value.history.past.length > 0,
   )
@@ -283,6 +341,9 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     loadDropped,
     assignSlot,
     setBindings,
+    copyRange,
+    clearRange,
+    pasteRange,
     canUndo,
     canRedo,
     undo,

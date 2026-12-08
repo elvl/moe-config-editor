@@ -1,0 +1,218 @@
+import { test, expect, type Locator, type Page } from '@playwright/test'
+import { cellOf, dropTarget } from './binding-grid'
+import { dropFolder, textBytes } from './drop-folder'
+
+// セルの空いているところを確実にクリックできるよう、名前を長くして列の幅を広げる。
+// 並びは A、B、C の順。B は「後退」と「ジャンプ」が同じ b、C の「後退」は同じ機能の中で x が2つ
+const userdata = {
+  'PEARL_A.aaaaaaaaaaaaaa_/keyconfig.ini': textBytes(
+    '[GameKeyMap]\r\nmoveforward=w|NONE|NONE\r\nmoveback=s|NONE|NONE\r\njump=a|NONE|NONE\r\n',
+  ),
+  'PEARL_B.bbbbbbbbbbbbbb_/keyconfig.ini': textBytes(
+    '[GameKeyMap]\r\nmoveforward=w|NONE|NONE\r\nmoveback=b|NONE|NONE\r\njump=b|NONE|NONE\r\n',
+  ),
+  'PEARL_C.cccccccccccccc_/keyconfig.ini': textBytes(
+    '[GameKeyMap]\r\nmoveforward=NONE|NONE|NONE\r\nmoveback=x|x|NONE\r\njump=c|NONE|NONE\r\n',
+  ),
+}
+
+async function boxOf(locator: Locator) {
+  const box = await locator.boundingBox()
+  if (!box) throw new Error('画面にない')
+  return box
+}
+
+// セルの右端の、キーキャップのないところ
+async function blankOf(cell: Locator) {
+  const box = await boxOf(cell)
+  return { x: box.x + box.width - 3, y: box.y + box.height / 2 }
+}
+
+async function clickBlank(page: Page, cell: Locator, modifiers: 'Shift'[] = []) {
+  const { x, y } = await blankOf(cell)
+  for (const modifier of modifiers) await page.keyboard.down(modifier)
+  await page.mouse.click(x, y)
+  for (const modifier of modifiers) await page.keyboard.up(modifier)
+}
+
+function selectedCells(page: Page) {
+  return page.getByRole('gridcell', { selected: true })
+}
+
+function slotIn(cell: Locator, keyName: string) {
+  return cell.getByRole('button', { name: keyName, exact: true })
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('/')
+  await dropFolder(dropTarget(page), 'userdata', userdata)
+})
+
+test.describe('マウスでの選択', () => {
+  test('セルの空いているところをクリックすると、そのセルを選択する', async ({ page }) => {
+    await clickBlank(page, cellOf(page, '前進', 1))
+    await expect(selectedCells(page)).toHaveCount(1)
+    await expect(cellOf(page, '前進', 1)).toHaveAttribute('aria-selected', 'true')
+  })
+
+  test('ドラッグすると、範囲を矩形で選択する', async ({ page }) => {
+    const from = await blankOf(cellOf(page, '前進', 0))
+    const to = await blankOf(cellOf(page, '後退', 1))
+    await page.mouse.move(from.x, from.y)
+    await page.mouse.down()
+    await page.mouse.move(to.x, to.y, { steps: 5 })
+    await page.mouse.up()
+    await expect(selectedCells(page)).toHaveCount(4)
+    await expect(cellOf(page, '後退', 0)).toHaveAttribute('aria-selected', 'true')
+  })
+
+  test('Shift を押しながらクリックすると、起点から範囲を広げる', async ({ page }) => {
+    await clickBlank(page, cellOf(page, '前進', 0))
+    await clickBlank(page, cellOf(page, '後退', 2), ['Shift'])
+    await expect(selectedCells(page)).toHaveCount(6)
+  })
+
+  test('キーキャップの上で右クリックすると、入力待ちにせずにセルを選択する', async ({ page }) => {
+    const cell = cellOf(page, '前進', 0)
+    await slotIn(cell, 'w').click({ button: 'right' })
+    await expect(cell).toHaveAttribute('aria-selected', 'true')
+    await expect(page.locator('[data-state="capturing"]')).toHaveCount(0)
+  })
+
+  test('キーキャップを左クリックして入力待ちにすると、そのセルも選択する', async ({ page }) => {
+    const cell = cellOf(page, '前進', 0)
+    await slotIn(cell, 'w').click()
+    await expect(slotIn(cell, 'w')).toHaveAttribute('data-state', 'capturing')
+    await expect(cell).toHaveAttribute('aria-selected', 'true')
+  })
+
+  test('入力待ちの間に右クリックすると、入力待ちを取り消してそのセルを選択する', async ({
+    page,
+  }) => {
+    await slotIn(cellOf(page, '前進', 0), 'w').click()
+    await slotIn(cellOf(page, '後退', 1), 'b').click({ button: 'right' })
+    await expect(page.locator('[data-state="capturing"]')).toHaveCount(0)
+    await expect(cellOf(page, '後退', 1)).toHaveAttribute('aria-selected', 'true')
+    await expect(cellOf(page, '前進', 0)).toHaveText('W')
+  })
+
+  test('機能名の見出しをクリックすると、その行を丸ごと選択する', async ({ page }) => {
+    await page.getByRole('rowheader', { name: 'ジャンプ', exact: true }).click()
+    await expect(selectedCells(page)).toHaveCount(3)
+  })
+
+  test('キャラ名の見出しをクリックすると、その列を丸ごと選択する', async ({ page }) => {
+    await page.getByRole('columnheader', { name: /Bbbb/ }).click()
+    await expect(selectedCells(page)).toHaveCount(184)
+  })
+
+  test('表の上で右クリックしても、ブラウザのメニューを出さない', async ({ page }) => {
+    const prevented = page.evaluate(
+      () =>
+        new Promise<boolean>((resolve) => {
+          window.addEventListener('contextmenu', (event) => resolve(event.defaultPrevented), {
+            once: true,
+          })
+        }),
+    )
+    await cellOf(page, '前進', 0).click({ button: 'right' })
+    expect(await prevented).toBe(true)
+  })
+})
+
+test.describe('キーボードでの操作', () => {
+  test('矢印キーで選択を動かし、Shift+矢印キーで範囲を広げる', async ({ page }) => {
+    await clickBlank(page, cellOf(page, '前進', 0))
+    await page.keyboard.press('ArrowRight')
+    await expect(cellOf(page, '前進', 1)).toHaveAttribute('aria-selected', 'true')
+    await page.keyboard.press('Shift+ArrowDown')
+    await expect(selectedCells(page)).toHaveCount(2)
+    await expect(cellOf(page, '後退', 1)).toHaveAttribute('aria-selected', 'true')
+  })
+
+  test('Enter を押すと、選択中のセルの1つ目の枠が入力待ちになる', async ({ page }) => {
+    await clickBlank(page, cellOf(page, '後退', 2))
+    await page.keyboard.press('Enter')
+    await expect(slotIn(cellOf(page, '後退', 2), 'x').first()).toHaveAttribute(
+      'data-state',
+      'capturing',
+    )
+    await page.keyboard.press('q')
+    await expect(cellOf(page, '後退', 2)).toHaveText('QX')
+  })
+
+  test('Delete で選択範囲をクリアし、Ctrl+Z で戻し、Ctrl+Y でやり直す', async ({ page }) => {
+    await page.getByRole('rowheader', { name: 'ジャンプ', exact: true }).click()
+    await page.keyboard.press('Delete')
+    await expect(cellOf(page, 'ジャンプ', 0)).toHaveText('')
+    await expect(cellOf(page, 'ジャンプ', 2)).toHaveText('')
+    await page.keyboard.press('Control+z')
+    await expect(cellOf(page, 'ジャンプ', 0)).toHaveText('A')
+    await expect(cellOf(page, 'ジャンプ', 2)).toHaveText('C')
+    await page.keyboard.press('Control+y')
+    await expect(cellOf(page, 'ジャンプ', 0)).toHaveText('')
+  })
+})
+
+test.describe('コピーと貼り付け', () => {
+  test.use({ permissions: ['clipboard-read', 'clipboard-write'] })
+
+  test('1つのセルをコピーして、複数のセルに貼る', async ({ page }) => {
+    await clickBlank(page, cellOf(page, '後退', 2))
+    await page.keyboard.press('Control+c')
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('x|x|NONE')
+    await page.getByRole('rowheader', { name: 'ジャンプ', exact: true }).click()
+    await page.keyboard.press('Control+v')
+    for (const column of [0, 1, 2]) {
+      await expect(cellOf(page, 'ジャンプ', column)).toHaveText('XX')
+    }
+  })
+
+  test('切り取ると、コピーして元のセルを空きにする', async ({ page }) => {
+    await clickBlank(page, cellOf(page, 'ジャンプ', 0))
+    await page.keyboard.press('Control+x')
+    await expect(cellOf(page, 'ジャンプ', 0)).toHaveText('')
+    await clickBlank(page, cellOf(page, 'ジャンプ', 2))
+    await page.keyboard.press('Control+v')
+    await expect(cellOf(page, 'ジャンプ', 2)).toHaveText('A')
+  })
+
+  test('ゲームに書けないキー名が貼られたら、何も変えずに知らせる', async ({ page }) => {
+    await page.evaluate(() => navigator.clipboard.writeText('a|ESC|NONE'))
+    await clickBlank(page, cellOf(page, 'ジャンプ', 0))
+    await page.keyboard.press('Control+v')
+    await expect(page.getByRole('alert')).toContainText('ESC')
+    await expect(cellOf(page, 'ジャンプ', 0)).toHaveText('A')
+  })
+})
+
+test.describe('重複キーの表示', () => {
+  function duplicatesButton(page: Page) {
+    return page.getByRole('button', { name: '重複キー' })
+  }
+
+  function duplicateSlots(page: Page) {
+    return page.locator('[data-duplicate="true"]')
+  }
+
+  test('ボタンを押すたびに、表示のオンとオフが切り替わる', async ({ page }) => {
+    await clickBlank(page, cellOf(page, '前進', 1))
+    await duplicatesButton(page).click()
+    await expect(duplicatesButton(page)).toHaveAttribute('aria-pressed', 'true')
+    // B は「後退」と「ジャンプ」が同じ b
+    await expect(duplicateSlots(page)).toHaveCount(2)
+    await expect(slotIn(cellOf(page, 'ジャンプ', 1), 'b')).toHaveAttribute('data-duplicate', 'true')
+    await duplicatesButton(page).click()
+    await expect(duplicatesButton(page)).toHaveAttribute('aria-pressed', 'false')
+    await expect(duplicateSlots(page)).toHaveCount(0)
+  })
+
+  test('選択が別のキャラに移ると、そのキャラの重複に切り替わる', async ({ page }) => {
+    await duplicatesButton(page).click()
+    await clickBlank(page, cellOf(page, '前進', 1))
+    await expect(duplicateSlots(page)).toHaveCount(2)
+    // C の「後退」の x|x は同じ機能の中だけなので、重複としない
+    await page.keyboard.press('ArrowRight')
+    await expect(duplicateSlots(page)).toHaveCount(0)
+  })
+})
