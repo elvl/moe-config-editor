@@ -16,7 +16,10 @@ MMO RPG「Master of Epic」の多数のキャラクターのキー設定を、�
 package.json と食い違ったら package.json に合わせてこの節を更新する。
 
 - 開発サーバー: `npm run dev`
-- 検証(全部): `npm run lint && npm run type-check && npm run test:unit -- --run && npm run test:e2e`
+- 自動修正: `npm run lint:fix`、整形: `npm run format`
+- 検証(全部): `npm run lint && npm run format:check && npm run type-check && npm run test:unit -- --run && npm run test:e2e`
+  - `lint` と `format:check` は検査だけでファイルを書き換えない
+- 初回だけ: Playwright のブラウザを `npx playwright install chromium` で入れる。WSL で依存ライブラリが足りないと言われたら `sudo npx playwright install-deps chromium`(作業者が実行する)
 
 ## 作業の進め方
 
