@@ -385,7 +385,7 @@ M1 でこの表は `domain/` の定数表に移し、この節はそちらを指
 | メディアキー | `PREVTRACK` |
 | マウス | `MSBTNM`(中ボタン) `MSBTNS1`(戻る) `MSBTNS2`(進む) |
 | 名前のないキー | `x` と2桁の16進数(`x67` `x76` `x80`) |
-| 修飾キーとの組み合わせ | `SHIFT+a` `CTRL+a` `ALT+a` `CTRL+ALT+a` `SHIFT+CTRL+a` `SHIFT+CTRL+ALT+a` `SHIFT+,` `SHIFT+UP` `CTRL+TAB` `ALT+F5` `SHIFT+MSBTNM` など |
+| 修飾キーとの組み合わせ | `SHIFT+a` `CTRL+a` `ALT+a` `CTRL+ALT+a` `SHIFT+CTRL+a` `SHIFT+CTRL+ALT+a` `SHIFT+,` `SHIFT+UP` `CTRL+TAB` `ALT+F5` `SHIFT+MSBTNM` `CTRL+MSBTNS1` など |
 | 空き | `NONE` |
 
 規則として分かったこと:
@@ -407,7 +407,6 @@ M1 でこの表は `domain/` の定数表に移し、この節はそちらを指
 - Logicool の専用ソフト(G HUB)でマウスのボタンに割り当てたメディアキー。どれも反応しない
 - キーボード(NuPhy、Keychron)の設定で出したメディアキーは、次の曲・再生/一時停止・停止・音量など、どれも同じ `x80` になる。キーごとに区別できない
 - 英語キーボードの設定で、NuPhy のキーボードの設定で出した漢字キー(IME のオンとオフ)
-- Ctrl+マウスの戻るボタンは記録されなかった(Shift+中ボタンは `SHIFT+MSBTNM` になる)
 
 `PREVTRACK`(と、作業者の記憶では `NEXTTRACK`)は昔の設定に残っている。当時のマウス(Mad Catz)が出していた入力と思われる。今の機器でこの表記を出す方法は分からない。
 
