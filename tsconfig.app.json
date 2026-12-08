@@ -3,6 +3,9 @@
   "include": ["env.d.ts", "src/**/*", "src/**/*.vue"],
   "exclude": ["src/**/*.test.ts"],
   "compilerOptions": {
+    // 対象は最新の Chromium 系ブラウザだけなので(D-003)、ES2023 の組み込み(toSorted など)を使う
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+
     // 配列やオブジェクトを添字で引いた結果に undefined の可能性を含める(architecture.md の 5)
     "noUncheckedIndexedAccess": true,
 

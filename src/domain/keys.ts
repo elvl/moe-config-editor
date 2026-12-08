@@ -1,0 +1,82 @@
+// キーは keyconfig.ini の表記のまま持つ(例: `SHIFT+u`、`NPAD7`、`MSBTNS1`)。表記の一覧は docs/file-formats.md
+export type Key = string
+
+// 1つの機能に割り当てる3つの枠。空きは null(ファイル上は NONE)
+export type Binding = readonly [Key | null, Key | null, Key | null]
+
+// ゲームはこの順に並べて書く(docs/file-formats.md)
+export const MODIFIERS = ['SHIFT', 'CTRL', 'ALT'] as const
+
+export type Modifier = (typeof MODIFIERS)[number]
+
+export type KeyDescription = {
+  modifiers: Modifier[]
+  label: string
+}
+
+// 表示を短くするための対応。ゲーム内の表記と同じである必要はなく、人が分かればよい(D-016)
+// ここにないキーはファイルの表記のまま表示する
+const LABELS: Readonly<Record<string, string>> = {
+  UP: '↑',
+  DOWN: '↓',
+  LEFT: '←',
+  RIGHT: '→',
+  SPACE: 'Space',
+  ENTER: 'Enter',
+  TAB: 'Tab',
+  BS: 'BS',
+  INS: 'Ins',
+  DEL: 'Del',
+  HOME: 'Home',
+  END: 'End',
+  PGUP: 'PgUp',
+  PGDN: 'PgDn',
+  CAPSLOCK: 'Caps',
+  SCROLL: 'ScrLk',
+  NUMLOCK: 'NumLk',
+  PAUSE: 'Pause',
+  SYSRQ: 'PrtSc',
+  APPS: 'Menu',
+  LWIN: 'LWin',
+  RWIN: 'RWin',
+  NPADADD: 'N+',
+  NPADSUB: 'N-',
+  NPADMUL: 'N*',
+  NPADDIV: 'N/',
+  NPADDEC: 'N.',
+  MSBTNM: 'M中',
+  MSBTNS1: 'M戻',
+  MSBTNS2: 'M進',
+  YEN: '¥',
+  COLON: ':',
+  ABNTC1: 'ろ',
+  NOCONVERT: '無変換',
+  CONVERT: '変換',
+  KANA: 'かな',
+  PREVTRACK: '前の曲',
+}
+
+function isModifier(text: string): text is Modifier {
+  return MODIFIERS.some((modifier) => modifier === text)
+}
+
+function labelOf(base: string): string {
+  const numpad = /^NPAD(\d)$/.exec(base)
+  if (numpad) return `N${numpad[1]}`
+  if (/^[a-z]$/.test(base)) return base.toUpperCase()
+  return LABELS[base] ?? base
+}
+
+export function describeKey(key: Key): KeyDescription {
+  const modifiers: Modifier[] = []
+  let rest = key
+  // 修飾キーは `SHIFT+CTRL+a` のように先頭に並ぶ。キー本体の `=` や `,` は記号のまま残る
+  for (;;) {
+    const plus = rest.indexOf('+')
+    const head = rest.slice(0, plus)
+    if (plus <= 0 || !isModifier(head)) break
+    modifiers.push(head)
+    rest = rest.slice(plus + 1)
+  }
+  return { modifiers, label: labelOf(rest) }
+}

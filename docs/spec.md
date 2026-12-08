@@ -48,7 +48,7 @@ Master of Epic(MoE)では、キー設定をキャラクターごとにゲーム�
   - 作業者の設定は、使えるキーを網羅していない。手元の全キャラ分で見つかったマウス関係は `MSBTNM`、`MSBTNS1`、`MSBTNS2`、`PREVTRACK`(メディアキー)
   - ホイールは割り当てられない(ゲーム内で確認済み)
   - ゲーム内のキー設定画面の表示は、ファイルの表記と同じに見える(例: `SYSRQ`、`INS`、`DEL`、`BS`、`PGUP`、`PGDN`、`HOME`、`END`、`LWIN`)。画面の各行には既定値に戻す「DEF」ボタンがあり、画面全体に「全デフォルト設定」ボタンがある。「FPSモード」の1つ目の枠の既定値は `docs/file-formats.md` に記録した
-- [x] キャラごとのフォルダの命名規則を確認する。`userdata/<サーバー>_<キャラ名>_/` で、正規表現は `^(DIAMOND|PEARL|EMERALD)_([^_]+)_$`。キャラ名に `_` は使えない。キー設定は `keyconfig.ini`、マクロなどは `user.dat` で、どちらもキャラのフォルダの直下にある
+- [x] キャラごとのフォルダの命名規則を確認する。`userdata/<サーバー>_<キャラ名>_/` で、正規表現は `^(DIAMOND|PEARL|EMERALD)_([^_]+)_$`。キャラ名に `_` は使えない。ピリオドも、大文字の目印と区別できなくなるので使えないとみなす(未確認)。キー設定は `keyconfig.ini`、マクロなどは `user.dat` で、どちらもキャラのフォルダの直下にある
 - [x] 実際のインストール先(例: Program Files の下)を `showDirectoryPicker()` で選べるかを、小さな試作で確認する。結果を受けて方式を変えた(D-014)
   - 試作は `local/prototypes/directory-picker.html`(git の管理外)。2026-12-08 に作業者の Windows の Chrome で試した結果:
     - `C:\app\Master of Epic\userdata` は選べる。読み書きでき、記憶したフォルダで再開できる
