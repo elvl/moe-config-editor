@@ -49,6 +49,11 @@ Master of Epic(MoE)では、キー設定をキャラクターごとにゲーム�
   - ゲーム内のキー設定画面の表示は、ファイルの表記と同じに見える(例: `SYSRQ`、`INS`、`DEL`、`BS`、`PGUP`、`PGDN`、`HOME`、`END`、`LWIN`)。画面の各行には既定値に戻す「DEF」ボタンがあり、画面全体に「全デフォルト設定」ボタンがある。「FPSモード」の1つ目の枠の既定値は `docs/file-formats.md` に記録した
 - [x] キャラごとのフォルダの命名規則を確認する。`userdata/<サーバー>_<キャラ名>_/` で、正規表現は `^(DIAMOND|PEARL|EMERALD)_([^_]+)_$`。キャラ名に `_` は使えない。キー設定は `keyconfig.ini`、マクロなどは `user.dat` で、どちらもキャラのフォルダの直下にある
 - [ ] 実際のインストール先(例: Program Files の下)を `showDirectoryPicker()` で選べるかを、小さな試作で確認する
+  - 試作は `local/prototypes/directory-picker.html`(git の管理外)。2026-12-08 に作業者の Windows の Chrome で試した結果:
+    - `C:\app\Master of Epic\userdata` は選べる。読み書きでき、記憶したフォルダで再開できる
+    - Program Files の下のフォルダは選べない(「can't open this folder because it contains system files」)。インストーラーの既定の場所に入れた人は、userdata を選べない
+    - 拡張子が `.ini` のファイルは、名前を指定しても開けず、作れもしない(`TypeError: Name is not allowed.`)。フォルダの中身を一覧で取り出しても、`.ini` だけが出てこない。`.dat` と `.txt` は読み書きできる。Linux の Chromium の、ブラウザ内のファイル領域(OPFS)では `.ini` も扱えたので、実際のディスクを扱うときだけの制限と思われる
+    - つまり、File System Access API では `keyconfig.ini` を読むことも書くこともできない
 - [x] fixtures/ に、数キャラ分の実ファイルのサンプルを置く。インストールした時期で形式が違う可能性があるので、できれば古いインストールと新しいインストールの両方から集める
 
 ### M1: 読み込みと表示(読み取り専用)
@@ -123,3 +128,4 @@ Master of Epic(MoE)では、キー設定をキャラクターごとにゲーム�
   - 分かっていること: 順番、空き、重複にゲーム上の意味はない。人が設定するときは左から埋めるほうが気持ちよい。同じキーが2つの枠に入っているのは、片方を別の用途に回したときの仮置きなどで、見れば何をしたか思い出せるので、読み込んで書き出したときはそのまま残す(例: `targetaction=DOWN|DOWN|NONE`)
 - 古い形式の `keyconfig.ini`(機能IDの集合と並びが今と違う。`docs/file-formats.md` を参照)の扱い。ファイルにない機能をどう見せるか、編集したら行を足すのか。手元で古い形式なのは引退キャラ置き場の1キャラだけなので、M1 では「解析できないファイル」と同じ扱いにする案がある。M1 の計画で決める
 - 使えるキーの全部の表記。作業者の設定に出てきたキーしか分かっていない(`docs/file-formats.md` のキー名の節を参照)。案: 作業者が使わないキャラか空いている機能に、ゲーム内でキーを1つずつ割り当てて、できたファイルを調べる
+- ファイルを読み書きする方式。File System Access API では `keyconfig.ini` を扱えず、Program Files の下も選べない(M0 の試作の結果)。D-001(サーバーなしの静的 Web アプリ)と D-004 を見直す必要がある。作業者と相談して決める
