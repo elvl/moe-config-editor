@@ -67,11 +67,44 @@ test('入力待ちの間に Esc を押すと、その枠を空きにし、キー
   await expect(slotOf(page, '4')).toHaveCount(0)
 })
 
-test('入力待ちの間に別のキーキャップをクリックすると、何も変えずに入力待ちを取り消す', async ({
+test('入力待ちの間に同じセルの別のキーキャップをクリックすると、何も変えずにその枠を入力待ちにする', async ({
   page,
 }) => {
   await slotOf(page, '4').click()
   await slotOf(page, '5').click()
+  await expect(slotOf(page, '4')).toHaveAttribute('data-state', 'idle')
+  await expect(slotOf(page, '5')).toHaveAttribute('data-state', 'capturing')
+  await page.keyboard.press('a')
+  await expect(llewellynTargetAction(page)).toHaveText('4A')
+})
+
+test('入力待ちの間に別のセルのキーキャップをクリックすると、その枠を入力待ちにする', async ({
+  page,
+}) => {
+  // Quaternion は1番目のキャラ。jump=SPACE|...
+  const other = cellOf(page, 'ジャンプ', 0).getByRole('button', { name: 'SPACE', exact: true })
+  await slotOf(page, '4').click()
+  await other.click()
+  await expect(capturingSlots(page)).toHaveCount(1)
+  await expect(other).toHaveAttribute('data-state', 'capturing')
+  await expect(llewellynTargetAction(page)).toHaveText('45')
+})
+
+test('入力待ちのキーキャップをもう一度クリックすると、何も変えずに入力待ちを取り消す', async ({
+  page,
+}) => {
+  await slotOf(page, '4').click()
+  await slotOf(page, '4').click()
+  await expect(capturingSlots(page)).toHaveCount(0)
+  await page.keyboard.press('a')
+  await expect(llewellynTargetAction(page)).toHaveText('45')
+})
+
+test('入力待ちの間にキーキャップ以外をクリックすると、何も変えずに入力待ちを取り消す', async ({
+  page,
+}) => {
+  await slotOf(page, '4').click()
+  await page.getByRole('heading', { level: 1 }).click()
   await expect(capturingSlots(page)).toHaveCount(0)
   await page.keyboard.press('a')
   await expect(llewellynTargetAction(page)).toHaveText('45')

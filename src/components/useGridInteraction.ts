@@ -31,6 +31,10 @@ const ARROW_KEYS: Readonly<Record<string, Direction>> = {
   ArrowRight: 'right',
 }
 
+function sameAddress(a: SlotAddress, b: SlotAddress): boolean {
+  return a.folderName === b.folderName && a.actionId === b.actionId && a.slot === b.slot
+}
+
 function singleCell(cell: CellAddress): CellRange {
   return cellRange(cell, cell)
 }
@@ -61,8 +65,13 @@ export function useGridInteraction(root: Readonly<Ref<HTMLElement | null>>) {
 
   // --- 入力待ち ---
 
+  // 入力待ちのキーキャップをもう一度クリックしたら、取り消す
   function startCapture(address: SlotAddress, cell: CellAddress) {
     notice.value = null
+    if (mode.value.kind === 'capturing' && sameAddress(mode.value.address, address)) {
+      endCapture()
+      return
+    }
     mode.value = { kind: 'capturing', address, range: singleCell(cell) }
   }
 
@@ -110,10 +119,13 @@ export function useGridInteraction(root: Readonly<Ref<HTMLElement | null>>) {
     finish(mode.value.address, outcome)
   }
 
-  // 入力待ちの間の左クリックは、取り消すだけにする。キーキャップに届くと新しい入力待ちを始めてしまうので、ここで止める。
+  // 入力待ちの間の左クリック。キーキャップなら、そのキーキャップの処理(startCapture)に任せて、すぐその枠を入力待ちにする。
+  // それ以外なら、取り消すだけにする。
   // スクロールバーの操作では click が起きないので、取り消さない(D-019)
   function onWindowClick(event: MouseEvent) {
     if (mode.value.kind !== 'capturing') return
+    const slot = event.target instanceof Element ? event.target.closest('[data-slot]') : null
+    if (slot && root.value?.contains(slot)) return
     event.preventDefault()
     event.stopPropagation()
     endCapture()

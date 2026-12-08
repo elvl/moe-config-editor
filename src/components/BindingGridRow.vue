@@ -78,6 +78,7 @@ function isDuplicate(column: number, key: Key | null): boolean {
           :key="slot"
           type="button"
           class="binding-grid__slot"
+          :data-slot="slot"
           :data-state="
             capturingColumn === columnIndex && capturingSlot === slot ? 'capturing' : 'idle'
           "
