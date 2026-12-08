@@ -5,16 +5,19 @@ import { compareCharacters, parseCharacterFolderName, type Character } from '@/d
 import { layoutOf, type KeyboardLayout } from '@/domain/keyboard'
 import { sameBinding, type Binding, type Key, type SlotIndex } from '@/domain/keys'
 import type { Result } from '@/domain/result'
+import { buildExportArchive, exportArchiveName, type ExportOptions } from '@/formats/export-archive'
 import {
   assignSlot as assignKeyconfigSlot,
   parseKeyconfig,
   readBindings,
+  serializeKeyconfig,
   type Keyconfig,
   type KeyconfigParseError,
 } from '@/formats/keyconfig'
 import { createDroppedUserdataSource, isDirectoryEntry } from '@/io/dropped-userdata-source'
+import { downloadFile } from '@/io/download'
 import { readKeyboardLayoutMap } from '@/io/keyboard-layout'
-import type { FileRead, UserdataSource } from '@/io/userdata-source'
+import { KEYCONFIG_FILE_NAME, type FileRead, type UserdataSource } from '@/io/userdata-source'
 
 export type LoadError =
   KeyconfigParseError | { kind: 'missing' } | { kind: 'unreadable'; message: string }
@@ -132,6 +135,39 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     loadState.value = { kind: 'loaded', baseline, document: documentOf(baseline) }
   }
 
+  // 読み込んだときから割り当てを変えたキャラ。書き出す対象
+  const changedCharacters = computed(() =>
+    columns.value.flatMap((column) =>
+      column.kind === 'ok' && column.changedActions.size > 0 ? [column.character] : [],
+    ),
+  )
+
+  // 書き出しても、変更済みのまま残す。展開したかどうかはツールから分からないため(D-020)
+  function buildExport(options: ExportOptions) {
+    const state = loadState.value
+    if (state.kind !== 'loaded') throw new Error('読み込む前に書き出そうとした')
+    const files = changedCharacters.value.map(({ folderName }) => {
+      const original = state.baseline.find(({ character }) => character.folderName === folderName)
+      const edited = state.document.get(folderName)
+      // 変更したキャラは、読み込めたキャラだけ
+      if (!original?.keyconfig.ok || !edited) throw new Error(`書き出せないキャラ: ${folderName}`)
+      return {
+        path: `${folderName}/${KEYCONFIG_FILE_NAME}`,
+        original: serializeKeyconfig(original.keyconfig.value),
+        edited: serializeKeyconfig(edited),
+      }
+    })
+    return {
+      fileName: exportArchiveName(options.exportedAt),
+      bytes: buildExportArchive(files, options),
+    }
+  }
+
+  function downloadExport(includeBackup: boolean) {
+    const { fileName, bytes } = buildExport({ includeBackup, exportedAt: new Date() })
+    downloadFile(fileName, bytes, 'application/zip')
+  }
+
   function assignSlot({ folderName, actionId, slot }: SlotAddress, key: Key | null) {
     const state = loadState.value
     const keyconfig = state.kind === 'loaded' ? state.document.get(folderName) : undefined
@@ -155,5 +191,15 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     await load(await createDroppedUserdataSource(entry))
   }
 
-  return { loadState, keyboardLayout, columns, load, loadDropped, assignSlot }
+  return {
+    loadState,
+    keyboardLayout,
+    columns,
+    changedCharacters,
+    load,
+    loadDropped,
+    assignSlot,
+    buildExport,
+    downloadExport,
+  }
 })

@@ -17,6 +17,7 @@
     "format:check": "prettier --check --experimental-cli src/ tests/ \"*.config.ts\""
   },
   "dependencies": {
+    "fflate": "^0.8.4",
     "pinia": "^4.0.3",
     "vue": "^3.5.42"
   },

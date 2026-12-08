@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { unzipSync } from 'fflate'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, test } from 'vitest'
 import { createMemoryUserdataSource, type MemoryUserdata } from '@/io/memory-userdata-source'
@@ -153,5 +154,50 @@ describe('枠の編集', () => {
     expect(() => {
       store.assignSlot({ folderName: 'PEARL_B.roken_', actionId: 'jump', slot: 0 }, 'a')
     }).toThrow()
+  })
+})
+
+describe('書き出し', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+  })
+
+  const exportedAt = new Date(2026, 11, 9, 15, 30, 5)
+
+  test('割り当てを変えたキャラだけを、変更したキャラとする', async () => {
+    const store = await loaded(fixtures())
+    expect(store.changedCharacters).toEqual([])
+    store.assignSlot({ folderName: 'PEARL_L.lewellyn_', actionId: 'targetaction', slot: 2 }, 'a')
+    expect(store.changedCharacters.map(({ name }) => name)).toEqual(['Llewellyn'])
+  })
+
+  test('変更したキャラの keyconfig.ini だけを入れ、変えていない行は元のバイト列のまま', async () => {
+    const original = fixtures()['PEARL_L.lewellyn_'] ?? new Uint8Array()
+    const store = await loaded(fixtures())
+    store.assignSlot({ folderName: 'PEARL_L.lewellyn_', actionId: 'targetaction', slot: 2 }, 'a')
+    const { fileName, bytes } = store.buildExport({ includeBackup: false, exportedAt })
+    expect(fileName).toBe('moe-keyconfig-20261209-153005.zip')
+    const entries = unzipSync(bytes)
+    expect(Object.keys(entries)).toEqual(['PEARL_L.lewellyn_/keyconfig.ini'])
+    const text = (data: Uint8Array | undefined) => String.fromCharCode(...(data ?? []))
+    expect(text(entries['PEARL_L.lewellyn_/keyconfig.ini'])).toBe(
+      text(original).replace('\r\ntargetaction=4|5|NONE\r\n', '\r\ntargetaction=4|5|a\r\n'),
+    )
+  })
+
+  test('バックアップを入れるなら、読み込んだときのファイルをそのまま入れる', async () => {
+    const original = fixtures()['PEARL_L.lewellyn_']
+    const store = await loaded(fixtures())
+    store.assignSlot({ folderName: 'PEARL_L.lewellyn_', actionId: 'targetaction', slot: 2 }, 'a')
+    const entries = unzipSync(store.buildExport({ includeBackup: true, exportedAt }).bytes)
+    expect(entries['backup/20261209-153005/PEARL_L.lewellyn_/keyconfig.ini']).toEqual(original)
+  })
+
+  test('書き出しても、変更したキャラは変更済みのまま残す', async () => {
+    // 展開したかどうかはツールから分からない。展開した後に userdata を落とし直せば最新になる(D-020)
+    const store = await loaded(fixtures())
+    store.assignSlot({ folderName: 'PEARL_L.lewellyn_', actionId: 'targetaction', slot: 2 }, 'a')
+    store.buildExport({ includeBackup: true, exportedAt })
+    expect(store.changedCharacters.map(({ name }) => name)).toEqual(['Llewellyn'])
   })
 })
