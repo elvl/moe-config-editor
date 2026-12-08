@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, test } from 'vitest'
 import {
+  assignSlot,
   parseKeyconfig,
   readBindings,
   serializeKeyconfig,
@@ -96,5 +97,52 @@ describe('keyconfig.ini の解析と書き出し', () => {
       bytesOf('[GameKeyMap]\r\njump=SPACE|NONE|NONE\r\njump=j|NONE|NONE\r\n'),
     )
     expect(result).toEqual({ ok: false, error: { kind: 'duplicate-action', actionId: 'jump' } })
+  })
+})
+
+describe('keyconfig.ini の枠の書き換え', () => {
+  function text(keyconfig: Keyconfig): string {
+    return String.fromCharCode(...serializeKeyconfig(keyconfig))
+  }
+
+  test('機能の行の1つの枠だけを書き換え、ほかの行は元のバイト列のまま残す', () => {
+    const original = fixture('PEARL_L.lewellyn_')
+    const updated = assignSlot(parsed(original), 'targetaction', 2, 'SHIFT+=')
+    expect(readBindings(updated).get('targetaction')).toEqual(['4', '5', 'SHIFT+='])
+    const before = String.fromCharCode(...original)
+    expect(text(updated)).toBe(
+      before.replace('\r\ntargetaction=4|5|NONE\r\n', '\r\ntargetaction=4|5|SHIFT+=\r\n'),
+    )
+  })
+
+  test('元の Keyconfig は変えない', () => {
+    const keyconfig = parsed(bytesOf('[GameKeyMap]\r\njump=SPACE|NONE|NONE\r\n'))
+    assignSlot(keyconfig, 'jump', 0, null)
+    expect(readBindings(keyconfig).get('jump')).toEqual(['SPACE', null, null])
+  })
+
+  test('書き換えた行も、元の行の改行コードのまま書き出す', () => {
+    const keyconfig = parsed(bytesOf('[GameKeyMap]\njump=SPACE|NONE|NONE\n'))
+    expect(text(assignSlot(keyconfig, 'jump', 0, null))).toBe('[GameKeyMap]\njump=NONE|NONE|NONE\n')
+  })
+
+  test('ファイルに行がない機能にキーを割り当てると、ゲームと同じく末尾に CRLF で行を足す', () => {
+    const keyconfig = parsed(bytesOf('[GameKeyMap]\r\njump=SPACE|NONE|NONE\r\n'))
+    expect(text(assignSlot(keyconfig, 'music1', 1, 'UP'))).toBe(
+      '[GameKeyMap]\r\njump=SPACE|NONE|NONE\r\nmusic1=NONE|UP|NONE\r\n',
+    )
+  })
+
+  test('改行で終わらないファイルでも、最後の行の後ろに行を足す', () => {
+    const keyconfig = parsed(bytesOf('[GameKeyMap]\r\njump=SPACE|NONE|NONE'))
+    expect(text(assignSlot(keyconfig, 'music1', 0, 'UP'))).toBe(
+      '[GameKeyMap]\r\njump=SPACE|NONE|NONE\r\nmusic1=UP|NONE|NONE\r\n',
+    )
+  })
+
+  test('ファイルに行がない機能の枠を空きにしても、行は足さない', () => {
+    // 空きの行を足すと、ゲームが次のログインで既定値を入れなくなる
+    const original = bytesOf('[GameKeyMap]\r\njump=SPACE|NONE|NONE\r\n')
+    expect(serializeKeyconfig(assignSlot(parsed(original), 'music1', 0, null))).toEqual(original)
   })
 })

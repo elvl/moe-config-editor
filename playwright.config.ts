@@ -22,6 +22,9 @@ export default defineConfig({
       name: 'chromium',
       use: {
         ...devices['Desktop Chrome'],
+        // 画面を出さずに動かすとき、Playwright はスクロールバーを隠す。
+        // スクロールバーの操作を確かめるテストがあるので、普段の Chrome と同じく出させる
+        launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] },
       },
     },
   ],

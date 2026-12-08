@@ -15,6 +15,10 @@
   --sys-color-surface-variant: #eef0f3;
   --sys-color-outline: #c4c7cc;
   --sys-color-primary: #2f6fde;
+  /* primary の上に置く文字 */
+  --sys-color-on-primary: #ffffff;
+  /* 読み込んだときから変えたもの */
+  --sys-color-changed: #fff1b8;
   --sys-color-error: #b3261e;
 
   --drop-zone-dragging-outline: var(--sys-color-primary);
@@ -27,8 +31,15 @@
   --binding-grid-error: var(--sys-color-error);
   /* 古い形式のファイルなどで、機能の行がファイルにないセル */
   --binding-grid-absent: var(--sys-color-outline);
+  /* 読み込んだときから割り当てを変えたセルと、そのキャラの見出し */
+  --binding-grid-changed-bg: var(--sys-color-changed);
+  /* キー入力待ちの枠のキーキャップ */
+  --binding-grid-capturing-bg: var(--sys-color-primary);
+  --binding-grid-capturing-fg: var(--sys-color-on-primary);
 
   --key-cap-bg: var(--sys-color-surface);
   --key-cap-border: var(--sys-color-outline);
   --key-cap-modifier: var(--sys-color-primary);
+  /* 空きの枠のキーキャップ。点線で、Space キーと見分ける */
+  --key-cap-empty-border: var(--sys-color-outline);
 }

@@ -56,3 +56,32 @@
 .binding-grid__cell[data-state='absent'] {
   color: var(--binding-grid-absent);
 }
+
+.binding-grid__cell[data-changed='true'],
+.binding-grid__character[data-changed='true'] {
+  background-color: var(--binding-grid-changed-bg);
+}
+
+/* キーキャップを包むボタン。見た目はキーキャップに任せる */
+.binding-grid__slot {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+/* キー入力待ちの枠は、その場で色を変えて点滅させる(D-016)。周りのセルは隠さない */
+.binding-grid__slot[data-state='capturing'] .key-cap {
+  background-color: var(--binding-grid-capturing-bg);
+  color: var(--binding-grid-capturing-fg);
+  animation: binding-grid-capturing 1s steps(2, jump-none) infinite;
+}
+
+@keyframes binding-grid-capturing {
+  to {
+    background-color: var(--key-cap-bg);
+    color: inherit;
+  }
+}

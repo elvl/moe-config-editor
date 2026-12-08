@@ -1,5 +1,5 @@
 import { isActionId, type ActionId } from '@/domain/actions'
-import type { Binding, Key } from '@/domain/keys'
+import { EMPTY_BINDING, withSlot, type Binding, type Key, type SlotIndex } from '@/domain/keys'
 import type { Result } from '@/domain/result'
 
 // 書式は docs/file-formats.md の「keyconfig.ini」。
@@ -18,6 +18,8 @@ export type KeyconfigParseError =
 
 const HEADER = '[GameKeyMap]'
 const EMPTY_SLOT = 'NONE'
+// ゲームが書くファイルの改行
+const LINE_BREAK = '\r\n'
 
 // 機能IDは = を含まないので、最初の = で分ける(キー名には = がありうる)
 const BINDING_LINE = /^([a-z0-9_]+)=([^|]+)\|([^|]+)\|([^|]+)$/
@@ -97,4 +99,49 @@ export function readBindings(keyconfig: Keyconfig): ReadonlyMap<ActionId, Bindin
     }
   }
   return bindings
+}
+
+// 改行で終わるファイルでは、最後の改行の後ろに空の行がある
+function isEndOfFile(line: KeyconfigLine): boolean {
+  return line.kind === 'other' && line.text === '' && line.lineBreak === ''
+}
+
+// ゲームと同じく、足りない機能の行はファイルの末尾に足す(D-017)
+function appendLine(lines: readonly KeyconfigLine[], line: KeyconfigLine): KeyconfigLine[] {
+  const lastIndex = lines.length - 1
+  const last = lines[lastIndex]
+  if (last && isEndOfFile(last)) return lines.toSpliced(lastIndex, 0, line)
+  // 改行で終わらないファイルは、最後の行に改行を足してから続ける
+  return [
+    ...lines.map((each, i) => (i === lastIndex ? { ...each, lineBreak: LINE_BREAK } : each)),
+    line,
+  ]
+}
+
+// 1つの枠を書き換えた新しい Keyconfig を返す。key が null なら、その枠を空きにする
+export function assignSlot(
+  keyconfig: Keyconfig,
+  actionId: ActionId,
+  slot: SlotIndex,
+  key: Key | null,
+): Keyconfig {
+  const index = keyconfig.lines.findIndex(
+    (line) => line.kind === 'binding' && line.actionId === actionId,
+  )
+  const line = keyconfig.lines[index]
+  if (line?.kind === 'binding') {
+    return {
+      lines: keyconfig.lines.with(index, { ...line, binding: withSlot(line.binding, slot, key) }),
+    }
+  }
+  // 行がない機能に空きの行を足すと、ゲームが次のログインで既定値を入れなくなるので足さない
+  if (key === null) return keyconfig
+  return {
+    lines: appendLine(keyconfig.lines, {
+      kind: 'binding',
+      actionId,
+      binding: withSlot(EMPTY_BINDING, slot, key),
+      lineBreak: LINE_BREAK,
+    }),
+  }
 }

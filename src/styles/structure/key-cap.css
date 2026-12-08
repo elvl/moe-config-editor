@@ -1,4 +1,4 @@
-/* KeyCap.vue。M3 でキーキャップ1つが1つの枠のクリック先になるので、文字だけでなく枠で当たり判定を持たせる */
+/* KeyCap.vue。キーキャップ1つが1つの枠のクリック先になるので、文字だけでなく枠で当たり判定を持たせる */
 .key-cap {
   display: inline-flex;
   align-items: baseline;
@@ -13,4 +13,11 @@
 .key-cap__modifier {
   font-size: 0.7em;
   color: var(--key-cap-modifier);
+}
+
+/* 空きの枠。文字を出さないので、高さを文字1行分に保つ */
+.key-cap[data-state='empty'] {
+  min-height: 1lh;
+  border-style: dashed;
+  border-color: var(--key-cap-empty-border);
 }

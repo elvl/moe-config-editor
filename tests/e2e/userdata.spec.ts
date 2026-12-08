@@ -1,18 +1,6 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect } from '@playwright/test'
+import { cellOf, dropTarget } from './binding-grid'
 import { dropFile, dropFolder, fixtureUserdata, textBytes } from './drop-folder'
-
-// どこに落としても読み込めるので、いつも画面にある見出しに落とす
-function dropTarget(page: Page) {
-  return page.getByRole('heading', { level: 1 })
-}
-
-function cellOf(page: Page, actionLabel: string, characterIndex: number) {
-  return page
-    .getByRole('row')
-    .filter({ has: page.getByRole('rowheader', { name: actionLabel, exact: true }) })
-    .getByRole('gridcell')
-    .nth(characterIndex)
-}
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
@@ -34,13 +22,26 @@ test('userdata を落とすと、キャラを既定の順に並べた列と、�
   await expect(page.getByRole('rowheader').first()).toHaveText('前進')
 })
 
-test('各セルに、割り当てたキーを空きを省いてキーキャップで並べる', async ({ page }) => {
+test('各セルに、割り当てたキーをキーキャップで並べ、空きの枠の代わりに空きのキーキャップを1つ出す', async ({
+  page,
+}) => {
   await dropFolder(dropTarget(page), 'userdata', fixtureUserdata())
   // Llewellyn は3番目のキャラ。targetaction=4|5|NONE
   const cell = cellOf(page, 'ターゲットにアクション', 2)
   await expect(cell.getByLabel('4', { exact: true })).toBeVisible()
   await expect(cell.getByLabel('5', { exact: true })).toBeVisible()
+  await expect(cell.getByLabel('空き', { exact: true })).toHaveCount(1)
+  // 空きのキーキャップは文字を出さないので、Space キーと見分けられる
   await expect(cell).toHaveText('45')
+})
+
+test('3つの枠がすべて埋まったセルには、空きのキーキャップを出さない', async ({ page }) => {
+  await dropFolder(dropTarget(page), 'userdata', {
+    'PEARL_F.ull_/keyconfig.ini': textBytes('[GameKeyMap]\r\njump=a|b|c\r\n'),
+  })
+  const cell = cellOf(page, 'ジャンプ', 0)
+  await expect(cell).toHaveText('ABC')
+  await expect(cell.getByLabel('空き', { exact: true })).toHaveCount(0)
 })
 
 test('キーは短く表示し、修飾キーを添える', async ({ page }) => {

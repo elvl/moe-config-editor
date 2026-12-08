@@ -4,6 +4,42 @@ export type Key = string
 // 1つの機能に割り当てる3つの枠。空きは null(ファイル上は NONE)
 export type Binding = readonly [Key | null, Key | null, Key | null]
 
+export const EMPTY_BINDING: Binding = [null, null, null]
+
+// 枠の番号。ファイルの `|` で区切った順
+export type SlotIndex = 0 | 1 | 2
+
+const SLOTS = [0, 1, 2] as const satisfies readonly SlotIndex[]
+
+export type AssignedSlot = { slot: SlotIndex; key: Key }
+
+export function assignedSlots(binding: Binding): AssignedSlot[] {
+  return SLOTS.flatMap((slot) => {
+    const key = binding[slot]
+    return key === null ? [] : [{ slot, key }]
+  })
+}
+
+export function firstEmptySlot(binding: Binding): SlotIndex | null {
+  return SLOTS.find((slot) => binding[slot] === null) ?? null
+}
+
+export function withSlot(binding: Binding, slot: SlotIndex, key: Key | null): Binding {
+  const [first, second, third] = binding
+  switch (slot) {
+    case 0:
+      return [key, second, third]
+    case 1:
+      return [first, key, third]
+    case 2:
+      return [first, second, key]
+  }
+}
+
+export function sameBinding(a: Binding, b: Binding): boolean {
+  return SLOTS.every((slot) => a[slot] === b[slot])
+}
+
 // ゲームはこの順に並べて書く(docs/file-formats.md)
 export const MODIFIERS = ['SHIFT', 'CTRL', 'ALT'] as const
 

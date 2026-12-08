@@ -1,43 +1,89 @@
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 import type { ActionId } from '@/domain/actions'
 import { compareCharacters, parseCharacterFolderName, type Character } from '@/domain/character'
-import type { Binding } from '@/domain/keys'
+import { layoutOf, type KeyboardLayout } from '@/domain/keyboard'
+import { sameBinding, type Binding, type Key, type SlotIndex } from '@/domain/keys'
 import type { Result } from '@/domain/result'
 import {
+  assignSlot as assignKeyconfigSlot,
   parseKeyconfig,
   readBindings,
   type Keyconfig,
   type KeyconfigParseError,
 } from '@/formats/keyconfig'
 import { createDroppedUserdataSource, isDirectoryEntry } from '@/io/dropped-userdata-source'
+import { readKeyboardLayoutMap } from '@/io/keyboard-layout'
 import type { FileRead, UserdataSource } from '@/io/userdata-source'
 
 export type LoadError =
   KeyconfigParseError | { kind: 'missing' } | { kind: 'unreadable'; message: string }
 
+// 読み込んだ時点の内容。変更済みかどうかを求めるために、編集しても変えない
 export type LoadedCharacter = {
   character: Character
   keyconfig: Result<Keyconfig, LoadError>
 }
 
-// 表の1列。ファイルに行がない機能は bindings に含まれない
-export type CharacterColumn =
-  | { kind: 'ok'; character: Character; bindings: ReadonlyMap<ActionId, Binding> }
-  | { kind: 'error'; character: Character; error: LoadError }
+// 編集中の内容。キャラのフォルダ名 → keyconfig.ini。読み込めたキャラだけを持つ。
+// 書き換えるときは新しい値を作る(後で undo の履歴にするため。architecture.md の 3)
+export type WorkspaceDocument = ReadonlyMap<string, Keyconfig>
 
-function columnOf({ character, keyconfig }: LoadedCharacter): CharacterColumn {
-  return keyconfig.ok
-    ? { kind: 'ok', character, bindings: readBindings(keyconfig.value) }
-    : { kind: 'error', character, error: keyconfig.error }
-}
-
-// 読み込んだ内容は、M2 以降でベースライン(ディスクから読み込んだ時点の内容)になる
 export type WorkspaceLoadState =
   | { kind: 'empty' }
   | { kind: 'loading' }
   | { kind: 'rejected'; reason: 'not-a-folder' }
-  | { kind: 'loaded'; characters: readonly LoadedCharacter[] }
+  | { kind: 'loaded'; baseline: readonly LoadedCharacter[]; document: WorkspaceDocument }
+
+// 1つのキャラの、1つの機能の、1つの枠
+export type SlotAddress = { folderName: string; actionId: ActionId; slot: SlotIndex }
+
+// 表の1列。ファイルに行がない機能は bindings に含まれない。
+// changedActions は、読み込んだときと割り当てが違う機能(保存せず、比べて求める)
+export type CharacterColumn =
+  | {
+      kind: 'ok'
+      character: Character
+      bindings: ReadonlyMap<ActionId, Binding>
+      changedActions: ReadonlySet<ActionId>
+    }
+  | { kind: 'error'; character: Character; error: LoadError }
+
+function changedActionsOf(
+  bindings: ReadonlyMap<ActionId, Binding>,
+  baseline: ReadonlyMap<ActionId, Binding>,
+): Set<ActionId> {
+  // 編集で行が消えることはないので、編集後の側から比べれば足りる
+  const changed = new Set<ActionId>()
+  for (const [actionId, binding] of bindings) {
+    const original = baseline.get(actionId)
+    if (!original || !sameBinding(binding, original)) changed.add(actionId)
+  }
+  return changed
+}
+
+function columnOf(
+  { character, keyconfig }: LoadedCharacter,
+  document: WorkspaceDocument,
+): CharacterColumn {
+  if (!keyconfig.ok) return { kind: 'error', character, error: keyconfig.error }
+  const edited = document.get(character.folderName) ?? keyconfig.value
+  const bindings = readBindings(edited)
+  return {
+    kind: 'ok',
+    character,
+    bindings,
+    changedActions: changedActionsOf(bindings, readBindings(keyconfig.value)),
+  }
+}
+
+function documentOf(characters: readonly LoadedCharacter[]): WorkspaceDocument {
+  return new Map(
+    characters.flatMap(({ character, keyconfig }) =>
+      keyconfig.ok ? [[character.folderName, keyconfig.value] as const] : [],
+    ),
+  )
+}
 
 function keyconfigOf(read: FileRead): Result<Keyconfig, LoadError> {
   switch (read.kind) {
@@ -64,20 +110,38 @@ async function readCharacters(source: UserdataSource): Promise<LoadedCharacter[]
 }
 
 export const useWorkspaceStore = defineStore('workspace', () => {
-  const loadState = ref<WorkspaceLoadState>({ kind: 'empty' })
+  // 中身は書き換えずに丸ごと差し替えるので、深い追跡は要らない
+  const loadState = shallowRef<WorkspaceLoadState>({ kind: 'empty' })
+
+  // キー入力をゲームの表記に変えるための配列。調べられなければ、利用者の多い日本語配列とみなす(D-018)
+  const keyboardLayout = ref<KeyboardLayout>('jis')
 
   // 既定の並び順に並べた表の列。保存せずに読み込んだ内容から求める
-  const columns = computed(() =>
-    loadState.value.kind === 'loaded'
-      ? loadState.value.characters
+  const columns = computed(() => {
+    const state = loadState.value
+    return state.kind === 'loaded'
+      ? state.baseline
           .toSorted((a, b) => compareCharacters(a.character, b.character))
-          .map(columnOf)
-      : [],
-  )
+          .map((character) => columnOf(character, state.document))
+      : []
+  })
 
   async function load(source: UserdataSource) {
     loadState.value = { kind: 'loading' }
-    loadState.value = { kind: 'loaded', characters: await readCharacters(source) }
+    const baseline = await readCharacters(source)
+    loadState.value = { kind: 'loaded', baseline, document: documentOf(baseline) }
+  }
+
+  function assignSlot({ folderName, actionId, slot }: SlotAddress, key: Key | null) {
+    const state = loadState.value
+    const keyconfig = state.kind === 'loaded' ? state.document.get(folderName) : undefined
+    // 画面は、読み込めたキャラの枠しか編集させない
+    if (state.kind !== 'loaded' || !keyconfig) {
+      throw new Error(`編集できないキャラの枠を書き換えようとした: ${folderName}`)
+    }
+    const document = new Map(state.document)
+    document.set(folderName, assignKeyconfigSlot(keyconfig, actionId, slot, key))
+    loadState.value = { ...state, document }
   }
 
   async function loadDropped(entry: FileSystemEntry | null) {
@@ -85,8 +149,11 @@ export const useWorkspaceStore = defineStore('workspace', () => {
       loadState.value = { kind: 'rejected', reason: 'not-a-folder' }
       return
     }
+    // 配列は Windows の設定で変えられるので、読み込むたびに調べ直す
+    const layoutMap = await readKeyboardLayoutMap()
+    if (layoutMap) keyboardLayout.value = layoutOf(layoutMap)
     await load(await createDroppedUserdataSource(entry))
   }
 
-  return { loadState, columns, load, loadDropped }
+  return { loadState, keyboardLayout, columns, load, loadDropped, assignSlot }
 })

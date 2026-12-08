@@ -1,8 +1,9 @@
 {
   "extends": "./tsconfig.app.json",
 
-  // テストファイルだけを対象にする。テストから import したアプリのコードは自動的に含まれる
-  "include": ["src/**/*.test.ts", "tests/lint/**/*.ts", "env.d.ts"],
+  // テストファイルだけを対象にする。テストから import したアプリのコードは自動的に含まれる。
+  // import されない型定義のファイル(ブラウザの API の型を足すもの)は、自動では含まれないので足す
+  "include": ["src/**/*.test.ts", "src/**/*.d.ts", "tests/lint/**/*.ts", "env.d.ts"],
   "exclude": [],
 
   "compilerOptions": {
