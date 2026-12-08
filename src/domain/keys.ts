@@ -56,11 +56,14 @@ const LABELS: Readonly<Record<string, string>> = {
   MSBTNS2: 'M進',
   YEN: '¥',
   COLON: ':',
+  AT: '@',
+  // DirectInput で ^ と前の曲が同じ番号なので、ゲームは日本語キーボードの ^ をこの名前で書く
+  PREVTRACK: '^',
+  KANJI: '半/全',
   ABNTC1: 'ろ',
   NOCONVERT: '無変換',
   CONVERT: '変換',
   KANA: 'かな',
-  PREVTRACK: '前の曲',
 }
 
 function isModifier(text: string): text is Modifier {

@@ -22,6 +22,16 @@ describe('キーの表示', () => {
     expect(describeKey('NOCONVERT').label).toBe('無変換')
   })
 
+  test('日本語キーボードの記号のキーは、記号で表示する', () => {
+    // PREVTRACK は前の曲ではなく、日本語キーボードの ^ キー(docs/file-formats.md)
+    expect(['PREVTRACK', 'AT', 'COLON', 'YEN'].map((key) => describeKey(key).label)).toEqual([
+      '^',
+      '@',
+      ':',
+      '¥',
+    ])
+  })
+
   test('修飾キーを、キー本体と分けて SHIFT、CTRL、ALT の順に返す', () => {
     expect(describeKey('SHIFT+CTRL+ALT+a')).toEqual({
       modifiers: ['SHIFT', 'CTRL', 'ALT'],
