@@ -37,7 +37,7 @@ package.json と食い違ったら package.json に合わせてこの節を更�
 
 ## 触ってはいけないもの
 
-- `src/styles/theme/` 以下と、Vue コンポーネントの `<style>` ブロック(見た目は作業者が担当。詳細は architecture.md の CSS の節)
+- `src/styles/theme/` 以下(作業者が見た目を仕上げる場所。AI が書く CSS の範囲は architecture.md の 6 を参照)
 - `fixtures/` 以下の既存ファイルの中身(ファイルの追加はよい)
 - 依存パッケージの追加は、理由と代替案を示して事前に確認する
 

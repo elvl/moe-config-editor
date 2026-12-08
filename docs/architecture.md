@@ -12,19 +12,32 @@ src/
   formats/     ゲームのファイル形式の解析(parse)と書き出し(serialize)。バイト列 ⇄ domain の型。純粋関数
   io/          userdata フォルダへのアクセスと、ツール自身の設定の永続化。外界との境界
   stores/      Pinia。アプリの状態を持ち、domain の関数を呼んで更新する
-  components/  Vue コンポーネント
+  components/  Vue コンポーネントと、そのコンポーネント用の composable(使うコンポーネントの隣に置く)
   styles/      CSS(後述の 6 を参照)
+  main.ts、App.vue  合成ルート。本番用の実装(io の UserdataSource など)を組み立てて stores に渡す
 tests/e2e/     Playwright
+tests/lint/    ESLint の設定そのもののテスト
 fixtures/      ゲームの実ファイルのサンプル(.gitattributes で binary 扱い)
 ```
 
 依存してよい向きは次のとおり。逆向きの import は禁止。
 
-- components → stores → domain / formats / io
+- components → stores、domain
+- stores → domain、formats、io
 - formats → domain
 - domain、io → (プロジェクト内のどこにも依存しない)
+- main.ts、App.vue → どこにでも依存してよい(合成ルートだから)
 
-この向きは ESLint の `no-restricted-imports` をディレクトリごとに設定して、機械的に検査する(M1 で設定する)。
+components が domain を直接使うのは、型(`ActionId` など)と表示用の純粋関数(スロット番号の表示変換など)のため。stores を経由させると、中身を素通しするだけの再エクスポートになる(9 の禁止パターン)。components が formats と io を直接使うのは禁止。
+
+domain、formats、io は `vue` と `pinia` に依存しない。
+
+この向きは ESLint で機械的に検査する。
+
+- ルールの表は `eslint.config.ts` に1つだけ書き、ディレクトリごとの `no-restricted-imports` はその表から生成する
+- `no-restricted-imports` は import の文字列で判定するので、`../stores/x` のような相対パスで検査をすり抜けられる。そのため、親ディレクトリへの相対 import(`../`)を禁止し、別のディレクトリは `@/` で参照する
+- 設定の書き間違いや上書きで検査が黙って無効になるのを防ぐため、`tests/lint/` で「違反する import がエラーになる」ことをテストする
+- 動的 `import()` は検査の対象外。今の設計では使う場面がない
 
 理由: ドメインのロジックが UI やファイルアクセスから独立していれば、テストが速く単純に書ける。また、問題が起きたときにどの層を見ればよいかがすぐに分かる。
 
@@ -80,21 +93,53 @@ fixtures/      ゲームの実ファイルのサンプル(.gitattributes で bin
 
 - `strict` と `noUncheckedIndexedAccess` を有効にする
 - `any` は禁止。外から入ってきた値は `unknown` として受け取り、解析して型を付ける(検証するだけでなく、解析した結果の型で以降を扱う)
-- `as` による型アサーションは禁止(`as const` は除く)。どうしても必要な箇所には、理由をコメントで書く
+- `as` による型アサーションは禁止(`as const` は除く)。どうしても必要な箇所に限り、`// eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- 理由` の形で例外にする。`eslint-disable` が許されるのはこの形だけ
 - 非 null アサーション(`!`)は禁止
 - `switch` で判別共用体を処理するときは、`never` を使って網羅性をチェックする
 - **想定内の失敗**(ファイル形式が違う、権限がない、など)は、`{ ok: true; value } | { ok: false; error }` の形で返す。**バグ**は throw する。どちらも、例外を握りつぶさない
 
 ## 6. マークアップと CSS の分担
 
-見た目は作業者(人間)が担当する。AI は意味のある構造を作ることに専念する。
+AI は、機能を再現して動作を確かめるのに必要な構造と CSS を書く。作業者はそれを土台に、別の CSS を足して見た目を仕上げる(D-010)。
+
+### マークアップ
 
 - HTML はセマンティックな要素を使う。グリッドは `role="grid"` などの ARIA を正しく付ける
 - class 名は「それが何であるか」を表す名前にする(例: `binding-grid`、`binding-grid__cell`)。見た目を表す名前(`red`、`mt-2`、`big`)は禁止
 - **状態は class ではなく属性で表す**(例: `aria-selected="true"`、`data-state="capturing"`)
   - 理由: 作業者は属性セレクタでスタイルを当てられる。テストも同じ属性で要素を探せる
-- AI が書いてよい CSS は `src/styles/structure.css` だけ。中身は、機能のために必要な最小限のレイアウトに限る(sticky、overflow、grid の構造など)。色、余白、フォント、装飾は書かない
-- `.vue` ファイルに `<style>` ブロックを書かない
+
+### CSS のファイル構成
+
+CSS はすべて `src/styles/` に置き、`main.ts` から `src/styles/main.css` を1回だけ読み込む。
+
+```
+src/styles/
+  main.css        レイヤーの順序の宣言と import だけ
+  tokens.css      @layer tokens     デザイントークン(CSS 変数)の定義
+  base.css        @layer base       最低限のリセット、ページの背景色と文字色
+  structure/      @layer structure  コンポーネントごとに1ファイル(例: binding-grid.css)
+  theme/          @layer theme      作業者の担当。AI は触らない
+```
+
+- **カスケードレイヤー**: `main.css` で `@layer tokens, base, structure, theme;` と順序を宣言する。後のレイヤーが詳細度に関係なく勝つので、作業者は AI のセレクタの強さと戦わずに上書きできる
+- **structure/ のファイル名はコンポーネントに揃える**: `BindingGrid.vue` の `.binding-grid__*` は `structure/binding-grid.css` に書く。どこに何があるかを、ファイル名だけで辿れるようにする
+- `.vue` ファイルに `<style>` ブロックを書かない(ESLint の `vue/no-restricted-block` で検査する)
+  - 理由: CSS がコンポーネントに散らばると、作業者が追いかけにくい。scoped CSS は属性セレクタで詳細度が上がり、上書きしにくい
+
+### デザイントークン
+
+意味のある値は CSS 変数(デザイントークン)を経由させる。Material Design 3 の考え方を簡単にした2段構成にする。
+
+- **システムトークン**: 画面全体で使う意味の色。例: `--sys-color-surface`、`--sys-color-on-surface`、`--sys-color-primary`、`--sys-color-error`
+- **コンポーネントトークン**: コンポーネントの中の意味。システムトークンを参照する。例: `--binding-grid-cell-modified-bg: var(--sys-color-...)`
+- 色の生の値(`#fff`、`rgb()` など)は `tokens.css` にだけ書く。`structure/` には `var()` だけを書く
+- 作業者は、どちらの段のトークンも `theme/` で上書きできる
+
+### AI が書く CSS の範囲
+
+- 書く: 配置(grid、sticky、overflow など)、タブの構造、状態の区別に必要な最低限の色(変更済み、選択中、キー入力待ち、エラー、サンドボックスなど)、ページの背景色と文字色
+- 書かない: フォント、細かい余白、装飾、アニメーション。これらは作業者が `theme/` で書く
 - Tailwind などの CSS フレームワーク、UI ライブラリは使わない
 
 ## 7. ファイル形式
@@ -119,7 +164,7 @@ fixtures/      ゲームの実ファイルのサンプル(.gitattributes で bin
 - boolean フラグの組み合わせで、モードを表している
 - 実装が1つしかないインターフェース、中身を素通しするだけのラッパー
 - 汎用の `utils` や `Manager` への寄せ集め
-- `any`、型の根拠がない `as`、`!`、`@ts-ignore`、`eslint-disable`
+- `any`、型の根拠がない `as`、`!`、`@ts-ignore`、`eslint-disable`(5 の `as` の例外を除く)
 - 空の catch や、エラーを握りつぶす処理
 - コメントアウトしたコード、使われていないコード、課題が書かれていない TODO
 - テストを通すために、テストを緩めたり skip したりすること
