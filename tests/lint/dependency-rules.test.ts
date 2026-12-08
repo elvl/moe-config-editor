@@ -1,9 +1,5 @@
-import { fileURLToPath } from 'node:url'
-import { ESLint } from 'eslint'
 import { describe, expect, it } from 'vitest'
-
-const projectRoot = fileURLToPath(new URL('../..', import.meta.url))
-const eslint = new ESLint({ cwd: projectRoot })
+import { lintMessages } from './lint'
 
 // 実在しないパスでもよい。ESLint はパスで設定を選ぶので、どの層のファイルとして検査するかだけを指定する
 async function restrictedImportCount(filePath: string, importPath: string): Promise<number> {
@@ -12,10 +8,8 @@ async function restrictedImportCount(filePath: string, importPath: string): Prom
   const code = filePath.endsWith('.vue')
     ? `<script setup lang="ts">\n${statement}</script>\n`
     : statement
-  const results = await eslint.lintText(code, { filePath })
-  return results
-    .flatMap((result) => result.messages)
-    .filter((message) => message.ruleId === 'no-restricted-imports').length
+  const messages = await lintMessages(filePath, code, ['no-restricted-imports'])
+  return messages.length
 }
 
 describe('層の依存の向き(architecture.md の 1)', () => {

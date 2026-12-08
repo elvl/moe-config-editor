@@ -74,7 +74,37 @@ export default defineConfigWithVueTs(
   globalIgnores(['**/dist/**', '**/dist-ssr/**', '**/coverage/**', 'playwright-report/**']),
 
   ...pluginVue.configs['flat/essential'],
-  vueTsConfigs.recommended,
+  // 型情報を使うルール(switch-exhaustiveness-check など)のために、型情報つきの推奨設定にする
+  vueTsConfigs.recommendedTypeChecked,
+
+  // architecture.md の 5 と 9 を機械的に検査する
+  {
+    name: 'app/type-safety',
+    linterOptions: { reportUnusedDisableDirectives: 'error' },
+    rules: {
+      '@typescript-eslint/no-explicit-any': 'error',
+      // as const はこのルールの対象外なので、assertionStyle: never でも書ける
+      '@typescript-eslint/consistent-type-assertions': ['error', { assertionStyle: 'never' }],
+      '@typescript-eslint/no-non-null-assertion': 'error',
+      '@typescript-eslint/ban-ts-comment': [
+        'error',
+        { 'ts-ignore': true, 'ts-expect-error': true, 'ts-nocheck': true, 'ts-check': false },
+      ],
+      '@typescript-eslint/switch-exhaustiveness-check': 'error',
+    },
+  },
+
+  // CSS は src/styles/ に集める(architecture.md の 6)
+  {
+    name: 'app/no-style-block',
+    files: ['**/*.vue'],
+    rules: {
+      'vue/no-restricted-block': [
+        'error',
+        { element: 'style', message: 'CSS は src/styles/ に書く(architecture.md の 6)' },
+      ],
+    },
+  },
 
   // 後に書いた設定は no-restricted-imports の設定を丸ごと置き換えるので、
   // src 全体の設定を先に置き、層ごとの設定(相対 import の禁止を含む)で上書きする

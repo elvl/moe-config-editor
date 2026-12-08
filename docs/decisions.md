@@ -47,3 +47,4 @@ domain だけ DOM の型を外した tsconfig に分ける案もあったが、t
 
 ## D-013 `as` の例外は、そのルールを名指しした eslint-disable にだけ認める
 `as` を ESLint で禁止すると、どうしても必要な箇所を例外にする手段が `eslint-disable` しかない。そこで `consistent-type-assertions` を名指しし、`-- 理由` を付けた `eslint-disable-next-line` だけを認める。他のルールの disable は引き続き禁止する。
+検査は ESLint のルールではなく、ソースを走査する Vitest のテスト(`tests/lint/disable-directives.test.ts`)で行う。ESLint のルールにすると、`/* eslint-disable */` がその検査ルールごと止めてしまうため。eslint-plugin-eslint-comments は ESLint の内部に手を入れてこれを回避しているが、場当たり的なので採らない。
