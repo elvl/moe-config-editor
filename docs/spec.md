@@ -54,6 +54,10 @@ Master of Epic(MoE)では、キー設定をキャラクターごとにゲーム�
     - Program Files の下のフォルダは選べない(「can't open this folder because it contains system files」)。インストーラーの既定の場所に入れた人は、userdata を選べない
     - 拡張子が `.ini` のファイルは、名前を指定しても開けず、作れもしない(`TypeError: Name is not allowed.`)。フォルダの中身を一覧で取り出しても、`.ini` だけが出てこない。`.dat` と `.txt` は読み書きできる。Linux の Chromium の、ブラウザ内のファイル領域(OPFS)では `.ini` も扱えたので、実際のディスクを扱うときだけの制限と思われる
     - つまり、File System Access API では `keyconfig.ini` を読むことも書くこともできない
+  - File System Access API の代わりの方法も試した:
+    - フォルダのアップロード(`<input type="file" webkitdirectory>`): `.ini` も読める。ただし「8,864 個のファイルをこのサイトにアップロードしますか」と確認が出て、userdata の全ファイル(ログなど)を一度に渡すことになる。作業者は警告に驚き、操作の数秒後にマウスが重くなった(原因は不明)
+    - フォルダのドラッグ&ドロップ(`DataTransferItem.webkitGetAsEntry()`): 確認は出ず、必要なファイルだけを後から読める。30キャラ分の `keyconfig.ini` を 62 ミリ秒で読めた。Program Files の下のフォルダも読める。読むだけで、書き込みはできない。フォルダは記憶できない
+    - `keyconfig.ini` という名前のファイルのダウンロード: 警告は出ない
 - [x] fixtures/ に、数キャラ分の実ファイルのサンプルを置く。インストールした時期で形式が違う可能性があるので、できれば古いインストールと新しいインストールの両方から集める
 
 ### M1: 読み込みと表示(読み取り専用)
