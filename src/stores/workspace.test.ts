@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { unzipSync } from 'fflate'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, test } from 'vitest'
+import type { ActionId } from '@/domain/actions'
 import { createMemoryUserdataSource, type MemoryUserdata } from '@/io/memory-userdata-source'
 import { useWorkspaceStore } from '@/stores/workspace'
 
@@ -199,5 +200,87 @@ describe('書き出し', () => {
     store.assignSlot({ folderName: 'PEARL_L.lewellyn_', actionId: 'targetaction', slot: 2 }, 'a')
     store.buildExport({ includeBackup: true, exportedAt })
     expect(store.changedCharacters.map(({ name }) => name)).toEqual(['Llewellyn'])
+  })
+})
+
+describe('範囲の書き換えと undo/redo', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+  })
+
+  function bindingOf(
+    store: ReturnType<typeof useWorkspaceStore>,
+    name: string,
+    actionId: ActionId,
+  ) {
+    const column = store.columns.find(({ character }) => character.name === name)
+    return column?.kind === 'ok' ? column.bindings.get(actionId) : undefined
+  }
+
+  const llewellyn = 'PEARL_L.lewellyn_'
+  const quaternion = 'DIAMOND_Q.uaternion_'
+
+  test('複数のセルを、1回の操作で書き換える', async () => {
+    const store = await loaded(fixtures())
+    store.setBindings([
+      { folderName: llewellyn, actionId: 'jump', binding: ['a', null, null] },
+      { folderName: quaternion, actionId: 'jump', binding: ['b', null, null] },
+    ])
+    expect(bindingOf(store, 'Llewellyn', 'jump')).toEqual(['a', null, null])
+    expect(bindingOf(store, 'Quaternion', 'jump')).toEqual(['b', null, null])
+  })
+
+  test('読み込めなかったキャラのセルは、書き換えずに飛ばす', async () => {
+    const store = await loaded({ ...fixtures(), 'PEARL_B.roken_': brokenKeyconfig })
+    store.setBindings([
+      { folderName: 'PEARL_B.roken_', actionId: 'jump', binding: ['a', null, null] },
+      { folderName: llewellyn, actionId: 'jump', binding: ['a', null, null] },
+    ])
+    expect(bindingOf(store, 'Llewellyn', 'jump')).toEqual(['a', null, null])
+  })
+
+  test('undo で1回の操作をまとめて戻し、redo でやり直す', async () => {
+    const store = await loaded(fixtures())
+    const before = bindingOf(store, 'Llewellyn', 'jump')
+    store.setBindings([
+      { folderName: llewellyn, actionId: 'jump', binding: ['a', null, null] },
+      { folderName: quaternion, actionId: 'jump', binding: ['b', null, null] },
+    ])
+    store.undo()
+    expect(bindingOf(store, 'Llewellyn', 'jump')).toEqual(before)
+    expect(store.changedCharacters).toEqual([])
+    expect(store.canUndo).toBe(false)
+    store.redo()
+    expect(bindingOf(store, 'Quaternion', 'jump')).toEqual(['b', null, null])
+    expect(store.canRedo).toBe(false)
+  })
+
+  test('1つの枠への入力も、1回の操作として戻せる', async () => {
+    const store = await loaded(fixtures())
+    store.assignSlot({ folderName: llewellyn, actionId: 'targetaction', slot: 0 }, 'a')
+    store.assignSlot({ folderName: llewellyn, actionId: 'targetaction', slot: 1 }, 'b')
+    store.undo()
+    expect(bindingOf(store, 'Llewellyn', 'targetaction')).toEqual(['a', '5', null])
+  })
+
+  test('割り当てが変わらない操作は、履歴に積まない', async () => {
+    const store = await loaded(fixtures())
+    store.assignSlot({ folderName: llewellyn, actionId: 'targetaction', slot: 0 }, '4')
+    expect(store.canUndo).toBe(false)
+  })
+
+  test('undo の後に新しい操作をすると、redo できなくなる', async () => {
+    const store = await loaded(fixtures())
+    store.assignSlot({ folderName: llewellyn, actionId: 'targetaction', slot: 0 }, 'a')
+    store.undo()
+    store.assignSlot({ folderName: llewellyn, actionId: 'targetaction', slot: 0 }, 'b')
+    expect(store.canRedo).toBe(false)
+  })
+
+  test('読み込み直すと、履歴は消える', async () => {
+    const store = await loaded(fixtures())
+    store.assignSlot({ folderName: llewellyn, actionId: 'targetaction', slot: 0 }, 'a')
+    await store.load(createMemoryUserdataSource(fixtures()))
+    expect(store.canUndo).toBe(false)
   })
 })

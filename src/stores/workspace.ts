@@ -11,6 +11,7 @@ import {
   parseKeyconfig,
   readBindings,
   serializeKeyconfig,
+  setBinding,
   type Keyconfig,
   type KeyconfigParseError,
 } from '@/formats/keyconfig'
@@ -36,7 +37,23 @@ export type WorkspaceLoadState =
   | { kind: 'empty' }
   | { kind: 'loading' }
   | { kind: 'rejected'; reason: 'not-a-folder' }
-  | { kind: 'loaded'; baseline: readonly LoadedCharacter[]; document: WorkspaceDocument }
+  | {
+      kind: 'loaded'
+      baseline: readonly LoadedCharacter[]
+      document: WorkspaceDocument
+      history: History
+    }
+
+// undo/redo のための、今より前と後のドキュメント(D-008)。past の最後が直前、future の最後が直後
+export type History = {
+  past: readonly WorkspaceDocument[]
+  future: readonly WorkspaceDocument[]
+}
+
+const EMPTY_HISTORY: History = { past: [], future: [] }
+
+// 1つのキャラの、1つの機能の3つの枠をまとめて書き換える指示
+export type BindingChange = { folderName: string; actionId: ActionId; binding: Binding }
 
 // 1つのキャラの、1つの機能の、1つの枠
 export type SlotAddress = { folderName: string; actionId: ActionId; slot: SlotIndex }
@@ -132,7 +149,12 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   async function load(source: UserdataSource) {
     loadState.value = { kind: 'loading' }
     const baseline = await readCharacters(source)
-    loadState.value = { kind: 'loaded', baseline, document: documentOf(baseline) }
+    loadState.value = {
+      kind: 'loaded',
+      baseline,
+      document: documentOf(baseline),
+      history: EMPTY_HISTORY,
+    }
   }
 
   // 読み込んだときから割り当てを変えたキャラ。書き出す対象
@@ -168,16 +190,77 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     downloadFile(fileName, bytes, 'application/zip')
   }
 
-  function assignSlot({ folderName, actionId, slot }: SlotAddress, key: Key | null) {
+  // ユーザーの1操作を、履歴の1項目にする(architecture.md の 3)。
+  // edit が1つもキャラを書き換えなければ、何も変わらない操作なので履歴に積まない
+  function commit(edit: (document: WorkspaceDocument) => WorkspaceDocument) {
     const state = loadState.value
-    const keyconfig = state.kind === 'loaded' ? state.document.get(folderName) : undefined
-    // 画面は、読み込めたキャラの枠しか編集させない
-    if (state.kind !== 'loaded' || !keyconfig) {
-      throw new Error(`編集できないキャラの枠を書き換えようとした: ${folderName}`)
+    if (state.kind !== 'loaded') throw new Error('読み込む前に編集しようとした')
+    const document = edit(state.document)
+    if (document === state.document) return
+    loadState.value = {
+      ...state,
+      document,
+      history: { past: [...state.history.past, state.document], future: [] },
     }
-    const document = new Map(state.document)
-    document.set(folderName, assignKeyconfigSlot(keyconfig, actionId, slot, key))
-    loadState.value = { ...state, document }
+  }
+
+  function assignSlot({ folderName, actionId, slot }: SlotAddress, key: Key | null) {
+    commit((document) => {
+      const keyconfig = document.get(folderName)
+      // 画面は、読み込めたキャラの枠しか入力待ちにしない
+      if (!keyconfig) throw new Error(`編集できないキャラの枠を書き換えようとした: ${folderName}`)
+      const edited = assignKeyconfigSlot(keyconfig, actionId, slot, key)
+      return edited === keyconfig ? document : new Map(document).set(folderName, edited)
+    })
+  }
+
+  // 範囲への貼り付けやクリア。範囲には読み込めなかったキャラの列も入りうるので、それは飛ばす
+  function setBindings(changes: readonly BindingChange[]) {
+    commit((document) => {
+      let edited = document
+      for (const { folderName, actionId, binding } of changes) {
+        const keyconfig = edited.get(folderName)
+        if (!keyconfig) continue
+        const next = setBinding(keyconfig, actionId, binding)
+        if (next !== keyconfig) edited = new Map(edited).set(folderName, next)
+      }
+      return edited
+    })
+  }
+
+  const canUndo = computed(
+    () => loadState.value.kind === 'loaded' && loadState.value.history.past.length > 0,
+  )
+  const canRedo = computed(
+    () => loadState.value.kind === 'loaded' && loadState.value.history.future.length > 0,
+  )
+
+  function undo() {
+    const state = loadState.value
+    const previous = state.kind === 'loaded' ? state.history.past.at(-1) : undefined
+    if (state.kind !== 'loaded' || !previous) return
+    loadState.value = {
+      ...state,
+      document: previous,
+      history: {
+        past: state.history.past.slice(0, -1),
+        future: [...state.history.future, state.document],
+      },
+    }
+  }
+
+  function redo() {
+    const state = loadState.value
+    const next = state.kind === 'loaded' ? state.history.future.at(-1) : undefined
+    if (state.kind !== 'loaded' || !next) return
+    loadState.value = {
+      ...state,
+      document: next,
+      history: {
+        past: [...state.history.past, state.document],
+        future: state.history.future.slice(0, -1),
+      },
+    }
   }
 
   async function loadDropped(entry: FileSystemEntry | null) {
@@ -199,6 +282,11 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     load,
     loadDropped,
     assignSlot,
+    setBindings,
+    canUndo,
+    canRedo,
+    undo,
+    redo,
     buildExport,
     downloadExport,
   }
