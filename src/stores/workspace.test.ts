@@ -37,7 +37,7 @@ describe('userdata の読み込み', () => {
 
   test('全サーバーのキャラを、サーバー D、P、E の順、その中は名前順に並べる', async () => {
     const store = await loaded(fixtures())
-    expect(store.characters.map(({ character }) => character.folderName)).toEqual([
+    expect(store.columns.map(({ character }) => character.folderName)).toEqual([
       'DIAMOND_Q.uaternion_',
       'PEARL_L.ateefah_',
       'PEARL_L.lewellyn_',
@@ -62,7 +62,7 @@ describe('userdata の読み込み', () => {
       window_setting: brokenKeyconfig,
       backup: null,
     })
-    expect(store.characters).toHaveLength(14)
+    expect(store.columns).toHaveLength(14)
   })
 
   test('解析できないファイルがあっても、他のキャラは読み込み、そのキャラだけをエラーにする', async () => {
@@ -72,14 +72,24 @@ describe('userdata の読み込み', () => {
       'PEARL_M.issing_': null,
     })
     expect(
-      store.characters.map(({ character, keyconfig }) => [
-        character.name,
-        keyconfig.ok ? 'ok' : keyconfig.error.kind,
+      store.columns.map((column) => [
+        column.character.name,
+        column.kind === 'ok' ? 'ok' : column.error.kind,
       ]),
     ).toEqual([
       ['Broken', 'missing-header'],
       ['Llewellyn', 'ok'],
       ['Missing', 'missing'],
+    ])
+  })
+
+  test('各列は、機能ごとに割り当てたキーを持つ', async () => {
+    const store = await loaded(fixtures())
+    const llewellyn = store.columns.find(({ character }) => character.name === 'Llewellyn')
+    expect(llewellyn?.kind === 'ok' && llewellyn.bindings.get('targetaction')).toEqual([
+      '4',
+      '5',
+      null,
     ])
   })
 

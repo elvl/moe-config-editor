@@ -2,8 +2,8 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, test } from 'vitest'
 import {
-  findBinding,
   parseKeyconfig,
+  readBindings,
   serializeKeyconfig,
   type Keyconfig,
 } from '@/formats/keyconfig'
@@ -39,27 +39,28 @@ describe('keyconfig.ini の解析と書き出し', () => {
 
   test('機能ごとに3つの枠のキーを読む。空き(NONE)は null にする', () => {
     const keyconfig = parsed(fixture('PEARL_L.lewellyn_'))
-    expect(findBinding(keyconfig, 'targetaction')).toEqual(['4', '5', null])
-    expect(findBinding(keyconfig, 'moveleft')).toEqual([null, null, null])
+    expect(readBindings(keyconfig).get('targetaction')).toEqual(['4', '5', null])
+    expect(readBindings(keyconfig).get('moveleft')).toEqual([null, null, null])
   })
 
   test('空きの位置と、同じキーの重複をそのまま保つ', () => {
     const keyconfig = parsed(
       bytesOf('[GameKeyMap]\r\ntargettoggle=NONE|RIGHT|NONE\r\ntargetaction=DOWN|DOWN|NONE\r\n'),
     )
-    expect(findBinding(keyconfig, 'targettoggle')).toEqual([null, 'RIGHT', null])
-    expect(findBinding(keyconfig, 'targetaction')).toEqual(['DOWN', 'DOWN', null])
+    expect(readBindings(keyconfig).get('targettoggle')).toEqual([null, 'RIGHT', null])
+    expect(readBindings(keyconfig).get('targetaction')).toEqual(['DOWN', 'DOWN', null])
   })
 
   test('= のキーを含む行は、最初の = で機能IDと値に分ける', () => {
     const keyconfig = parsed(bytesOf('[GameKeyMap]\r\nmacropage4==|SCROLL|NUMLOCK\r\n'))
-    expect(findBinding(keyconfig, 'macropage4')).toEqual(['=', 'SCROLL', 'NUMLOCK'])
+    expect(readBindings(keyconfig).get('macropage4')).toEqual(['=', 'SCROLL', 'NUMLOCK'])
   })
 
-  test('古い形式のファイルも解析できる。ファイルにない機能は undefined になる', () => {
+  test('古い形式のファイルも解析できる。ファイルにない機能と、知らない機能IDは対応表に入らない', () => {
     const keyconfig = parsed(fixture('EMERALD_Z.eephyr_'))
-    expect(findBinding(keyconfig, 'actionscut2_1')).toBeUndefined()
-    expect(findBinding(keyconfig, 'moveforward')).toBeDefined()
+    expect(readBindings(keyconfig).get('actionscut2_1')).toBeUndefined()
+    expect(readBindings(keyconfig).get('moveforward')).toBeDefined()
+    expect([...readBindings(keyconfig).keys()]).not.toContain('chatchannel_say')
   })
 
   test('解釈できない行も保持し、書き出すと元に戻る', () => {
@@ -68,7 +69,7 @@ describe('keyconfig.ini の解析と書き出し', () => {
     )
     const keyconfig = parsed(original)
     expect(serializeKeyconfig(keyconfig)).toEqual(original)
-    expect(findBinding(keyconfig, 'jump')).toBeUndefined()
+    expect(readBindings(keyconfig).get('jump')).toBeUndefined()
   })
 
   test('改行が LF だけのファイルや、ASCII 以外のバイトを含むファイルも、元のバイト列に戻る', () => {

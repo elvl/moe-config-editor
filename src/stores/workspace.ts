@@ -1,8 +1,15 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
+import type { ActionId } from '@/domain/actions'
 import { compareCharacters, parseCharacterFolderName, type Character } from '@/domain/character'
+import type { Binding } from '@/domain/keys'
 import type { Result } from '@/domain/result'
-import { parseKeyconfig, type Keyconfig, type KeyconfigParseError } from '@/formats/keyconfig'
+import {
+  parseKeyconfig,
+  readBindings,
+  type Keyconfig,
+  type KeyconfigParseError,
+} from '@/formats/keyconfig'
 import { createDroppedUserdataSource, isDirectoryEntry } from '@/io/dropped-userdata-source'
 import type { FileRead, UserdataSource } from '@/io/userdata-source'
 
@@ -12,6 +19,17 @@ export type LoadError =
 export type LoadedCharacter = {
   character: Character
   keyconfig: Result<Keyconfig, LoadError>
+}
+
+// 表の1列。ファイルに行がない機能は bindings に含まれない
+export type CharacterColumn =
+  | { kind: 'ok'; character: Character; bindings: ReadonlyMap<ActionId, Binding> }
+  | { kind: 'error'; character: Character; error: LoadError }
+
+function columnOf({ character, keyconfig }: LoadedCharacter): CharacterColumn {
+  return keyconfig.ok
+    ? { kind: 'ok', character, bindings: readBindings(keyconfig.value) }
+    : { kind: 'error', character, error: keyconfig.error }
 }
 
 // 読み込んだ内容は、M2 以降でベースライン(ディスクから読み込んだ時点の内容)になる
@@ -48,10 +66,12 @@ async function readCharacters(source: UserdataSource): Promise<LoadedCharacter[]
 export const useWorkspaceStore = defineStore('workspace', () => {
   const loadState = ref<WorkspaceLoadState>({ kind: 'empty' })
 
-  // 既定の並び順。並べ替えた結果は保存せずに求める
-  const characters = computed(() =>
+  // 既定の並び順に並べた表の列。保存せずに読み込んだ内容から求める
+  const columns = computed(() =>
     loadState.value.kind === 'loaded'
-      ? loadState.value.characters.toSorted((a, b) => compareCharacters(a.character, b.character))
+      ? loadState.value.characters
+          .toSorted((a, b) => compareCharacters(a.character, b.character))
+          .map(columnOf)
       : [],
   )
 
@@ -68,5 +88,5 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     await load(await createDroppedUserdataSource(entry))
   }
 
-  return { loadState, characters, load, loadDropped }
+  return { loadState, columns, load, loadDropped }
 })

@@ -1,4 +1,4 @@
-import type { ActionId } from '@/domain/actions'
+import { isActionId, type ActionId } from '@/domain/actions'
 import type { Binding, Key } from '@/domain/keys'
 import type { Result } from '@/domain/result'
 
@@ -87,10 +87,14 @@ export function serializeKeyconfig(keyconfig: Keyconfig): Uint8Array {
   return Uint8Array.from(content, (char) => char.charCodeAt(0))
 }
 
-// ファイルに行がない機能(古い形式のファイルなど)は undefined
-export function findBinding(keyconfig: Keyconfig, actionId: ActionId): Binding | undefined {
+// 機能ごとのキー。ファイルに行がない機能(古い形式のファイルなど)は含まない。
+// 知らない機能IDの行は、行としては保持するが、ここには出さない
+export function readBindings(keyconfig: Keyconfig): ReadonlyMap<ActionId, Binding> {
+  const bindings = new Map<ActionId, Binding>()
   for (const line of keyconfig.lines) {
-    if (line.kind === 'binding' && line.actionId === actionId) return line.binding
+    if (line.kind === 'binding' && isActionId(line.actionId)) {
+      bindings.set(line.actionId, line.binding)
+    }
   }
-  return undefined
+  return bindings
 }
