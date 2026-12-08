@@ -43,6 +43,115 @@ M0 の調査結果。調べたのは `fixtures/userdata/` の14キャラと、�
 
 ゲームが古いファイルを読んだときに、足りない行を足すのか、知らない行を消すのかは未確認。
 
+### 既定値
+
+ゲーム内のキー設定画面の上部に「全デフォルト設定」ボタンがあり、その左の2つの選択欄で、当てる既定値の種類(「FPSモード」など)と、当てる枠の列(「左の列」など)を選べる。選んだ列だけが書き換わり、他の列はそのまま残る。各行の「DEF」ボタンは、その行だけを既定値に戻す。
+
+作業者が「FPSモード」の既定値を「左の列」にだけ当てたファイル(`local/key-survey/`)から読み取った、1つ目の枠の既定値を下に挙げる。
+
+- 表にない機能の既定値は `NONE`
+- ただし `macropage1`〜`10`、`scpage1`〜`10`、`scpage2_1`、`scpage2_2` は、既定値を当てた後でキーの調査に使ったので分からない
+- 2つ目と3つ目の枠の既定値、「FPSモード」以外の種類の既定値は調べていない
+
+| 機能ID | 表示名 | 既定値 |
+|---|---|---|
+| `moveforward` | 前進 | `w` |
+| `moveback` | 後退 | `s` |
+| `turnleft` | 左旋回 | `a` |
+| `turnright` | 右旋回 | `d` |
+| `moveleft` | 左平行移動 | `LEFT` |
+| `moveright` | 右平行移動 | `RIGHT` |
+| `faceup` | 上を向く | `PGUP` |
+| `facedown` | 下を向く | `PGDN` |
+| `jump` | ジャンプ | `SPACE` |
+| `sitdown` | 座る/立つ | `x` |
+| `walkmode` | 歩く/走る | `SHIFT+z` |
+| `return_def_picth` | 視線を水平に戻す | `HOME` |
+| `autobattle` | 自動戦闘 | `q` |
+| `automove` | 自動前進 | `SHIFT+w` |
+| `trade` | トレード開始 | `b` |
+| `targettoggle` | ターゲットトグル | `TAB` |
+| `targetlt` | 直前のターゲットに切り替える | `SHIFT+TAB` |
+| `targetlst` | 二つ前のターゲットに切り替える | `CTRL+TAB` |
+| `target_myplayer` | ターゲットプレイヤー | `CTRL+F1` |
+| `targetgroup1` | ターゲットパーティメンバー 1 | `CTRL+F2` |
+| `targetgroup2` | ターゲットパーティメンバー 2 | `CTRL+F3` |
+| `targetgroup3` | ターゲットパーティメンバー 3 | `CTRL+F4` |
+| `targetgroup4` | ターゲットパーティメンバー 4 | `CTRL+F5` |
+| `targetaction` | ターゲットにアクション | `u` |
+| `targetnearchara` | 近いキャラクターをターゲット | `e` |
+| `targetnearpcnext` | 近い順にPCをターゲット | `SHIFT+p` |
+| `targetnearpcprev` | 遠い順にPCをターゲット | `ALT+p` |
+| `targetnearnpcnext` | 近い順にNPCをターゲット | `SHIFT+n` |
+| `targetnearnpcprev` | 遠い順にNPCをターゲット | `ALT+n` |
+| `targetnearcps` | 近い死体をターゲット | `f` |
+| `targetnearcpsnext` | 近い順に死体をターゲット | `SHIFT+c` |
+| `targetnearcpsprev` | 遠い順に死体をターゲット | `ALT+c` |
+| `consider` | Consider | `c` |
+| `hail` | 挨拶 | `h` |
+| `locktarget` | ロックターゲットモード | `l` |
+| `dispnamebb` | トグル 名前ビルボード表示 | `SHIFT+F11` |
+| `refreshshowfadetimer` | 一定時間表示フェードタイマーのリセット | `CTRL+F11` |
+| `textcomplement` | テキスト入力補完 | `SHIFT+CTRL+SPACE` |
+| `windowmovelock` | ウィンドウ移動・リサイズをロック | `CTRL+ALT+SPACE` |
+| `tgl_menu` | トグル メインメニュー | `F1` |
+| `tgl_status` | トグル ステータスウィンドウ | `F2` |
+| `tgl_item` | トグル アイテムウィンドウ | `F3` |
+| `tgl_technic` | トグル テクニックウィンドウ | `F5` |
+| `tgl_skill` | トグル スキルウィンドウ | `F4` |
+| `tgl_questlog` | トグル クエストインフォウィンドウ | `F7` |
+| `tgl_system` | トグル システムウィンドウ | `F8` |
+| `allwindowhide` | トグル 全ウィンドウ表示/非表示 | `F11` |
+| `tgl_command` | トグル コマンドウィンドウ | `F6` |
+| `tgl_map` | トグル マップウィンドウ | `m` |
+| `openchat_slash` | チャットオープン / | `/` |
+| `openchat_party` | チャットオープン party | `p` |
+| `openchat_reply` | チャットオープン tell replyname | `r` |
+| `openchat_tgt_tell` | チャットオープン target tell | `t` |
+| `mainbar_pos` | メインバーの表示位置変更 | `SHIFT+LWIN` |
+| `player_window` | トグル プレイヤーステータスウィンドウ | `RWIN` |
+| `menu_page_up` | メニューページアップ | `NPADDEC` |
+| `menu_page_down` | メニューページダウン | `NPAD0` |
+| `sc_page_up` | ショートカットページ1 アップ | `ALT+NPADDEC` |
+| `sc_page_down` | ショートカットページ1 ダウン | `ALT+NPAD0` |
+| `send_trashcan` | ごみ箱へ送る | `DEL` |
+| `camera_viewchange1` | カメラ 変更 1 | `F9` |
+| `camera_viewchange2` | カメラ 変更 2 | `SHIFT+F10` |
+| `camera_viewchange3` | カメラ 切り替え(1⇔2) | `F10` |
+| `camera_moveforward` | カメラ 前進 | `NPAD9` |
+| `camera_moveback` | カメラ 後退 | `NPAD3` |
+| `camera_turnleft` | カメラ 左旋回 | `NPAD6` |
+| `camera_turnright` | カメラ 右旋回 | `NPAD4` |
+| `camera_pitchup` | カメラ PITCH UP | `NPAD2` |
+| `camera_pitchdown` | カメラ PITCH DOWN | `NPAD8` |
+| `camera_reset` | カメラリセット/平行移動 | `NPAD5` |
+| `usertargetcancel` | ターゲットの解除 | `MSBTNM` |
+| `screenshot` | スクリーンショット | `NPADSUB` |
+| `actionscut1` | ショートカット1 1 | `ALT+1` |
+| `actionscut2` | ショートカット1 2 | `ALT+2` |
+| `actionscut3` | ショートカット1 3 | `ALT+3` |
+| `actionscut4` | ショートカット1 4 | `ALT+4` |
+| `actionscut5` | ショートカット1 5 | `ALT+5` |
+| `actionscut6` | ショートカット1 6 | `ALT+6` |
+| `actionscut7` | ショートカット1 7 | `ALT+7` |
+| `actionscut8` | ショートカット1 8 | `ALT+8` |
+| `actionscut9` | ショートカット1 9 | `ALT+9` |
+| `actionscut10` | ショートカット1 10 | `ALT+0` |
+| `macroscut1` | メニューボタン 1 | `1` |
+| `macroscut2` | メニューボタン 2 | `2` |
+| `macroscut3` | メニューボタン 3 | `3` |
+| `macroscut4` | メニューボタン 4 | `4` |
+| `macroscut5` | メニューボタン 5 | `5` |
+| `macroscut6` | メニューボタン 6 | `6` |
+| `macroscut7` | メニューボタン 7 | `7` |
+| `macroscut8` | メニューボタン 8 | `8` |
+| `macroscut9` | メニューボタン 9 | `9` |
+| `macroscut10` | メニューボタン 10 | `0` |
+| `music1` | リズムゲームキー デフォルトスキン:青(↑) | `UP` |
+| `music2` | リズムゲームキー デフォルトスキン:黄(↓) | `DOWN` |
+| `music3` | リズムゲームキー デフォルトスキン:緑(←) | `LEFT` |
+| `music4` | リズムゲームキー デフォルトスキン:桃(→) | `RIGHT` |
+
 ### 機能ID・表示名・表示順の対応表
 
 ゲーム内のキー設定画面(Llewellyn と とりこぼし のスクリーンショット)から作った。画面の項目は、見出しのない1列の並び。
