@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useTemplateRef } from 'vue'
 import { SERVER_ABBREVIATIONS } from '@/domain/character'
+import { columnHeaderSelection } from '@/domain/grid'
 import BindingGridRow from '@/components/BindingGridRow.vue'
 import { useGridInteraction } from '@/components/useGridInteraction'
 import { useGridRows } from '@/components/useGridRows'
@@ -24,10 +25,14 @@ function errorMessage(error: LoadError): string {
 
 const rows = useGridRows()
 
-// 行の部品には、その行に関係するときだけ値が入る形で渡す(BindingGridRow.vue)
-function selectedColumnsIn(row: number) {
+// 行の部品には、その行に関係するときだけ値が入る形で渡す(BindingGridRow.vue、D-023)
+function selectionIn(row: number) {
   const bounds = grid.selectionBounds.value
   return bounds && bounds.top <= row && row <= bounds.bottom ? bounds : null
+}
+
+function columnSelection(column: number) {
+  return columnHeaderSelection(grid.selectionBounds.value, column, rows.value.length)
 }
 
 function capturingIn(row: number) {
@@ -74,6 +79,8 @@ function capturingIn(row: number) {
               :key="column.character.folderName"
               class="binding-grid__character"
               scope="col"
+              :data-selection="columnSelection(columnIndex)"
+              :aria-selected="columnSelection(columnIndex) === 'full'"
               :data-state="column.kind"
               :data-changed="column.kind === 'ok' && column.changedActions.size > 0"
               @mousedown="grid.pressColumnHeader($event, columnIndex)"
@@ -95,8 +102,8 @@ function capturingIn(row: number) {
             :key="row.action.id"
             :row="row"
             :row-index="rowIndex"
-            :selected-left="selectedColumnsIn(rowIndex)?.left ?? null"
-            :selected-right="selectedColumnsIn(rowIndex)?.right ?? null"
+            :selection="selectionIn(rowIndex)"
+            :column-count="workspace.columns.length"
             :capturing-column="capturingIn(rowIndex)?.cell.column ?? null"
             :capturing-slot="capturingIn(rowIndex)?.slot ?? null"
             :duplicates="grid.duplicates.value"

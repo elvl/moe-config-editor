@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import { rowHeaderSelection, selectionEdges, type Bounds } from '@/domain/grid'
 import type { Key, SlotIndex } from '@/domain/keys'
 import KeyCap from '@/components/KeyCap.vue'
 import type { GridInteraction } from '@/components/useGridInteraction'
@@ -10,9 +12,9 @@ import type { GridRow } from '@/components/useGridRows'
 const props = defineProps<{
   row: GridRow
   rowIndex: number
-  // この行で選択されている列の範囲。選択がこの行になければ null
-  selectedLeft: number | null
-  selectedRight: number | null
+  // 選択範囲。選択がこの行にかかっていなければ null
+  selection: Bounds | null
+  columnCount: number
   // この行に入力待ちの枠があれば、その列と枠
   capturingColumn: number | null
   capturingSlot: SlotIndex | null
@@ -20,12 +22,20 @@ const props = defineProps<{
   grid: GridInteraction
 }>()
 
+const headerSelection = computed(() =>
+  rowHeaderSelection(props.selection, props.rowIndex, props.columnCount),
+)
+
+// 範囲の外周に接する辺。範囲全体を1つの枠で囲んで見せる。空白で区切り、CSS の ~= で当てる
+function edgesOf(column: number): string | undefined {
+  if (!props.selection) return undefined
+  const edges = selectionEdges(props.selection, { column, row: props.rowIndex })
+  return edges.length > 0 ? edges.join(' ') : undefined
+}
+
 function isSelected(column: number): boolean {
   return (
-    props.selectedLeft !== null &&
-    props.selectedRight !== null &&
-    props.selectedLeft <= column &&
-    column <= props.selectedRight
+    props.selection !== null && props.selection.left <= column && column <= props.selection.right
   )
 }
 
@@ -39,6 +49,8 @@ function isDuplicate(column: number, key: Key | null): boolean {
     <th
       class="binding-grid__action"
       scope="row"
+      :data-selection="headerSelection"
+      :aria-selected="headerSelection === 'full'"
       @mousedown="grid.pressRowHeader($event, rowIndex)"
       @mouseenter="grid.enter({ row: rowIndex })"
     >
@@ -53,6 +65,7 @@ function isDuplicate(column: number, key: Key | null): boolean {
       :data-state="cell.kind"
       :data-changed="cell.kind === 'keys' && cell.changed"
       :aria-selected="isSelected(columnIndex)"
+      :data-selection-edge="edgesOf(columnIndex)"
       @mousedown="grid.pressCell($event, { column: columnIndex, row: rowIndex })"
       @mouseenter="grid.enter({ column: columnIndex, row: rowIndex })"
     >

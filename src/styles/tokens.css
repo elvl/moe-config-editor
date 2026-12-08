@@ -15,6 +15,10 @@
   --sys-color-surface-variant: #eef0f3;
   --sys-color-outline: #c4c7cc;
   --sys-color-primary: #2f6fde;
+  /* primary を薄くした面。選択がかかっていることを示す */
+  --sys-color-primary-container: #d6e3ff;
+  /* 下の色が透けて見える、選択の塗り */
+  --sys-color-primary-overlay: rgb(47 111 222 / 12%);
   /* primary の上に置く文字 */
   --sys-color-on-primary: #ffffff;
   /* 読み込んだときから変えたもの */
@@ -35,8 +39,13 @@
   --binding-grid-absent: var(--sys-color-outline);
   /* 読み込んだときから割り当てを変えたセルと、そのキャラの見出し */
   --binding-grid-changed-bg: var(--sys-color-changed);
-  /* 選択中のセル。変更済みの背景色と重なっても両方見えるよう、枠線で示す */
-  --binding-grid-selected-outline: var(--sys-color-primary);
+  /* 選択中のセルの塗りと、選択範囲の外周の枠。塗りは変更済みの背景色が透けるよう半透明にする */
+  --binding-grid-selected-overlay: var(--sys-color-primary-overlay);
+  --binding-grid-selection-border: var(--sys-color-primary);
+  /* 選択が一部にかかっている見出しと、丸ごと選ばれている見出し */
+  --binding-grid-header-partial-bg: var(--sys-color-primary-container);
+  --binding-grid-header-full-bg: var(--sys-color-primary);
+  --binding-grid-header-full-fg: var(--sys-color-on-primary);
   /* 重複キーの表示をオンにしたときの、重複したキーのキーキャップ */
   --binding-grid-duplicate-bg: var(--sys-color-warning-container);
   --binding-grid-notice: var(--sys-color-error);

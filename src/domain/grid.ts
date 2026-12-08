@@ -89,3 +89,43 @@ export function pasteTargets(
   }
   return targets
 }
+
+// 行や列の見出しの、選択の状態。選択がかかっていない、一部にかかっている、丸ごと選ばれている。
+// どの見出しをクリックしたかは覚えず、選択範囲から求める
+export type HeaderSelection = 'none' | 'partial' | 'full'
+
+// 列の見出し。上端から下端までかかっていれば丸ごと
+export function columnHeaderSelection(
+  bounds: Bounds | null,
+  column: number,
+  rowCount: number,
+): HeaderSelection {
+  if (!bounds || column < bounds.left || bounds.right < column) return 'none'
+  return bounds.top === 0 && bounds.bottom === rowCount - 1 ? 'full' : 'partial'
+}
+
+// 行の見出し。左端から右端までかかっていれば丸ごと
+export function rowHeaderSelection(
+  bounds: Bounds | null,
+  row: number,
+  columnCount: number,
+): HeaderSelection {
+  if (!bounds || row < bounds.top || bounds.bottom < row) return 'none'
+  return bounds.left === 0 && bounds.right === columnCount - 1 ? 'full' : 'partial'
+}
+
+export type Edge = 'top' | 'right' | 'bottom' | 'left'
+
+// 選択範囲の外周のうち、このセルが接している辺。範囲全体を1つの枠で囲んで見せるために使う
+export function selectionEdges(bounds: Bounds, { column, row }: CellAddress): Edge[] {
+  const inside =
+    bounds.left <= column && column <= bounds.right && bounds.top <= row && row <= bounds.bottom
+  if (!inside) return []
+  const edges: [Edge, boolean][] = [
+    ['top', row === bounds.top],
+    ['right', column === bounds.right],
+    ['bottom', row === bounds.bottom],
+    ['left', column === bounds.left],
+  ]
+  return edges.flatMap(([edge, touches]) => (touches ? [edge] : []))
+}

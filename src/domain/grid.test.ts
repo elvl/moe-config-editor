@@ -2,9 +2,12 @@ import { describe, expect, test } from 'vitest'
 import {
   boundsOf,
   cellRange,
+  columnHeaderSelection,
   contains,
   moveFocus,
   pasteTargets,
+  rowHeaderSelection,
+  selectionEdges,
   wholeColumns,
   wholeRows,
 } from '@/domain/grid'
@@ -84,5 +87,65 @@ describe('貼り付け先', () => {
       { target: { column: 1, row: 0 }, source: { column: 1, row: 0 } },
       { target: { column: 2, row: 0 }, source: { column: 0, row: 0 } },
     ])
+  })
+})
+
+describe('見出しの選択の状態', () => {
+  const cell = boundsOf(cellRange({ column: 1, row: 2 }, { column: 2, row: 2 }))
+
+  test('選択がかかっていない行と列の見出しは none', () => {
+    expect(columnHeaderSelection(cell, 0, size.rows)).toBe('none')
+    expect(rowHeaderSelection(cell, 3, size.columns)).toBe('none')
+    expect(columnHeaderSelection(null, 1, size.rows)).toBe('none')
+  })
+
+  test('選択がかかっているが、丸ごとではない行と列の見出しは partial', () => {
+    expect(columnHeaderSelection(cell, 1, size.rows)).toBe('partial')
+    expect(rowHeaderSelection(cell, 2, size.columns)).toBe('partial')
+  })
+
+  test('行を丸ごと選ぶと、その行の見出しは full、各列の見出しは partial', () => {
+    const row = boundsOf(wholeRows(4, 4, size))
+    expect(rowHeaderSelection(row, 4, size.columns)).toBe('full')
+    expect([0, 1, 2, 3].map((column) => columnHeaderSelection(row, column, size.rows))).toEqual([
+      'partial',
+      'partial',
+      'partial',
+      'partial',
+    ])
+  })
+
+  test('どう選んだかに関係なく、上端から下端までかかっていれば列の見出しは full', () => {
+    const dragged = boundsOf(cellRange({ column: 2, row: 9 }, { column: 2, row: 0 }))
+    expect(columnHeaderSelection(dragged, 2, size.rows)).toBe('full')
+  })
+})
+
+describe('選択範囲の外周', () => {
+  const bounds = boundsOf(cellRange({ column: 1, row: 1 }, { column: 3, row: 2 }))
+
+  test('範囲の角のセルは、2つの辺に接する', () => {
+    expect(selectionEdges(bounds, { column: 1, row: 1 })).toEqual(['top', 'left'])
+    expect(selectionEdges(bounds, { column: 3, row: 2 })).toEqual(['right', 'bottom'])
+  })
+
+  test('範囲の辺の途中のセルは1つの辺に、内側のセルはどの辺にも接しない', () => {
+    expect(selectionEdges(bounds, { column: 2, row: 1 })).toEqual(['top'])
+    const tall = boundsOf(cellRange({ column: 0, row: 0 }, { column: 2, row: 2 }))
+    expect(selectionEdges(tall, { column: 1, row: 1 })).toEqual([])
+  })
+
+  test('1つのセルだけの選択は、4つの辺すべてに接する', () => {
+    const single = boundsOf(cellRange({ column: 0, row: 0 }, { column: 0, row: 0 }))
+    expect(selectionEdges(single, { column: 0, row: 0 })).toEqual([
+      'top',
+      'right',
+      'bottom',
+      'left',
+    ])
+  })
+
+  test('範囲の外のセルは、どの辺にも接しない', () => {
+    expect(selectionEdges(bounds, { column: 0, row: 1 })).toEqual([])
   })
 })

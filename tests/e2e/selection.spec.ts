@@ -120,6 +120,52 @@ test.describe('マウスでの選択', () => {
   })
 })
 
+test.describe('選択の見せ方', () => {
+  function rowHeader(page: Page, label: string) {
+    return page.getByRole('rowheader', { name: label, exact: true })
+  }
+
+  function columnHeader(page: Page, name: RegExp) {
+    return page.getByRole('columnheader', { name })
+  }
+
+  test('セルを選ぶと、そのセルの行と列の見出しに、選択がかかっていることを示す', async ({
+    page,
+  }) => {
+    await clickBlank(page, cellOf(page, '後退', 1))
+    await expect(rowHeader(page, '後退')).toHaveAttribute('data-selection', 'partial')
+    await expect(columnHeader(page, /Bbbb/)).toHaveAttribute('data-selection', 'partial')
+    await expect(rowHeader(page, '前進')).toHaveAttribute('data-selection', 'none')
+    await expect(columnHeader(page, /Aaaa/)).toHaveAttribute('data-selection', 'none')
+  })
+
+  test('行を丸ごと選ぶと、その行の見出しは選ばれた状態に、各列の見出しは選択がかかった状態になる', async ({
+    page,
+  }) => {
+    await rowHeader(page, 'ジャンプ').click()
+    await expect(rowHeader(page, 'ジャンプ')).toHaveAttribute('data-selection', 'full')
+    await expect(page.getByRole('rowheader', { selected: true })).toHaveCount(1)
+    for (const name of [/Aaaa/, /Bbbb/, /Cccc/]) {
+      await expect(columnHeader(page, name)).toHaveAttribute('data-selection', 'partial')
+    }
+  })
+
+  test('列を丸ごと選ぶと、その列の見出しは選ばれた状態になる', async ({ page }) => {
+    await columnHeader(page, /Cccc/).click()
+    await expect(columnHeader(page, /Cccc/)).toHaveAttribute('data-selection', 'full')
+    await expect(page.getByRole('columnheader', { selected: true })).toHaveCount(1)
+  })
+
+  test('選択範囲の外周に接するセルに、接している辺を示す', async ({ page }) => {
+    await clickBlank(page, cellOf(page, '前進', 0))
+    await clickBlank(page, cellOf(page, '後退', 2), ['Shift'])
+    await expect(cellOf(page, '前進', 0)).toHaveAttribute('data-selection-edge', 'top left')
+    await expect(cellOf(page, '前進', 1)).toHaveAttribute('data-selection-edge', 'top')
+    await expect(cellOf(page, '後退', 2)).toHaveAttribute('data-selection-edge', 'right bottom')
+    await expect(cellOf(page, 'ジャンプ', 0)).not.toHaveAttribute('data-selection-edge')
+  })
+})
+
 test.describe('キーボードでの操作', () => {
   test('矢印キーで選択を動かし、Shift+矢印キーで範囲を広げる', async ({ page }) => {
     await clickBlank(page, cellOf(page, '前進', 0))
