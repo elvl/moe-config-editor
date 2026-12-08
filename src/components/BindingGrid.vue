@@ -78,7 +78,11 @@ const rows = computed(() =>
             <template v-if="cell.kind === 'keys'">
               <KeyCap v-for="(key, slot) in cell.keys" :key="slot" :key-name="key" />
             </template>
-            <span v-else-if="cell.kind === 'absent'" title="この機能の行がファイルにない">—</span>
+            <span
+              v-else-if="cell.kind === 'absent'"
+              title="ファイルにない(ゲームが次のログインで既定値を足す)"
+              >—</span
+            >
           </td>
         </tr>
       </tbody>

@@ -41,9 +41,15 @@ M0 の調査結果。調べたのは `fixtures/userdata/` の14キャラと、�
 - 古い形式にだけあるもの: `chatchannel_say`、`chatchannel_ts`、`chatchannel_party`、`openchat_ts`、`openchat_ts_reply_tell`、`openchat_ts_reply_ts`、`openchat_ooc`、`openchat_ich`
 - 共通の機能IDも、後半(`tgl_command` 以降)の並びが違う
 
-ゲームが古いファイルを読んだときに、足りない行を足すのか、知らない行を消すのかは未確認。
+ゲームが古いファイルをどう書き直すかを、作業者が確かめた(2026-12-09。Zeephyr のファイルを今のキャラにコピーしてログインし、ログアウトした。結果は `local/old-format-test/keyconfig.ini`):
+
+- 元の行は1バイトも変わらない。古い形式にだけある行(`chatchannel_say` など)も消えず、並び順もそのまま
+- 足りない機能の行が、ファイルの末尾に足される。値は既定値(`music1`〜`4` は `UP` `DOWN` `LEFT` `RIGHT`、それ以外は `NONE`)
+- 足される順は `actionscut2_1`〜`10`、`scpage2_1`〜`10`、`targetnearnopetpcnext`、`targetnearnopetnpcprev`、`music1`〜`4`、`tgl_macro2`、`sc2_page_up`、`sc2_page_down`
 
 ### 既定値
+
+公式サイトに、操作モードごとの既定のキー配置がある。キー配置の多くは画像で、全部の機能が載っているわけではない: [マウスモード](https://moepic.com/plg/key_m.php)、[FPSモード](https://moepic.com/plg/key_f.php)、[RPGモード](https://moepic.com/plg/key_r.php)
 
 ゲーム内のキー設定画面の上部に「全デフォルト設定」ボタンがあり、その左の2つの選択欄で、当てる既定値の種類(「FPSモード」など)と、当てる枠の列(「左の列」など)を選べる。選んだ列だけが書き換わり、他の列はそのまま残る。各行の「DEF」ボタンは、その行だけを既定値に戻す。
 

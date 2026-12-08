@@ -93,7 +93,9 @@ test('古い形式のファイルで、行のない機能は空きと区別し�
   await dropFolder(dropTarget(page), 'userdata', fixtureUserdata())
   // Zeephyr は12番目のキャラで、古い形式にはショートカット2 がない
   await expect(
-    cellOf(page, 'ショートカット2 1', 11).getByTitle('この機能の行がファイルにない'),
+    cellOf(page, 'ショートカット2 1', 11).getByTitle(
+      'ファイルにない(ゲームが次のログインで既定値を足す)',
+    ),
   ).toBeVisible()
 })
 
