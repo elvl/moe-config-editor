@@ -171,3 +171,6 @@ dist-ssr
 __screenshots__/
 test-results/
 playwright-report/
+
+# 全キャラの実ファイルの手元コピー。公開しない(fixtures/ には公開してよいキャラだけを置く)
+local/
