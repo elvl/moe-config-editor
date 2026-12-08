@@ -96,6 +96,46 @@ test.describe('マウスでの選択', () => {
     await expect(cellOf(page, '前進', 0)).toHaveText('W')
   })
 
+  test('表の外をクリックすると、選択を解除する', async ({ page }) => {
+    await clickBlank(page, cellOf(page, '前進', 0))
+    await page.getByRole('heading', { level: 1 }).click()
+    await expect(selectedCells(page)).toHaveCount(0)
+  })
+
+  test('表の上の重複キーのボタンを押しても、選択は解除しない', async ({ page }) => {
+    await clickBlank(page, cellOf(page, '前進', 0))
+    await page.getByRole('button', { name: '重複キー' }).click()
+    await expect(selectedCells(page)).toHaveCount(1)
+  })
+
+  test('キーキャップの上で押して別のセルまでドラッグすると、入力待ちにせずに範囲を選択する', async ({
+    page,
+  }) => {
+    const start = await boxOf(slotIn(cellOf(page, '前進', 0), 'w'))
+    const end = await blankOf(cellOf(page, '後退', 1))
+    await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(end.x, end.y, { steps: 5 })
+    await page.mouse.up()
+    await expect(selectedCells(page)).toHaveCount(4)
+    await expect(page.locator('[data-state="capturing"]')).toHaveCount(0)
+  })
+
+  test('キーキャップの上で押して、別のセルに出てから戻って離すと、そのキーキャップの入力待ちになる', async ({
+    page,
+  }) => {
+    const slot = slotIn(cellOf(page, '前進', 0), 'w')
+    const start = await boxOf(slot)
+    const away = await blankOf(cellOf(page, '後退', 1))
+    await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(away.x, away.y, { steps: 5 })
+    await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2, { steps: 5 })
+    await page.mouse.up()
+    await expect(slot).toHaveAttribute('data-state', 'capturing')
+    await expect(selectedCells(page)).toHaveCount(1)
+  })
+
   test('機能名の見出しをクリックすると、その行を丸ごと選択する', async ({ page }) => {
     await page.getByRole('rowheader', { name: 'ジャンプ', exact: true }).click()
     await expect(selectedCells(page)).toHaveCount(3)

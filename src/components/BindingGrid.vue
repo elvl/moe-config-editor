@@ -8,7 +8,7 @@ import { useGridRows } from '@/components/useGridRows'
 import { useWorkspaceStore, type LoadError } from '@/stores/workspace'
 
 const workspace = useWorkspaceStore()
-const grid = useGridInteraction(useTemplateRef('scroller'))
+const grid = useGridInteraction(useTemplateRef('root'), useTemplateRef('scroller'))
 
 function errorMessage(error: LoadError): string {
   switch (error.kind) {
@@ -42,7 +42,7 @@ function capturingIn(row: number) {
 </script>
 
 <template>
-  <section class="binding-grid">
+  <section ref="root" class="binding-grid">
     <div class="binding-grid__toolbar">
       <!-- ゲームのボタンは押している間だけ強調するが、ここでは押すたびに切り替える(D-022) -->
       <button

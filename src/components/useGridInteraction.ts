@@ -19,10 +19,17 @@ import { useWorkspaceStore, type PasteError, type SlotAddress } from '@/stores/w
 // 表の操作の状態。一時的な UI の状態なので、ストアではなく表の composable に置く(architecture.md の 3)。
 // 選択と入力待ちは同時には起きないので、1つの値で表す
 export type GridMode =
-  | { kind: 'idle' }
-  | { kind: 'selected'; range: CellRange }
+  | SettledMode
   // マウスのボタンを押したまま範囲を広げている。by は、セル、行の見出し、列の見出しのどれから始めたか
   | { kind: 'dragging'; range: CellRange; by: 'cells' | 'rows' | 'columns' }
+  // キーキャップの上で左ボタンを押している。離せばクリック(入力待ち)、別のセルに出れば範囲の選択になる。
+  // どちらになるかが決まるまでは、押す前の状態(resume)をそのまま見せる
+  | { kind: 'pressing'; cell: CellAddress; resume: SettledMode }
+
+// マウスのボタンを押していない間の状態
+type SettledMode =
+  | { kind: 'idle' }
+  | { kind: 'selected'; range: CellRange }
   // 入力を終えるか取り消すと、range の選択に戻る
   | { kind: 'capturing'; address: SlotAddress; range: CellRange }
 
@@ -48,8 +55,12 @@ function singleCell(cell: CellAddress): CellRange {
   return cellRange(cell, cell)
 }
 
-// root は表を包む要素。キーボードで動かした選択を、画面に入るようスクロールするために使う
-export function useGridInteraction(root: Readonly<Ref<HTMLElement | null>>) {
+// root は表の部品全体(上のボタンの並びを含む)。この外のクリックで選択を解く。
+// scroller は表をスクロールさせる要素。キーボードで動かした選択を、画面に入るようスクロールするために使う
+export function useGridInteraction(
+  root: Readonly<Ref<HTMLElement | null>>,
+  scroller: Readonly<Ref<HTMLElement | null>>,
+) {
   const workspace = useWorkspaceStore()
   const mode = ref<GridMode>({ kind: 'idle' })
   const showDuplicates = ref(false)
@@ -58,7 +69,12 @@ export function useGridInteraction(root: Readonly<Ref<HTMLElement | null>>) {
 
   const size = computed(() => ({ columns: workspace.columns.length, rows: ACTIONS.length }))
 
-  const selection = computed(() => (mode.value.kind === 'idle' ? null : mode.value.range))
+  // キーキャップを押している途中は、押す前の状態を見せる
+  const settled = computed<SettledMode | Extract<GridMode, { kind: 'dragging' }>>(() =>
+    mode.value.kind === 'pressing' ? mode.value.resume : mode.value,
+  )
+
+  const selection = computed(() => (settled.value.kind === 'idle' ? null : settled.value.range))
 
   // 別の userdata を読み込んだら、列の並びが変わるので選択を解く
   watch(
@@ -110,13 +126,24 @@ export function useGridInteraction(root: Readonly<Ref<HTMLElement | null>>) {
     finish(mode.value.address, interpretKeyboard(event, workspace.keyboardLayout))
   }
 
+  // 表の外を左か右のボタンで押したら、選択を解く(入力待ちも取り消す)。
   // 中ボタンの自動スクロールを止める。記録は mouseup で行う(D-019)
   function onWindowMousedown(event: MouseEvent) {
+    const outside = event.target instanceof Node && !root.value?.contains(event.target)
+    if (outside && isSelectButton(event)) {
+      mode.value = { kind: 'idle' }
+      return
+    }
     if (mode.value.kind !== 'capturing') return
     if (interpretMouse(event).kind !== 'ignore') event.preventDefault()
   }
 
   function onWindowMouseup(event: MouseEvent) {
+    // キーキャップの上で押して、別のセルに出ずに離した。続く click がキーキャップの処理を呼ぶ
+    if (mode.value.kind === 'pressing') {
+      mode.value = mode.value.resume
+      return
+    }
     if (mode.value.kind === 'dragging') {
       mode.value = { kind: 'selected', range: mode.value.range }
       return
@@ -188,6 +215,12 @@ export function useGridInteraction(root: Readonly<Ref<HTMLElement | null>>) {
 
   // ドラッグ中にマウスが乗ったセルや見出しまで、範囲を広げる。行で選んでいれば行の、列で選んでいれば列の番号だけを使う
   function enter(target: Partial<CellAddress>) {
+    // キーキャップの上で押したまま別のセルや見出しに出たら、押したセルを起点に範囲の選択を始める
+    if (mode.value.kind === 'pressing') {
+      const { cell } = mode.value
+      if (target.column === cell.column && target.row === cell.row) return
+      mode.value = { kind: 'dragging', range: singleCell(cell), by: 'cells' }
+    }
     if (mode.value.kind !== 'dragging') return
     const { range, by } = mode.value
     const focus = {
@@ -197,10 +230,17 @@ export function useGridInteraction(root: Readonly<Ref<HTMLElement | null>>) {
     mode.value = { kind: 'dragging', range: cellRange(range.anchor, focus), by }
   }
 
-  // キーキャップの左クリックは入力。左ボタンを押したときにセルの選択が始まらないよう、セルに届けない。
-  // 右ボタンはセルに届けて、選択にする
-  function pressSlot(event: MouseEvent) {
-    if (event.button === 0) event.stopPropagation()
+  // キーキャップの左クリックは入力。左ボタンを押したときにセルの選択が始まらないよう、セルに届けず、
+  // 離すか別のセルに出るかが決まるまで待つ(D-021)。右ボタンはセルに届けて、選択にする
+  function pressSlot(event: MouseEvent, cell: CellAddress) {
+    if (event.button !== 0) return
+    event.stopPropagation()
+    const current = settled.value
+    mode.value = {
+      kind: 'pressing',
+      cell,
+      resume: current.kind === 'dragging' ? { kind: 'selected', range: current.range } : current,
+    }
   }
 
   // --- キーボード ---
@@ -216,7 +256,7 @@ export function useGridInteraction(root: Readonly<Ref<HTMLElement | null>>) {
     const vertical = !spansAllRows(bounds, size.value.rows)
     const { column, row } = range.focus
     void nextTick(() => {
-      const container = root.value
+      const container = scroller.value
       const cell = container?.querySelector(`[data-column="${column}"][data-row="${row}"]`)
       // 左上の角の見出しは、行の見出しの幅と列の見出しの高さを持ち、常に左上に固定されている
       const corner = container?.querySelector('thead th')
@@ -341,8 +381,8 @@ export function useGridInteraction(root: Readonly<Ref<HTMLElement | null>>) {
 
   // 入力待ちの枠があるセルと、その枠の番号
   const capturing = computed(() =>
-    mode.value.kind === 'capturing'
-      ? { cell: mode.value.range.focus, slot: mode.value.address.slot }
+    settled.value.kind === 'capturing'
+      ? { cell: settled.value.range.focus, slot: settled.value.address.slot }
       : null,
   )
 

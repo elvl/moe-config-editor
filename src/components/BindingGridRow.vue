@@ -83,7 +83,7 @@ function isDuplicate(column: number, key: Key | null): boolean {
             capturingColumn === columnIndex && capturingSlot === slot ? 'capturing' : 'idle'
           "
           :data-duplicate="isDuplicate(columnIndex, key)"
-          @mousedown="grid.pressSlot"
+          @mousedown="grid.pressSlot($event, { column: columnIndex, row: rowIndex })"
           @click="
             grid.startCapture(
               { folderName: cell.folderName, actionId: row.action.id, slot },
