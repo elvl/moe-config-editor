@@ -90,6 +90,16 @@ export function pasteTargets(
   return targets
 }
 
+// 範囲が左端から右端まで(行を丸ごと)かかっているか
+export function spansAllColumns(bounds: Bounds, columnCount: number): boolean {
+  return bounds.left === 0 && bounds.right === columnCount - 1
+}
+
+// 範囲が上端から下端まで(列を丸ごと)かかっているか
+export function spansAllRows(bounds: Bounds, rowCount: number): boolean {
+  return bounds.top === 0 && bounds.bottom === rowCount - 1
+}
+
 // 行や列の見出しの、選択の状態。選択がかかっていない、一部にかかっている、丸ごと選ばれている。
 // どの見出しをクリックしたかは覚えず、選択範囲から求める
 export type HeaderSelection = 'none' | 'partial' | 'full'
@@ -101,7 +111,7 @@ export function columnHeaderSelection(
   rowCount: number,
 ): HeaderSelection {
   if (!bounds || column < bounds.left || bounds.right < column) return 'none'
-  return bounds.top === 0 && bounds.bottom === rowCount - 1 ? 'full' : 'partial'
+  return spansAllRows(bounds, rowCount) ? 'full' : 'partial'
 }
 
 // 行の見出し。左端から右端までかかっていれば丸ごと
@@ -111,7 +121,7 @@ export function rowHeaderSelection(
   columnCount: number,
 ): HeaderSelection {
   if (!bounds || row < bounds.top || bounds.bottom < row) return 'none'
-  return bounds.left === 0 && bounds.right === columnCount - 1 ? 'full' : 'partial'
+  return spansAllColumns(bounds, columnCount) ? 'full' : 'partial'
 }
 
 export type Edge = 'top' | 'right' | 'bottom' | 'left'

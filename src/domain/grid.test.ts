@@ -8,6 +8,8 @@ import {
   pasteTargets,
   rowHeaderSelection,
   selectionEdges,
+  spansAllColumns,
+  spansAllRows,
   wholeColumns,
   wholeRows,
 } from '@/domain/grid'
@@ -147,5 +149,22 @@ describe('選択範囲の外周', () => {
 
   test('範囲の外のセルは、どの辺にも接しない', () => {
     expect(selectionEdges(bounds, { column: 0, row: 1 })).toEqual([])
+  })
+})
+
+describe('行や列にいっぱいにかかっているか', () => {
+  test('左端から右端までかかっていれば、横幅いっぱい', () => {
+    expect(spansAllColumns(boundsOf(wholeRows(2, 3, size)), size.columns)).toBe(true)
+    expect(
+      spansAllColumns(
+        boundsOf(cellRange({ column: 0, row: 0 }, { column: 2, row: 0 })),
+        size.columns,
+      ),
+    ).toBe(false)
+  })
+
+  test('上端から下端までかかっていれば、高さいっぱい', () => {
+    expect(spansAllRows(boundsOf(wholeColumns(1, 1, size)), size.rows)).toBe(true)
+    expect(spansAllRows(boundsOf(wholeRows(0, 8, size)), size.rows)).toBe(false)
   })
 })

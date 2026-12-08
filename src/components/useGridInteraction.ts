@@ -4,6 +4,8 @@ import {
   boundsOf,
   cellRange,
   moveFocus,
+  spansAllColumns,
+  spansAllRows,
   wholeColumns,
   wholeRows,
   type CellAddress,
@@ -33,6 +35,13 @@ const ARROW_KEYS: Readonly<Record<string, Direction>> = {
 
 function sameAddress(a: SlotAddress, b: SlotAddress): boolean {
   return a.folderName === b.folderName && a.actionId === b.actionId && a.slot === b.slot
+}
+
+// [start, end] を、見える範囲 [viewStart, viewEnd] に入れるのに要るスクロール量。入っていれば 0
+function scrollDelta(start: number, end: number, viewStart: number, viewEnd: number): number {
+  if (start < viewStart) return start - viewStart
+  if (end > viewEnd) return end - viewEnd
+  return 0
 }
 
 function singleCell(cell: CellAddress): CellRange {
@@ -196,13 +205,41 @@ export function useGridInteraction(root: Readonly<Ref<HTMLElement | null>>) {
 
   // --- キーボード ---
 
+  // 選択の端のセルが、固定した見出しに隠れずに見えるようにスクロールする。
+  // 行を丸ごと選んでいれば横に、列を丸ごと選んでいれば縦にはスクロールしない。
+  // 選択が画面の外まで及んでいるのは分かりきっていて、端まで動くと今見ている場所を見失うため
   function scrollToFocus() {
-    const focus = selection.value?.focus
-    if (!focus) return
+    const range = selection.value
+    if (!range) return
+    const bounds = boundsOf(range)
+    const horizontal = !spansAllColumns(bounds, size.value.columns)
+    const vertical = !spansAllRows(bounds, size.value.rows)
+    const { column, row } = range.focus
     void nextTick(() => {
-      root.value
-        ?.querySelector(`[data-column="${focus.column}"][data-row="${focus.row}"]`)
-        ?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+      const container = root.value
+      const cell = container?.querySelector(`[data-column="${column}"][data-row="${row}"]`)
+      // 左上の角の見出しは、行の見出しの幅と列の見出しの高さを持ち、常に左上に固定されている
+      const corner = container?.querySelector('thead th')
+      if (!container || !cell || !corner) return
+      const view = container.getBoundingClientRect()
+      const target = cell.getBoundingClientRect()
+      const headers = corner.getBoundingClientRect()
+      if (horizontal) {
+        container.scrollLeft += scrollDelta(
+          target.left,
+          target.right,
+          headers.right,
+          view.left + container.clientWidth,
+        )
+      }
+      if (vertical) {
+        container.scrollTop += scrollDelta(
+          target.top,
+          target.bottom,
+          headers.bottom,
+          view.top + container.clientHeight,
+        )
+      }
     })
   }
 
