@@ -1,8 +1,8 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch, type Ref } from 'vue'
 import { ACTIONS } from '@/domain/actions'
 import {
+  boundsOf,
   cellRange,
-  contains,
   moveFocus,
   wholeColumns,
   wholeRows,
@@ -11,7 +11,7 @@ import {
   type Direction,
 } from '@/domain/grid'
 import { interpretKeyboard, interpretMouse, type PressOutcome } from '@/domain/keyboard'
-import { duplicateKeys, type Key } from '@/domain/keys'
+import { duplicateKeys } from '@/domain/keys'
 import { useWorkspaceStore, type PasteError, type SlotAddress } from '@/stores/workspace'
 
 // 表の操作の状態。一時的な UI の状態なので、ストアではなく表の composable に置く(architecture.md の 3)。
@@ -29,10 +29,6 @@ const ARROW_KEYS: Readonly<Record<string, Direction>> = {
   ArrowDown: 'down',
   ArrowLeft: 'left',
   ArrowRight: 'right',
-}
-
-function sameAddress(a: SlotAddress, b: SlotAddress): boolean {
-  return a.folderName === b.folderName && a.actionId === b.actionId && a.slot === b.slot
 }
 
 function singleCell(cell: CellAddress): CellRange {
@@ -288,27 +284,28 @@ export function useGridInteraction(root: Readonly<Ref<HTMLElement | null>>) {
     notice.value = result.ok ? null : pasteErrorMessage(result.error)
   }
 
-  // --- 表示のための問い合わせ ---
+  // --- 表示のための値 ---
+  // 行の部品(BindingGridRow)には、関係する行のときだけ値が変わる形で渡す。
+  // 選択を1つ動かしたときに、全部の行を描き直さないため
 
-  function isSelected(cell: CellAddress): boolean {
-    return selection.value !== null && contains(selection.value, cell)
-  }
+  const selectionBounds = computed(() => (selection.value ? boundsOf(selection.value) : null))
 
-  function isCapturing(address: SlotAddress): boolean {
-    return mode.value.kind === 'capturing' && sameAddress(mode.value.address, address)
-  }
+  // 入力待ちの枠があるセルと、その枠の番号
+  const capturing = computed(() =>
+    mode.value.kind === 'capturing'
+      ? { cell: mode.value.range.focus, slot: mode.value.address.slot }
+      : null,
+  )
 
-  // 重複キーの表示は、選択の終点のセルのキャラについて出す。選択が別のキャラに移れば追いかける(D-022)
+  // 重複キーの表示は、選択の終点のセルのキャラについて出す。選択が別のキャラに移れば追いかける(D-022)。
+  // 列の番号だけに依存させ、同じキャラの中で選択を動かしても作り直さない
+  const focusColumn = computed(() => selection.value?.focus.column ?? null)
   const duplicates = computed(() => {
-    const column = selection.value?.focus.column
-    const target = column === undefined ? undefined : columnAt(column)
-    if (!showDuplicates.value || column === undefined || target?.kind !== 'ok') return null
+    const column = focusColumn.value
+    const target = column === null ? undefined : columnAt(column)
+    if (!showDuplicates.value || column === null || target?.kind !== 'ok') return null
     return { column, keys: duplicateKeys(target.bindings.values()) }
   })
-
-  function isDuplicate(column: number, key: Key | null): boolean {
-    return key !== null && duplicates.value?.column === column && duplicates.value.keys.has(key)
-  }
 
   return {
     showDuplicates,
@@ -323,8 +320,10 @@ export function useGridInteraction(root: Readonly<Ref<HTMLElement | null>>) {
     onCopy,
     onCut,
     onPaste,
-    isSelected,
-    isCapturing,
-    isDuplicate,
+    selectionBounds,
+    capturing,
+    duplicates,
   }
 }
+
+export type GridInteraction = ReturnType<typeof useGridInteraction>
