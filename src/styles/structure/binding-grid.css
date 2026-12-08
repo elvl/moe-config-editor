@@ -72,16 +72,9 @@
   cursor: pointer;
 }
 
-/* キー入力待ちの枠は、その場で色を変えて点滅させる(D-016)。周りのセルは隠さない */
+/* キー入力待ちの枠は、その場で色を変えて目立たせる(D-016)。周りのセルは隠さない。
+   点滅などの動きは、作業者が theme で同じセレクタに付ける */
 .binding-grid__slot[data-state='capturing'] .key-cap {
   background-color: var(--binding-grid-capturing-bg);
   color: var(--binding-grid-capturing-fg);
-  animation: binding-grid-capturing 1s steps(2, jump-none) infinite;
-}
-
-@keyframes binding-grid-capturing {
-  to {
-    background-color: var(--key-cap-bg);
-    color: inherit;
-  }
 }
