@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
-import { dropTarget } from './binding-grid'
+import { openLoader } from './binding-grid'
 import { dropFolder, fixtureUserdata, textBytes, type FolderContents } from './drop-folder'
 
 function keyconfig() {
@@ -43,7 +43,7 @@ async function grab(page: Page, from: Locator, target: Locator) {
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
-  await dropFolder(dropTarget(page), 'userdata', userdata)
+  await dropFolder(await openLoader(page), 'userdata', userdata)
   await expect(page.getByRole('grid')).toBeVisible()
 })
 
@@ -97,7 +97,7 @@ test('列をタブの上に落とすと、そのタブの末尾に移り、次�
   await expect(page.getByRole('tab', { name: 'タブ 1' })).toHaveAttribute('aria-selected', 'true')
 
   await page.reload()
-  await dropFolder(dropTarget(page), 'userdata', userdata)
+  await dropFolder(await openLoader(page), 'userdata', userdata)
   await page.getByRole('tab', { name: 'タブ 2' }).click()
   await expect(characterHeaders(page)).toHaveText([/Alpha/])
 })
@@ -119,7 +119,7 @@ test.describe('ドラッグ中に表の端へ近づくと、スクロールす�
 
   test.beforeEach(async ({ page }) => {
     await page.goto('/')
-    await dropFolder(dropTarget(page), 'userdata', fixtureUserdata())
+    await dropFolder(await openLoader(page), 'userdata', fixtureUserdata())
     await expect(page.getByRole('grid')).toBeVisible()
   })
 

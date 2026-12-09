@@ -1,0 +1,99 @@
+<script setup lang="ts">
+import { onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
+import { useWorkspaceStore, type LoadStatus } from '@/stores/workspace'
+
+const workspace = useWorkspaceStore()
+const dialog = useTemplateRef('dialog')
+
+// 見た目を切り替えるためだけの、このコンポーネントの中の状態
+const dragging = ref(false)
+
+function open() {
+  workspace.dismissLoadFailure()
+  dialog.value?.showModal()
+}
+
+// 読み込めたら閉じる。失敗したら、理由を見せたまま開いておく
+watch(
+  () => workspace.loadStatus,
+  (now, before) => {
+    if (before.kind === 'loading' && now.kind === 'idle') dialog.value?.close()
+  },
+)
+
+function failureMessage(status: LoadStatus): string | null {
+  if (status.kind !== 'failed') return null
+  switch (status.reason) {
+    case 'not-a-folder':
+      return 'フォルダではないものが落とされました。'
+    case 'no-characters':
+      return 'キャラのフォルダが見つかりませんでした。'
+  }
+}
+
+function onDragLeave(event: DragEvent) {
+  // 子要素の上に移っただけでも dragleave が来るので、枠の外に出たときだけ戻す
+  const { currentTarget, relatedTarget } = event
+  if (currentTarget instanceof Node && relatedTarget instanceof Node) {
+    if (currentTarget.contains(relatedTarget)) return
+  }
+  dragging.value = false
+}
+
+function onDrop(event: DragEvent) {
+  dragging.value = false
+  const entry = event.dataTransfer?.items[0]?.webkitGetAsEntry() ?? null
+  void workspace.loadDropped(entry)
+}
+
+// 落とし先の外に落としたときに、ブラウザがファイルやフォルダを開いて、この画面から離れないようにする
+function preventNavigation(event: DragEvent) {
+  event.preventDefault()
+}
+
+onMounted(() => {
+  window.addEventListener('dragover', preventNavigation)
+  window.addEventListener('drop', preventNavigation)
+})
+onUnmounted(() => {
+  window.removeEventListener('dragover', preventNavigation)
+  window.removeEventListener('drop', preventNavigation)
+})
+</script>
+
+<template>
+  <button type="button" class="load-dialog__open" @click="open">読み込む…</button>
+  <dialog ref="dialog" class="load-dialog" aria-labelledby="load-dialog-title">
+    <h2 id="load-dialog-title" class="load-dialog__title">読み込み</h2>
+    <!-- 読み込む場所をここだけにして、どこに落とせばよいかを分かりやすくする(D-030) -->
+    <section
+      class="load-dialog__drop-zone"
+      aria-label="userdata の落とし先"
+      :data-state="dragging ? 'dragging' : workspace.loadStatus.kind"
+      @dragenter.prevent="dragging = true"
+      @dragover.prevent
+      @dragleave="onDragLeave"
+      @drop.prevent="onDrop"
+    >
+      <p v-if="workspace.loadStatus.kind === 'loading'">読み込み中…</p>
+      <template v-else>
+        <p>
+          ゲームの
+          <code>userdata</code>
+          フォルダを、エクスプローラーからここにドラッグ&amp;ドロップしてください。
+        </p>
+        <p>
+          例:
+          <code>C:\Program Files (x86)\…\Master of Epic\userdata</code
+          >。ゲームのフォルダごと落としても読み込めます。
+        </p>
+      </template>
+    </section>
+    <p v-if="failureMessage(workspace.loadStatus)" class="load-dialog__error" role="alert">
+      {{ failureMessage(workspace.loadStatus) }}
+    </p>
+    <form method="dialog" class="load-dialog__actions">
+      <button>閉じる</button>
+    </form>
+  </dialog>
+</template>

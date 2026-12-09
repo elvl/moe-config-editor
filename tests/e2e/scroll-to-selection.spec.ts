@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { cellOf, dropTarget } from './binding-grid'
+import { cellOf, openLoader } from './binding-grid'
 import { dropFolder, fixtureUserdata } from './drop-folder'
 
 // 表を包む、スクロールする要素
@@ -21,7 +21,7 @@ async function pressTimes(page: Page, key: string, times: number) {
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 600, height: 400 })
   await page.goto('/')
-  await dropFolder(dropTarget(page), 'userdata', fixtureUserdata())
+  await dropFolder(await openLoader(page), 'userdata', fixtureUserdata())
 })
 
 test('行を丸ごと選んで Shift+矢印キーで広げても、横にはスクロールしない', async ({ page }) => {

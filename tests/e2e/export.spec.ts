@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { test, expect, type Page } from '@playwright/test'
 import { unzipSync } from 'fflate'
-import { cellOf, dropTarget } from './binding-grid'
+import { cellOf, openLoader } from './binding-grid'
 import { dropFolder, fixtureUserdata } from './drop-folder'
 
 function openButton(page: Page) {
@@ -30,7 +30,7 @@ function text(bytes: Uint8Array | undefined): string {
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
-  await dropFolder(dropTarget(page), 'userdata', fixtureUserdata())
+  await dropFolder(await openLoader(page), 'userdata', fixtureUserdata())
 })
 
 test('何も変更していなければ、書き出せない', async ({ page }) => {

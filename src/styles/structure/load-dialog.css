@@ -1,0 +1,13 @@
+/* LoadDialog.vue。落とし先は、落とせる場所だと一目で分かる大きな枠にする */
+.load-dialog__drop-zone {
+  padding: 2em;
+  border: 2px dashed var(--load-dialog-drop-zone-border);
+}
+
+.load-dialog__drop-zone[data-state='dragging'] {
+  border-color: var(--load-dialog-dragging-border);
+}
+
+.load-dialog__error {
+  color: var(--load-dialog-error);
+}

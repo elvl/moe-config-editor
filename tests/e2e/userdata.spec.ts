@@ -1,18 +1,39 @@
 import { test, expect } from '@playwright/test'
-import { cellOf, dropTarget } from './binding-grid'
+import { cellOf, openLoader } from './binding-grid'
 import { dropFile, dropFolder, fixtureUserdata, textBytes } from './drop-folder'
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
 })
 
-test('最初は、userdata フォルダを落とすよう案内する', async ({ page }) => {
-  await expect(page.getByText(/userdata\s*フォルダを、エクスプローラーから/)).toBeVisible()
-  await expect(page.getByRole('grid')).toHaveCount(0)
+test('起動したときから、キャラのいない表とサンドボックスのタブを出す', async ({ page }) => {
+  await expect(page.getByRole('grid')).toBeVisible()
+  await expect(page.getByRole('columnheader')).toHaveText(['機能'])
+  await expect(page.getByRole('tab')).toHaveText(['タブ 1', 'サンドボックス'])
+})
+
+test('読み込むボタンを押すと、userdata フォルダを落とす場所と、その案内を出す', async ({
+  page,
+}) => {
+  const target = await openLoader(page)
+  await expect(target).toContainText(/userdata\s*フォルダを、エクスプローラーから/)
+})
+
+test('読み込めたら、読み込みの画面を閉じる', async ({ page }) => {
+  await dropFolder(await openLoader(page), 'userdata', fixtureUserdata())
+  await expect(page.getByRole('dialog', { name: '読み込み' })).toBeHidden()
+})
+
+test('キャラのフォルダが1つもなければ、読み込まずに知らせる', async ({ page }) => {
+  await dropFolder(await openLoader(page), 'userdata', {
+    'window_setting/keyconfig.ini': textBytes('[GameKeyMap]\r\n'),
+  })
+  await expect(page.getByRole('alert')).toHaveText('キャラのフォルダが見つかりませんでした。')
+  await expect(page.getByRole('dialog', { name: '読み込み' })).toBeVisible()
 })
 
 test('userdata を落とすと、キャラを既定の順に並べた列と、機能の行の表を出す', async ({ page }) => {
-  await dropFolder(dropTarget(page), 'userdata', fixtureUserdata())
+  await dropFolder(await openLoader(page), 'userdata', fixtureUserdata())
   const headers = page.getByRole('columnheader')
   await expect(headers).toHaveCount(15)
   await expect(headers.nth(1)).toHaveText(/D\s*Quaternion/)
@@ -25,7 +46,7 @@ test('userdata を落とすと、キャラを既定の順に並べた列と、�
 test('各セルに、割り当てたキーをキーキャップで並べ、空きの枠の代わりに空きのキーキャップを1つ出す', async ({
   page,
 }) => {
-  await dropFolder(dropTarget(page), 'userdata', fixtureUserdata())
+  await dropFolder(await openLoader(page), 'userdata', fixtureUserdata())
   // Llewellyn は3番目のキャラ。targetaction=4|5|NONE
   const cell = cellOf(page, 'ターゲットにアクション', 2)
   await expect(cell.getByLabel('4', { exact: true })).toBeVisible()
@@ -36,7 +57,7 @@ test('各セルに、割り当てたキーをキーキャップで並べ、空�
 })
 
 test('3つの枠がすべて埋まったセルには、空きのキーキャップを出さない', async ({ page }) => {
-  await dropFolder(dropTarget(page), 'userdata', {
+  await dropFolder(await openLoader(page), 'userdata', {
     'PEARL_F.ull_/keyconfig.ini': textBytes('[GameKeyMap]\r\njump=a|b|c\r\n'),
   })
   const cell = cellOf(page, 'ジャンプ', 0)
@@ -45,7 +66,7 @@ test('3つの枠がすべて埋まったセルには、空きのキーキャッ�
 })
 
 test('キーは短く表示し、修飾キーを添える', async ({ page }) => {
-  await dropFolder(dropTarget(page), 'userdata', fixtureUserdata())
+  await dropFolder(await openLoader(page), 'userdata', fixtureUserdata())
   // とりこぼしは4番目のキャラ。targetaction=DOWN|DOWN|NONE、targetnearpcnext=SHIFT+NPADMUL
   await expect(cellOf(page, 'ターゲットにアクション', 3)).toHaveText('↓↓')
   await expect(cellOf(page, '近い順にPCをターゲット', 3).getByLabel('SHIFT+NPADMUL')).toHaveText(
@@ -57,7 +78,7 @@ test('ゲームのフォルダごと落としても、中の userdata を読み�
   const contents = Object.fromEntries(
     Object.entries(fixtureUserdata()).map(([path, bytes]) => [`userdata/${path}`, bytes]),
   )
-  await dropFolder(dropTarget(page), 'Master of Epic', {
+  await dropFolder(await openLoader(page), 'Master of Epic', {
     ...contents,
     'readme.txt': textBytes('ゲームのフォルダにある別のファイル'),
   })
@@ -65,7 +86,7 @@ test('ゲームのフォルダごと落としても、中の userdata を読み�
 })
 
 test('命名規則に合わないフォルダは、キャラとして扱わない', async ({ page }) => {
-  await dropFolder(dropTarget(page), 'userdata', {
+  await dropFolder(await openLoader(page), 'userdata', {
     ...fixtureUserdata(),
     'gone/PEARL_A.lice_/keyconfig.ini': textBytes('[GameKeyMap]\r\n'),
     'window_setting/keyconfig.ini': textBytes('[GameKeyMap]\r\n'),
@@ -76,7 +97,7 @@ test('命名規則に合わないフォルダは、キャラとして扱わな�
 test('解析できないファイルがあっても全体は止めず、そのキャラだけにエラーを出す', async ({
   page,
 }) => {
-  await dropFolder(dropTarget(page), 'userdata', {
+  await dropFolder(await openLoader(page), 'userdata', {
     ...fixtureUserdata(),
     'PEARL_B.roken_/keyconfig.ini': textBytes('壊れたファイル'),
     'PEARL_N.okeyconfig_/user.dat': textBytes(''),
@@ -91,7 +112,7 @@ test('解析できないファイルがあっても全体は止めず、その�
 })
 
 test('古い形式のファイルで、行のない機能は空きと区別して示す', async ({ page }) => {
-  await dropFolder(dropTarget(page), 'userdata', fixtureUserdata())
+  await dropFolder(await openLoader(page), 'userdata', fixtureUserdata())
   // Zeephyr は12番目のキャラで、古い形式にはショートカット2 がない
   await expect(
     cellOf(page, 'ショートカット2 1', 11).getByTitle(
@@ -101,13 +122,13 @@ test('古い形式のファイルで、行のない機能は空きと区別し�
 })
 
 test('フォルダではないものを落とすと、読み込まずに案内する', async ({ page }) => {
-  await dropFile(dropTarget(page), 'keyconfig.ini')
+  await dropFile(await openLoader(page), 'keyconfig.ini')
   await expect(page.getByRole('alert')).toHaveText('フォルダではないものが落とされました。')
 })
 
 test('縦横どちらにスクロールしても、キャラ名と機能名の見出しは画面に残る', async ({ page }) => {
   await page.setViewportSize({ width: 500, height: 400 })
-  await dropFolder(dropTarget(page), 'userdata', fixtureUserdata())
+  await dropFolder(await openLoader(page), 'userdata', fixtureUserdata())
   await page.getByRole('grid').hover()
   await page.mouse.wheel(20000, 20000)
   // 右下までスクロールすると、左上の見出しは本来なら画面の外に出る

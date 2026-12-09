@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
-import { cellOf, dropTarget } from './binding-grid'
+import { cellOf, openLoader } from './binding-grid'
 import { dropFolder, textBytes, type FolderContents } from './drop-folder'
 
 // 既定の並びは A、B
@@ -32,7 +32,7 @@ function sandboxTab(page: Page) {
 }
 
 async function drop(page: Page) {
-  await dropFolder(dropTarget(page), 'userdata', userdata)
+  await dropFolder(await openLoader(page), 'userdata', userdata)
   await expect(page.getByRole('grid')).toBeVisible()
 }
 

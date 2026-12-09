@@ -26,8 +26,8 @@ const brokenKeyconfig = Uint8Array.from('not a keyconfig', (char) => char.charCo
 async function loaded(folders: MemoryUserdata) {
   const store = useWorkspaceStore()
   await store.load(createMemoryUserdataSource(folders))
-  if (store.loadState.kind !== 'loaded')
-    throw new Error(`読み込めていない: ${store.loadState.kind}`)
+  if (store.loadStatus.kind !== 'idle')
+    throw new Error(`読み込めていない: ${store.loadStatus.kind}`)
   return store
 }
 
@@ -36,8 +36,11 @@ describe('userdata の読み込み', () => {
     setActivePinia(createPinia())
   })
 
-  test('読み込む前は空の状態', () => {
-    expect(useWorkspaceStore().loadState).toEqual({ kind: 'empty' })
+  test('読み込む前から、空のタブとサンドボックスがあり、表を出せる', () => {
+    const store = useWorkspaceStore()
+    expect(store.columns).toEqual([])
+    expect(store.allTabs.map(({ name }) => name)).toEqual(['タブ 1', 'サンドボックス'])
+    expect(store.sandboxTab.columns).toHaveLength(10)
   })
 
   test('全サーバーのキャラを、サーバー D、P、E の順、その中は名前順に並べる', async () => {
@@ -101,7 +104,16 @@ describe('userdata の読み込み', () => {
   test('フォルダではないものが落とされたら、読み込まずに断る', async () => {
     const store = useWorkspaceStore()
     await store.loadDropped(null)
-    expect(store.loadState).toEqual({ kind: 'rejected', reason: 'not-a-folder' })
+    expect(store.loadStatus).toEqual({ kind: 'failed', reason: 'not-a-folder' })
+  })
+
+  test('キャラのフォルダが1つもなければ、読み込みに失敗したとして、表示中の内容を残す', async () => {
+    const store = await loaded(fixtures())
+    await store.load(createMemoryUserdataSource({ 'not-a-character': null }))
+    expect(store.loadStatus).toEqual({ kind: 'failed', reason: 'no-characters' })
+    expect(store.columns).toHaveLength(14)
+    store.dismissLoadFailure()
+    expect(store.loadStatus).toEqual({ kind: 'idle' })
   })
 })
 
@@ -594,6 +606,17 @@ describe('サンドボックス', () => {
     store.pasteRange(cellRange({ column: 0, row: 0 }, { column: 0, row: all.rows }), copied)
     expect(sandboxColumns(store)[0]?.name).toBe('')
     expect(sandboxColumns(store)[0]?.bindings.get('targetaction')).toEqual(['4', '5', null])
+  })
+
+  test('読み込む前からサンドボックスを使え、読み込んだ後もその内容が残る', async () => {
+    const store = useWorkspaceStore()
+    store.connectStorage(createMemoryPreferenceStorage())
+    const [first] = store.sandboxTab.columns
+    if (!first) throw new Error('列がない')
+    store.renameSandboxCharacter(first, '読み込む前')
+    await loaded(fixtures())
+    store.selectTab(store.sandboxTab.id)
+    expect(sandboxColumns(store)[0]?.name).toBe('読み込む前')
   })
 
   test('前の形式で記憶していたときは、タブの構成はそのままで、サンドボックスは空の列で始める', async () => {

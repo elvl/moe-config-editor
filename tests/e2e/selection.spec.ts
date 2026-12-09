@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
-import { cellOf, dropTarget } from './binding-grid'
+import { cellOf, openLoader } from './binding-grid'
 import { dropFolder, textBytes } from './drop-folder'
 
 // セルの空いているところを確実にクリックできるよう、名前を長くして列の幅を広げる。
@@ -45,7 +45,7 @@ function slotIn(cell: Locator, keyName: string) {
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
-  await dropFolder(dropTarget(page), 'userdata', userdata)
+  await dropFolder(await openLoader(page), 'userdata', userdata)
 })
 
 test.describe('マウスでの選択', () => {
@@ -267,7 +267,7 @@ test.describe('コピーと貼り付け', () => {
     await page.evaluate(() => navigator.clipboard.writeText('a|ESC|NONE'))
     await clickBlank(page, cellOf(page, 'ジャンプ', 0))
     await page.keyboard.press('Control+v')
-    await expect(page.getByRole('alert')).toContainText('ESC')
+    await expect(page.getByRole('log', { name: 'ステータスログ' })).toContainText('ESC')
     await expect(cellOf(page, 'ジャンプ', 0)).toHaveText('A')
   })
 })

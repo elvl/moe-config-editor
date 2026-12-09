@@ -4,10 +4,3 @@
   flex-direction: column;
   height: 100vh;
 }
-
-/* 書き出しのボタンは、見出しと同じ行の右端に置く */
-.app__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}

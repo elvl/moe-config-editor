@@ -82,18 +82,22 @@ export type WorkspaceDocument = {
   sandbox: ReadonlyMap<ColumnId, SandboxCharacter>
 }
 
-export type WorkspaceLoadState =
-  | { kind: 'empty' }
+// 編集の場の全体。起動したときから、記憶していたタブの構成とサンドボックスで始まり、表を出せる。
+// baseline は、読み込んだ userdata の、読み込んだ時点の内容。読み込む前は空。
+// 列は baseline と document の両方から求めるので、食い違わないよう1つの値で持ち、丸ごと差し替える
+export type WorkspaceState = {
+  baseline: readonly LoadedCharacter[]
+  // 前回記憶した並びになかったキャラ(D-024)。次に読み込むまで示す。undo の対象ではない
+  newColumns: ReadonlySet<ColumnId>
+  document: WorkspaceDocument
+  history: History
+}
+
+// 読み込みの画面(モーダル)に出す、読み込みの進み具合。失敗しても、表示中の内容はそのまま残す
+export type LoadStatus =
+  | { kind: 'idle' }
   | { kind: 'loading' }
-  | { kind: 'rejected'; reason: 'not-a-folder' }
-  | {
-      kind: 'loaded'
-      baseline: readonly LoadedCharacter[]
-      document: WorkspaceDocument
-      history: History
-      // 前回記憶した並びになかったキャラ(D-024)。次に読み込むまで示す。undo の対象ではない
-      newColumns: ReadonlySet<ColumnId>
-    }
+  | { kind: 'failed'; reason: 'not-a-folder' | 'no-characters' }
 
 // undo/redo のための、今より前と後のドキュメント(D-008)。past の最後が直前、future の最後が直後
 export type History = {
@@ -175,6 +179,27 @@ function newSandboxColumnId(): ColumnId {
   return sandboxColumnId(crypto.randomUUID())
 }
 
+// 何も読み込んでいない状態。saved が null なら、何も記憶していない
+function initialState(saved: SavedWorkspace | null): WorkspaceState {
+  const sandbox = saved?.sandbox ?? initialSandbox()
+  const layout = saved
+    ? { tabs: saved.tabs, sandbox: sandbox.columns }
+    : initialLayout(crypto.randomUUID(), [], sandbox.columns)
+  return {
+    baseline: [],
+    newColumns: new Set(),
+    document: { keyconfigs: new Map(), layout, sandbox: sandbox.characters },
+    history: EMPTY_HISTORY,
+  }
+}
+
+// 記憶した並びに、実在のキャラが1人もいない。初めて読み込むときは、全部を新しいキャラとして示しても
+// 意味がないので、すべて既知として既定の順に並べる(D-024)。並びから実在のキャラが消えることはないので、
+// 一度でも読み込めば初回ではなくなる
+function isFirstLoad(layout: Layout): boolean {
+  return layout.tabs.every((tab) => tab.columns.length === 0)
+}
+
 function keyconfigsOf(characters: readonly LoadedCharacter[]): ReadonlyMap<ColumnId, Keyconfig> {
   return new Map(
     characters.flatMap(({ character, keyconfig }) =>
@@ -217,8 +242,11 @@ async function readCharacters(source: UserdataSource): Promise<LoadedCharacter[]
 }
 
 export const useWorkspaceStore = defineStore('workspace', () => {
-  // 中身は書き換えずに丸ごと差し替えるので、深い追跡は要らない
-  const loadState = shallowRef<WorkspaceLoadState>({ kind: 'empty' })
+  // 中身は書き換えずに丸ごと差し替えるので、深い追跡は要らない。
+  // 記憶する場所がつながれば、記憶していた内容で始め直す(connectStorage)
+  const state = shallowRef<WorkspaceState>(initialState(null))
+
+  const loadStatus = ref<LoadStatus>({ kind: 'idle' })
 
   // キー入力をゲームの表記に変えるための配列。調べられなければ、利用者の多い日本語配列とみなす(D-018)
   const keyboardLayout = ref<KeyboardLayout>('jis')
@@ -230,6 +258,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
 
   function connectStorage(next: PreferenceStorage) {
     storage = next
+    state.value = initialState(readSaved())
   }
 
   // 開いているタブ。タブの構成はドキュメントにあるが、どれを開いているかは undo の対象にしない
@@ -237,45 +266,27 @@ export const useWorkspaceStore = defineStore('workspace', () => {
 
   // すべての実在のキャラの列。保存せずに読み込んだ内容から求める
   const realColumns = computed(() => {
-    const state = loadState.value
-    return state.kind === 'loaded'
-      ? new Map(
-          state.baseline.map((character) => [
-            character.character.folderName,
-            columnOf(character, state.document),
-          ]),
-        )
-      : new Map<ColumnId, CharacterColumn>()
+    const { baseline, document } = state.value
+    return new Map(
+      baseline.map((character) => [character.character.folderName, columnOf(character, document)]),
+    )
   })
 
   const sandboxColumns = computed(() => {
-    const state = loadState.value
-    return state.kind === 'loaded'
-      ? new Map(
-          state.document.layout.sandbox.map((id) => [id, sandboxColumnOf(id, state.document)]),
-        )
-      : new Map<ColumnId, CharacterColumn>()
+    const { document } = state.value
+    return new Map(document.layout.sandbox.map((id) => [id, sandboxColumnOf(id, document)]))
   })
 
-  // 空のタブを開いていても表(とタブ)は出すので、表を出すかどうかはタブの中身ではなくこれで決める
-  const hasCharacters = computed(() => realColumns.value.size > 0)
-
   // 実在のキャラのタブ
-  const tabs = computed(() =>
-    loadState.value.kind === 'loaded' ? loadState.value.document.layout.tabs : [],
-  )
+  const tabs = computed(() => state.value.document.layout.tabs)
 
   // サンドボックスの列の並びが変わったときだけ、サンドボックスのタブを作り直す。
   // タブが同じなら、サンドボックスの表は描き直されない
-  const sandboxOrder = computed<readonly ColumnId[]>(() =>
-    loadState.value.kind === 'loaded' ? loadState.value.document.layout.sandbox : [],
-  )
+  const sandboxOrder = computed(() => state.value.document.layout.sandbox)
   const sandbox = computed(() => sandboxTab(sandboxOrder.value))
 
   // 画面に並べるすべてのタブ。サンドボックスは最後に固定する(D-025)
-  const allTabs = computed(() =>
-    loadState.value.kind === 'loaded' ? [...tabs.value, sandbox.value] : [],
-  )
+  const allTabs = computed(() => [...tabs.value, sandbox.value])
 
   // 開いているタブ。消されたなどで見つからなければ、最初のタブ
   const activeTab = computed(
@@ -292,9 +303,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   // 開いているタブの列。表の操作(選択の位置など)はこの並びで数える
   const columns = computed(() => (activeTab.value ? columnsOf(activeTab.value) : []))
 
-  const newColumns = computed(() =>
-    loadState.value.kind === 'loaded' ? loadState.value.newColumns : new Set<ColumnId>(),
-  )
+  const newColumns = computed(() => state.value.newColumns)
 
   // 記憶していた内容を読む。初回(何も記憶していない)と、読めなかったときは null
   function readSaved(): SavedWorkspace | null {
@@ -306,44 +315,50 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     return null
   }
 
+  // 読み込み直すと、実在のキャラの割り当ては落としたファイルの内容に置き換わるので、undo の履歴は捨てる。
+  // キャラが1人もいなければ、落とすフォルダを間違えたとみなし、表示中の内容は残す
   async function load(source: UserdataSource) {
-    loadState.value = { kind: 'loading' }
+    loadStatus.value = { kind: 'loading' }
     const baseline = await readCharacters(source)
+    if (baseline.length === 0) {
+      loadStatus.value = { kind: 'failed', reason: 'no-characters' }
+      return
+    }
     const present = baseline
       .toSorted((a, b) => compareCharacters(a.character, b.character))
       .map(({ character }) => character.folderName)
-    const saved = readSaved()
-    const savedSandbox = saved?.sandbox ?? initialSandbox()
-    // 初回は、全部を新しいキャラとして示しても意味がないので、すべて既知として既定の順に並べる(D-024)
-    const { layout, added } = saved
-      ? placeNewColumns({ tabs: saved.tabs, sandbox: savedSandbox.columns }, present)
-      : { layout: initialLayout(crypto.randomUUID(), present, savedSandbox.columns), added: [] }
-    loadState.value = {
-      kind: 'loaded',
+    const { document } = state.value
+    const firstLoad = isFirstLoad(document.layout)
+    // 新しいキャラは、最初のタブの先頭に既定の順で入る。初回は最初のタブが空なので、既定の順に並ぶ
+    const { layout, added } = placeNewColumns(document.layout, present)
+    state.value = {
       baseline,
-      document: { keyconfigs: keyconfigsOf(baseline), layout, sandbox: savedSandbox.characters },
+      newColumns: new Set(firstLoad ? [] : added),
+      document: { ...document, keyconfigs: keyconfigsOf(baseline), layout },
       history: EMPTY_HISTORY,
-      newColumns: new Set(added),
     }
+    loadStatus.value = { kind: 'idle' }
     activeTabId.value = null
     statusLog.post(
       'info',
-      saved
-        ? `${present.length} キャラを読み込みました(既存 ${present.length - added.length}、新規 ${added.length})`
-        : `${present.length} キャラを読み込みました`,
+      firstLoad
+        ? `${present.length} キャラを読み込みました`
+        : `${present.length} キャラを読み込みました(既存 ${present.length - added.length}、新規 ${added.length})`,
     )
+  }
+
+  // 読み込みの画面を開き直したときに、前の失敗の知らせを消す
+  function dismissLoadFailure() {
+    if (loadStatus.value.kind === 'failed') loadStatus.value = { kind: 'idle' }
   }
 
   // タブの構成かサンドボックスの中身が変わるたびに記憶する。undo で戻したときも記憶し直す。
   // 実在のキャラの割り当てを変えただけでは書かない(ゲームのファイルが正なので記憶しない)。
   // 同期で書くのは、テストで書いた結果をすぐ確かめられるようにするため(書くのは小さな JSON)
   watch(
-    [
-      () => (loadState.value.kind === 'loaded' ? loadState.value.document.layout : null),
-      () => (loadState.value.kind === 'loaded' ? loadState.value.document.sandbox : null),
-    ],
+    [() => state.value.document.layout, () => state.value.document.sandbox],
     ([layout, characters]) => {
-      if (!layout || !characters || !storage) return
+      if (!storage) return
       const written = storage.write(formatSavedWorkspace(layout, characters))
       if (!written.ok)
         statusLog.post('error', `タブの構成を記憶できませんでした: ${written.message}`)
@@ -362,11 +377,10 @@ export const useWorkspaceStore = defineStore('workspace', () => {
 
   // 書き出しても、変更済みのまま残す。展開したかどうかはツールから分からないため(D-020)
   function buildExport(options: ExportOptions) {
-    const state = loadState.value
-    if (state.kind !== 'loaded') throw new Error('読み込む前に書き出そうとした')
+    const { baseline, document } = state.value
     const files = changedCharacters.value.map(({ folderName }) => {
-      const original = state.baseline.find(({ character }) => character.folderName === folderName)
-      const edited = state.document.keyconfigs.get(folderName)
+      const original = baseline.find(({ character }) => character.folderName === folderName)
+      const edited = document.keyconfigs.get(folderName)
       // 変更したキャラは、読み込めたキャラだけ
       if (!original?.keyconfig.ok || !edited) throw new Error(`書き出せないキャラ: ${folderName}`)
       return {
@@ -389,14 +403,13 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   // ユーザーの1操作を、履歴の1項目にする(architecture.md の 3)。
   // edit が1つもキャラを書き換えなければ、何も変わらない操作なので履歴に積まない
   function commit(edit: (document: WorkspaceDocument) => WorkspaceDocument) {
-    const state = loadState.value
-    if (state.kind !== 'loaded') throw new Error('読み込む前に編集しようとした')
-    const document = edit(state.document)
-    if (document === state.document) return
-    loadState.value = {
-      ...state,
+    const current = state.value
+    const document = edit(current.document)
+    if (document === current.document) return
+    state.value = {
+      ...current,
       document,
-      history: { past: [...state.history.past, state.document], future: [] },
+      history: { past: [...current.history.past, current.document], future: [] },
     }
   }
 
@@ -578,44 +591,40 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     statusLog.post('info', `${sources.length} キャラをサンドボックスに複製しました`)
   }
 
-  const canUndo = computed(
-    () => loadState.value.kind === 'loaded' && loadState.value.history.past.length > 0,
-  )
-  const canRedo = computed(
-    () => loadState.value.kind === 'loaded' && loadState.value.history.future.length > 0,
-  )
+  const canUndo = computed(() => state.value.history.past.length > 0)
+  const canRedo = computed(() => state.value.history.future.length > 0)
 
   function undo() {
-    const state = loadState.value
-    const previous = state.kind === 'loaded' ? state.history.past.at(-1) : undefined
-    if (state.kind !== 'loaded' || !previous) return
-    loadState.value = {
-      ...state,
+    const current = state.value
+    const previous = current.history.past.at(-1)
+    if (!previous) return
+    state.value = {
+      ...current,
       document: previous,
       history: {
-        past: state.history.past.slice(0, -1),
-        future: [...state.history.future, state.document],
+        past: current.history.past.slice(0, -1),
+        future: [...current.history.future, current.document],
       },
     }
   }
 
   function redo() {
-    const state = loadState.value
-    const next = state.kind === 'loaded' ? state.history.future.at(-1) : undefined
-    if (state.kind !== 'loaded' || !next) return
-    loadState.value = {
-      ...state,
+    const current = state.value
+    const next = current.history.future.at(-1)
+    if (!next) return
+    state.value = {
+      ...current,
       document: next,
       history: {
-        past: [...state.history.past, state.document],
-        future: state.history.future.slice(0, -1),
+        past: [...current.history.past, current.document],
+        future: current.history.future.slice(0, -1),
       },
     }
   }
 
   async function loadDropped(entry: FileSystemEntry | null) {
     if (!entry || !isDirectoryEntry(entry)) {
-      loadState.value = { kind: 'rejected', reason: 'not-a-folder' }
+      loadStatus.value = { kind: 'failed', reason: 'not-a-folder' }
       return
     }
     // 配列は Windows の設定で変えられるので、読み込むたびに調べ直す
@@ -625,10 +634,11 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   }
 
   return {
-    loadState,
+    state,
+    loadStatus,
+    dismissLoadFailure,
     keyboardLayout,
     connectStorage,
-    hasCharacters,
     tabs,
     allTabs,
     sandboxTab: sandbox,

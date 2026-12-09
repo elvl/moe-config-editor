@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { cellOf, dropTarget } from './binding-grid'
+import { cellOf, openLoader } from './binding-grid'
 import { dropFolder, fixtureUserdata } from './drop-folder'
 
 // 日本語配列の Windows では、英語キーボードの [ の位置が @ になる。
@@ -15,7 +15,7 @@ test.beforeEach(async ({ page }) => {
     })
   })
   await page.goto('/')
-  await dropFolder(dropTarget(page), 'userdata', fixtureUserdata())
+  await dropFolder(await openLoader(page), 'userdata', fixtureUserdata())
 })
 
 test('日本語配列なら、同じ位置のキーを日本語配列の表記で記録する', async ({ page }) => {

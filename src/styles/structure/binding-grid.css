@@ -1,18 +1,9 @@
-/* BindingGrid.vue。上に操作のボタンを置き、その下の表だけをスクロールさせる */
+/* BindingGrid.vue。上にツールバーとタブを置き、その下の表だけをスクロールさせる */
 .binding-grid {
   display: flex;
   flex: 1;
   flex-direction: column;
   min-height: 0;
-}
-
-.binding-grid__toolbar {
-  display: flex;
-  align-items: center;
-}
-
-.binding-grid__notice {
-  color: var(--binding-grid-notice);
 }
 
 /*

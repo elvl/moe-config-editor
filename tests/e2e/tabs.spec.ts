@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { dropTarget } from './binding-grid'
+import { openLoader } from './binding-grid'
 import { dropFolder, textBytes, type FolderContents } from './drop-folder'
 
 function keyconfig() {
@@ -21,7 +21,7 @@ function statusLog(page: Page) {
 }
 
 async function drop(page: Page, contents: FolderContents) {
-  await dropFolder(dropTarget(page), 'userdata', contents)
+  await dropFolder(await openLoader(page), 'userdata', contents)
   await expect(page.getByRole('grid')).toBeVisible()
 }
 

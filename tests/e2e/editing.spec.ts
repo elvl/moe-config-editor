@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
-import { cellOf, dropTarget } from './binding-grid'
+import { cellOf, openLoader } from './binding-grid'
 import { dropFolder, fixtureUserdata } from './drop-folder'
 
 // Llewellyn は3番目のキャラ。targetaction=4|5|NONE
@@ -23,7 +23,7 @@ async function boxOf(locator: Locator) {
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
-  await dropFolder(dropTarget(page), 'userdata', fixtureUserdata())
+  await dropFolder(await openLoader(page), 'userdata', fixtureUserdata())
 })
 
 test('キーキャップをクリックすると、その枠が入力待ちになり、押したキーを記録する', async ({

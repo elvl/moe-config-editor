@@ -16,6 +16,7 @@ import { interpretKeyboard, interpretMouse, type PressOutcome } from '@/domain/k
 import { duplicateKeys } from '@/domain/keys'
 import { SANDBOX_TAB_ID, type ColumnId, type TabId } from '@/domain/layout'
 import { useEdgeScroll, visibleArea, type Point } from '@/components/useEdgeScroll'
+import { useStatusLogStore } from '@/stores/status-log'
 import { useWorkspaceStore, type PasteError, type SlotAddress } from '@/stores/workspace'
 
 // 表の操作の状態。一時的な UI の状態なので、ストアではなく表の composable に置く(architecture.md の 3)。
@@ -86,10 +87,13 @@ export function useGridInteraction(
   scroller: Readonly<Ref<HTMLElement | null>>,
 ) {
   const workspace = useWorkspaceStore()
+  const statusLog = useStatusLogStore()
   const mode = ref<GridMode>({ kind: 'idle' })
   const showDuplicates = ref(false)
-  // 貼り付けられなかったときの知らせ。次の操作で消す
-  const notice = ref<string | null>(null)
+
+  function toggleDuplicates() {
+    showDuplicates.value = !showDuplicates.value
+  }
   // ドラッグ中のマウスの位置。端での自動スクロールと、列の影を描くのに使う
   const pointer = ref<Point | null>(null)
 
@@ -106,10 +110,7 @@ export function useGridInteraction(
   // 選択が指していた列が別のキャラになるので選択を解く。割り当ての編集では列は変わらないので解かない。
   // 並びを変えたその場で解く(sync)。列を並べ替えた処理が、その後で動かした先の列を選び直せるようにするため
   watch(
-    () => [
-      workspace.loadState.kind === 'loaded' ? workspace.loadState.baseline : null,
-      workspace.activeTab?.columns,
-    ],
+    () => [workspace.state.baseline, workspace.activeTab?.columns],
     () => {
       mode.value = { kind: 'idle' }
     },
@@ -124,7 +125,6 @@ export function useGridInteraction(
 
   // 入力待ちのキーキャップをもう一度クリックしたら、取り消す
   function startCapture(address: SlotAddress, cell: CellAddress) {
-    notice.value = null
     if (mode.value.kind === 'capturing' && sameAddress(mode.value.address, address)) {
       endCapture()
       return
@@ -260,7 +260,6 @@ export function useGridInteraction(
   }
 
   function startDrag(range: CellRange, by: 'cells' | 'rows' | 'columns') {
-    notice.value = null
     mode.value = { kind: 'dragging', range, by }
   }
 
@@ -282,7 +281,6 @@ export function useGridInteraction(
     // 丸ごと選んだ列の見出しを左ボタンで押したら、選び直さずに列を動かし始める(表計算ソフトと同じ)
     const range = settled.value.kind === 'selected' ? settled.value.range : null
     if (event.button === 0 && !event.shiftKey && range && isWholeColumn(range, column)) {
-      notice.value = null
       mode.value = {
         kind: 'moving',
         range,
@@ -486,7 +484,6 @@ export function useGridInteraction(
     const direction = ARROW_KEYS[event.key]
     if (direction) {
       event.preventDefault()
-      notice.value = null
       const range = selection.value ?? singleCell({ column: 0, row: 0 })
       mode.value = {
         kind: 'selected',
@@ -544,7 +541,8 @@ export function useGridInteraction(
     if (!range || !event.clipboardData) return
     event.preventDefault()
     const result = workspace.pasteRange(range, event.clipboardData.getData('text/plain'))
-    notice.value = result.ok ? null : pasteErrorMessage(result.error)
+    // 知らせはステータスログに残す。ツールバーにはボタンだけを並べる
+    if (!result.ok) statusLog.post('error', pasteErrorMessage(result.error))
   }
 
   // --- 表示のための値 ---
@@ -616,7 +614,7 @@ export function useGridInteraction(
 
   return {
     showDuplicates,
-    notice,
+    toggleDuplicates,
     startCapture,
     pressCell,
     pressRowHeader,

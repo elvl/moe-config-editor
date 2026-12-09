@@ -31,9 +31,10 @@
   /* つかんで動かしているものの影。下が透けて見える */
   --sys-color-ghost: rgb(31 31 31 / 12%);
 
-  --drop-zone-dragging-outline: var(--sys-color-primary);
-
-  --userdata-guide-error: var(--sys-color-error);
+  /* 読み込みの落とし先の枠。ドラッグして上に来たら色を変える */
+  --load-dialog-drop-zone-border: var(--sys-color-outline);
+  --load-dialog-dragging-border: var(--sys-color-primary);
+  --load-dialog-error: var(--sys-color-error);
 
   --binding-grid-header-bg: var(--sys-color-surface-variant);
   --binding-grid-cell-bg: var(--sys-color-surface);
@@ -52,7 +53,6 @@
   --binding-grid-header-full-fg: var(--sys-color-on-primary);
   /* 重複キーの表示をオンにしたときの、重複したキーのキーキャップ */
   --binding-grid-duplicate-bg: var(--sys-color-warning-container);
-  --binding-grid-notice: var(--sys-color-error);
   /* キー入力待ちの枠のキーキャップ */
   --binding-grid-capturing-bg: var(--sys-color-primary);
   --binding-grid-capturing-fg: var(--sys-color-on-primary);

@@ -1,9 +1,0 @@
-/* UserdataDropZone.vue。画面のどこに落としても読み込めるよう、画面全体を覆う */
-.drop-zone {
-  min-height: 100vh;
-}
-
-.drop-zone[data-state='dragging'] {
-  outline: 4px dashed var(--drop-zone-dragging-outline);
-  outline-offset: -4px;
-}
