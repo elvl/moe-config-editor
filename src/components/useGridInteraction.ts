@@ -76,11 +76,16 @@ function scrollDelta(start: number, end: number, viewStart: number, viewEnd: num
   return 0
 }
 
+// 押しても選択を残す場所。表の枠(スクロールバーを含む)と、操作の部品。
+// 操作の部品(選んだ列を消すボタンなど)は選択に対して働くので、押した瞬間に選択を解いてはいけない。
+// それ以外は、ツールバーやタブの並びの空いているところも含めて、表の外とみなす(D-031)
+const KEEPS_SELECTION = '[role="tabpanel"], button, input, select, textarea'
+
 function singleCell(cell: CellAddress): CellRange {
   return cellRange(cell, cell)
 }
 
-// root は表の部品全体(上のボタンの並びを含む)。この外のクリックで選択を解く。
+// root は表の部品全体(上のボタンの並びを含む)。
 // scroller は表をスクロールさせる要素。キーボードで動かした選択を、画面に入るようスクロールするために使う
 export function useGridInteraction(
   root: Readonly<Ref<HTMLElement | null>>,
@@ -191,8 +196,8 @@ export function useGridInteraction(
   function onWindowMousedown(event: MouseEvent) {
     // 押した位置から、ドラッグの自動スクロールや列の影を始める
     pointer.value = { x: event.clientX, y: event.clientY }
-    const outside = event.target instanceof Node && !root.value?.contains(event.target)
-    if (outside && isSelectButton(event)) {
+    const keeps = event.target instanceof Element && event.target.closest(KEEPS_SELECTION) !== null
+    if (!keeps && isSelectButton(event)) {
       mode.value = { kind: 'idle' }
       return
     }

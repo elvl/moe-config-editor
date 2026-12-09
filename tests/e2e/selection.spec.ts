@@ -102,6 +102,25 @@ test.describe('マウスでの選択', () => {
     await expect(selectedCells(page)).toHaveCount(0)
   })
 
+  test('ツールバーやタブの並びの、ボタンのない空いているところをクリックしても、選択を解除する', async ({
+    page,
+  }) => {
+    // ツールバーとタブの並びの部品は画面の幅いっぱいに広がり、右端にはボタンがない
+    const right = (await page.evaluate(() => document.documentElement.clientWidth)) - 5
+    for (const bar of [page.getByRole('toolbar', { name: '操作' }), page.getByRole('tablist')]) {
+      await clickBlank(page, cellOf(page, '前進', 0))
+      await expect(selectedCells(page)).toHaveCount(1)
+      const box = await boxOf(bar)
+      await page.mouse.click(right, box.y + box.height / 2)
+      await expect(selectedCells(page)).toHaveCount(0)
+      // タブを切り替えて選択が解けたのではない
+      await expect(page.getByRole('tab', { name: 'タブ 1' })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      )
+    }
+  })
+
   test('表の上の重複キーのボタンを押しても、選択は解除しない', async ({ page }) => {
     await clickBlank(page, cellOf(page, '前進', 0))
     await page.getByRole('button', { name: '重複キー' }).click()
