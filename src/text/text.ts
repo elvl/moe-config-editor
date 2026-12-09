@@ -25,6 +25,8 @@ export const TEXT = {
     emulator: 'エミュレーター',
     aliases: 'エイリアス',
     editAliases: 'エイリアスを編集',
+    // エイリアスの表を開いている間の、同じボタンの文字
+    backToGrid: 'キャラ表に戻る',
     addColumn: '列を足す',
     removeColumns: '選んだ列を消す',
   },

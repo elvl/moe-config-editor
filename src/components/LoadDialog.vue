@@ -4,6 +4,9 @@ import RichText from '@/components/RichText.vue'
 import { useWorkspaceStore, type LoadStatus } from '@/stores/workspace'
 import { TEXT } from '@/text/text'
 
+// disabled はエイリアスの表を開いている間。表に戻ってから読み込む(spec の M6)
+defineProps<{ disabled: boolean }>()
+
 const workspace = useWorkspaceStore()
 const dialog = useTemplateRef('dialog')
 
@@ -64,7 +67,9 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <button type="button" class="load-dialog__open" @click="open">{{ TEXT.loadDialog.open }}</button>
+  <button type="button" class="load-dialog__open" :disabled="disabled" @click="open">
+    {{ TEXT.loadDialog.open }}
+  </button>
   <dialog ref="dialog" class="load-dialog" aria-labelledby="load-dialog-title">
     <h2 id="load-dialog-title" class="load-dialog__title">{{ TEXT.loadDialog.title }}</h2>
     <!-- 読み込む場所をここだけにして、どこに落とせばよいかを分かりやすくする(D-030) -->

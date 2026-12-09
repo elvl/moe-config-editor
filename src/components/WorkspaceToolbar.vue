@@ -25,6 +25,10 @@ function toggleEmulator() {
   else emulator.start()
 }
 
+// エイリアスの表を開いている間は、表に戻るボタンのほかは押せなくする。
+// 表が見えないのに表に働く操作を押せると、何が起きたか分からないので(作業者)
+const editingAliases = computed(() => aliases.view === 'aliases')
+
 // 列を足したり消したりするのは、サンドボックスの表が見えているときだけ
 const inSandbox = computed(
   () => aliases.view === 'grid' && workspace.activeTab?.id === SANDBOX_TAB_ID,
@@ -33,8 +37,8 @@ const inSandbox = computed(
 
 <template>
   <div class="workspace-toolbar" role="toolbar" :aria-label="TEXT.toolbar.label">
-    <LoadDialog />
-    <ExportDialog />
+    <LoadDialog :disabled="editingAliases" />
+    <ExportDialog :disabled="editingAliases" />
     <button
       type="button"
       class="workspace-toolbar__undo"
@@ -56,6 +60,7 @@ const inSandbox = computed(
       type="button"
       class="workspace-toolbar__duplicates"
       :aria-pressed="grid.showDuplicates.value"
+      :disabled="editingAliases"
       @click="grid.toggleDuplicates()"
     >
       {{ TEXT.toolbar.duplicates }}
@@ -65,7 +70,7 @@ const inSandbox = computed(
       type="button"
       class="workspace-toolbar__emulator"
       :aria-pressed="emulator.mode === 'on'"
-      :disabled="aliases.view === 'aliases'"
+      :disabled="editingAliases"
       @click="toggleEmulator()"
     >
       {{ TEXT.toolbar.emulator }}
@@ -75,19 +80,23 @@ const inSandbox = computed(
       type="button"
       class="workspace-toolbar__aliases"
       :aria-pressed="aliases.enabled"
+      :disabled="editingAliases"
       @click="aliases.toggle()"
     >
       {{ TEXT.toolbar.aliases }}
     </button>
-    <!-- 押している間は、表の代わりにエイリアスの表を出す。もう一度押すと表に戻る -->
+    <!--
+      表の代わりにエイリアスの表を出す。開いている間は、表に戻るボタンになる(作業者)。
+      文字で今の状態が分かるので、aria-pressed は付けない(名前と押した状態の両方で示すと意味が二重になる)
+    -->
     <button
       type="button"
       class="workspace-toolbar__edit-aliases"
-      :aria-pressed="aliases.view === 'aliases'"
+      :data-editing="editingAliases"
       :disabled="emulator.mode === 'on'"
       @click="aliases.toggleEditor()"
     >
-      {{ TEXT.toolbar.editAliases }}
+      {{ editingAliases ? TEXT.toolbar.backToGrid : TEXT.toolbar.editAliases }}
     </button>
     <!-- 開いているタブによって増える操作。サンドボックスの列は足したり消したりできる(D-025) -->
     <template v-if="inSandbox">
