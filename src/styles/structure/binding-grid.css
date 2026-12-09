@@ -216,3 +216,15 @@
 .binding-grid[data-moving='true'] * {
   cursor: grabbing;
 }
+
+/*
+ * 列を動かしている間、マウスについてくる影(D-028)。画面の座標で置くので fixed にする。
+ * マウスの下のセルや見出しの mouseenter を妨げないよう、ポインタのイベントを受けない
+ */
+.binding-grid__ghost {
+  position: fixed;
+  z-index: 3;
+  border: 1px solid var(--binding-grid-ghost-border);
+  background-color: var(--binding-grid-ghost-bg);
+  pointer-events: none;
+}

@@ -1,6 +1,6 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import { dropTarget } from './binding-grid'
-import { dropFolder, textBytes, type FolderContents } from './drop-folder'
+import { dropFolder, fixtureUserdata, textBytes, type FolderContents } from './drop-folder'
 
 function keyconfig() {
   return textBytes('[GameKeyMap]\r\nmoveforward=w|NONE|NONE\r\n')
@@ -21,9 +21,14 @@ function header(page: Page, name: string) {
   return page.getByRole('columnheader', { name })
 }
 
-async function centerOf(locator: Locator) {
+async function boxOf(locator: Locator) {
   const box = await locator.boundingBox()
   if (!box) throw new Error('画面にない')
+  return box
+}
+
+async function centerOf(locator: Locator) {
+  const box = await boxOf(locator)
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
 }
 
@@ -107,4 +112,48 @@ test('タブの上から出て離すと、移さない', async ({ page }) => {
   await page.mouse.move(outside.x, outside.y, { steps: 5 })
   await page.mouse.up()
   await expect(characterHeaders(page)).toHaveText([/Alpha/, /Beta/, /Charlie/])
+})
+
+test.describe('ドラッグ中に表の端へ近づくと、スクロールする', () => {
+  test.use({ viewport: { width: 800, height: 500 } })
+
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/')
+    await dropFolder(dropTarget(page), 'userdata', fixtureUserdata())
+    await expect(page.getByRole('grid')).toBeVisible()
+  })
+
+  function scrollerBox(page: Page) {
+    return boxOf(page.getByRole('tabpanel'))
+  }
+
+  test('列をつかんで右の端に置いたままにすると、末尾までスクロールして、末尾に入れられる', async ({
+    page,
+  }) => {
+    const first = header(page, /Quaternion/)
+    await first.click()
+    const box = await scrollerBox(page)
+    const start = await centerOf(first)
+    await page.mouse.move(start.x, start.y)
+    await page.mouse.down()
+    await page.screenshot({ path: test.info().outputPath('ghost.png') })
+    await page.mouse.move(box.x + box.width - 25, start.y, { steps: 5 })
+    await expect(characterHeaders(page).last()).toHaveAttribute('data-drop-edge', 'right')
+    await page.mouse.up()
+    await expect(characterHeaders(page).last()).toHaveText(/Quaternion/)
+  })
+
+  test('セルの範囲を下の端までドラッグすると、下へスクロールして範囲が広がる', async ({ page }) => {
+    const box = await scrollerBox(page)
+    // セルの右端の、キーキャップのないところをつかむ
+    const cellBox = await boxOf(page.getByRole('gridcell').first())
+    const x = cellBox.x + cellBox.width - 3
+    await page.mouse.move(x, cellBox.y + cellBox.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(x, box.y + box.height - 25, { steps: 5 })
+    await expect
+      .poll(async () => page.getByRole('gridcell', { selected: true }).count())
+      .toBeGreaterThan(30)
+    await page.mouse.up()
+  })
 })

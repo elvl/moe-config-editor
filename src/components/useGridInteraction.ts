@@ -15,6 +15,7 @@ import {
 import { interpretKeyboard, interpretMouse, type PressOutcome } from '@/domain/keyboard'
 import { duplicateKeys } from '@/domain/keys'
 import type { TabId } from '@/domain/layout'
+import { useEdgeScroll, visibleArea, type Point } from '@/components/useEdgeScroll'
 import { useWorkspaceStore, type PasteError, type SlotAddress } from '@/stores/workspace'
 
 // 表の操作の状態。一時的な UI の状態なので、ストアではなく表の composable に置く(architecture.md の 3)。
@@ -26,8 +27,15 @@ export type GridMode =
   // キーキャップの上で左ボタンを押している。離せばクリック(入力待ち)、別のセルに出れば範囲の選択になる。
   // どちらになるかが決まるまでは、押す前の状態(resume)をそのまま見せる
   | { kind: 'pressing'; cell: CellAddress; resume: SettledMode }
-  // 丸ごと選んだ列の見出しを押したまま、列を動かしている。pressed は押した列
-  | { kind: 'moving'; range: CellRange; pressed: number; drop: ColumnDrop }
+  // 丸ごと選んだ列の見出しを押したまま、列を動かしている。pressed は押した列。
+  // grip は、動かしている列の幅と、その左端からつかんだ位置まで。マウスについてくる影(ゴースト)を描くのに使う
+  | {
+      kind: 'moving'
+      range: CellRange
+      pressed: number
+      drop: ColumnDrop
+      grip: { offset: number; width: number } | null
+    }
 
 // 列を動かしている途中に、ボタンを離すと何が起きるか
 export type ColumnDrop =
@@ -80,6 +88,8 @@ export function useGridInteraction(
   const showDuplicates = ref(false)
   // 貼り付けられなかったときの知らせ。次の操作で消す
   const notice = ref<string | null>(null)
+  // ドラッグ中のマウスの位置。端での自動スクロールと、列の影を描くのに使う
+  const pointer = ref<Point | null>(null)
 
   const size = computed(() => ({ columns: workspace.columns.length, rows: ACTIONS.length }))
 
@@ -169,9 +179,16 @@ export function useGridInteraction(
     else workspace.undo()
   }
 
+  function onWindowMousemove(event: MouseEvent) {
+    if (mode.value.kind === 'dragging' || mode.value.kind === 'moving')
+      pointer.value = { x: event.clientX, y: event.clientY }
+  }
+
   // 表の外を左か右のボタンで押したら、選択を解く(入力待ちも取り消す)。
   // 中ボタンの自動スクロールを止める。記録は mouseup で行う(D-019)
   function onWindowMousedown(event: MouseEvent) {
+    // 押した位置から、ドラッグの自動スクロールや列の影を始める
+    pointer.value = { x: event.clientX, y: event.clientY }
     const outside = event.target instanceof Node && !root.value?.contains(event.target)
     if (outside && isSelectButton(event)) {
       mode.value = { kind: 'idle' }
@@ -219,6 +236,7 @@ export function useGridInteraction(
   onMounted(() => {
     window.addEventListener('keydown', onWindowKeydown, options)
     window.addEventListener('mousedown', onWindowMousedown, options)
+    window.addEventListener('mousemove', onWindowMousemove, options)
     window.addEventListener('mouseup', onWindowMouseup, options)
     window.addEventListener('click', onWindowClick, options)
     window.addEventListener('keydown', onWindowUndoKeydown)
@@ -226,6 +244,7 @@ export function useGridInteraction(
   onUnmounted(() => {
     window.removeEventListener('keydown', onWindowKeydown, options)
     window.removeEventListener('mousedown', onWindowMousedown, options)
+    window.removeEventListener('mousemove', onWindowMousemove, options)
     window.removeEventListener('mouseup', onWindowMouseup, options)
     window.removeEventListener('click', onWindowClick, options)
     window.removeEventListener('keydown', onWindowUndoKeydown)
@@ -262,7 +281,13 @@ export function useGridInteraction(
     const range = settled.value.kind === 'selected' ? settled.value.range : null
     if (event.button === 0 && !event.shiftKey && range && isWholeColumn(range, column)) {
       notice.value = null
-      mode.value = { kind: 'moving', range, pressed: column, drop: { kind: 'none' } }
+      mode.value = {
+        kind: 'moving',
+        range,
+        pressed: column,
+        drop: { kind: 'none' },
+        grip: gripOf(range, event.clientX),
+      }
       return
     }
     const anchorColumn = event.shiftKey && selection.value ? selection.value.anchor.column : column
@@ -297,6 +322,16 @@ export function useGridInteraction(
   function isWholeColumn(range: CellRange, column: number): boolean {
     const bounds = boundsOf(range)
     return spansAllRows(bounds, size.value.rows) && bounds.left <= column && column <= bounds.right
+  }
+
+  // 動かす列の見出しの位置から、影の幅と、つかんだ位置を測る
+  function gripOf(range: CellRange, x: number) {
+    const { left, right } = boundsOf(range)
+    const first = scroller.value?.querySelector(`thead [data-column="${left}"]`)
+    const last = scroller.value?.querySelector(`thead [data-column="${right}"]`)
+    if (!first || !last) return null
+    const start = first.getBoundingClientRect().left
+    return { offset: x - start, width: last.getBoundingClientRect().right - start }
   }
 
   // 動かしている列より左の列に乗ればその前に、右の列に乗ればその後ろに入れる。
@@ -354,6 +389,31 @@ export function useGridInteraction(
     }
   }
 
+  // --- ドラッグ中の、表の端での自動スクロール ---
+
+  // 行を丸ごと選んでいれば縦に、列を丸ごと選んでいるか列を動かしていれば横にだけスクロールする。
+  // 列をタブの上に持っていっている間は、スクロールしない
+  function edgeScrollAxes() {
+    const current = mode.value
+    if (current.kind === 'moving') return current.drop.kind === 'tab' ? null : { x: true, y: false }
+    if (current.kind === 'dragging')
+      return { x: current.by !== 'rows', y: current.by !== 'columns' }
+    return null
+  }
+
+  // スクロールした後に、マウスの下にあるセルまでドラッグを広げる
+  function enterAt({ x, y }: Point) {
+    const cell = document.elementFromPoint(x, y)?.closest('[data-column][data-row]')
+    if (!(cell instanceof HTMLElement)) return
+    enter({ column: Number(cell.dataset.column), row: Number(cell.dataset.row) })
+  }
+
+  useEdgeScroll(scroller, {
+    axes: edgeScrollAxes,
+    pointer: () => pointer.value,
+    onScroll: enterAt,
+  })
+
   // キーキャップの左クリックは入力。左ボタンを押したときにセルの選択が始まらないよう、セルに届けず、
   // 離すか別のセルに出るかが決まるまで待つ(D-021)。右ボタンはセルに届けて、選択にする
   function pressSlot(event: MouseEvent, cell: CellAddress) {
@@ -385,28 +445,13 @@ export function useGridInteraction(
     void nextTick(() => {
       const container = scroller.value
       const cell = container?.querySelector(`[data-column="${column}"][data-row="${row}"]`)
-      // 左上の角の見出しは、行の見出しの幅と列の見出しの高さを持ち、常に左上に固定されている
-      const corner = container?.querySelector('thead th')
-      if (!container || !cell || !corner) return
-      const view = container.getBoundingClientRect()
+      const area = container ? visibleArea(container) : null
+      if (!container || !cell || !area) return
       const target = cell.getBoundingClientRect()
-      const headers = corner.getBoundingClientRect()
-      if (horizontal) {
-        container.scrollLeft += scrollDelta(
-          target.left,
-          target.right,
-          headers.right,
-          view.left + container.clientWidth,
-        )
-      }
-      if (vertical) {
-        container.scrollTop += scrollDelta(
-          target.top,
-          target.bottom,
-          headers.bottom,
-          view.top + container.clientHeight,
-        )
-      }
+      if (horizontal)
+        container.scrollLeft += scrollDelta(target.left, target.right, area.left, area.right)
+      if (vertical)
+        container.scrollTop += scrollDelta(target.top, target.bottom, area.top, area.bottom)
     })
   }
 
@@ -506,6 +551,21 @@ export function useGridInteraction(
 
   const movingColumns = computed(() => mode.value.kind === 'moving')
 
+  // 列を動かしている間、マウスについてくる影。動かす列と同じ幅で、表の高さいっぱいに描く。
+  // 押したときから出して、離せば選択ではなく移動になることを、動かし始める前から分かるようにする
+  const ghost = computed(() => {
+    const current = mode.value
+    const container = scroller.value
+    if (current.kind !== 'moving' || !current.grip || !pointer.value || !container) return null
+    const view = container.getBoundingClientRect()
+    return {
+      left: pointer.value.x - current.grip.offset,
+      top: view.top,
+      width: current.grip.width,
+      height: container.clientHeight,
+    }
+  })
+
   const selectionBounds = computed(() => (selection.value ? boundsOf(selection.value) : null))
 
   // 入力待ちの枠があるセルと、その枠の番号
@@ -544,6 +604,7 @@ export function useGridInteraction(
     dropBefore,
     dropTab,
     movingColumns,
+    ghost,
     capturing,
     duplicates,
   }

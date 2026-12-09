@@ -28,6 +28,8 @@
   --sys-color-error: #b3261e;
   /* 今回初めて現れたもの(新しいキャラ) */
   --sys-color-new: #2e9d4f;
+  /* つかんで動かしているものの影。下が透けて見える */
+  --sys-color-ghost: rgb(31 31 31 / 12%);
 
   --drop-zone-dragging-outline: var(--sys-color-primary);
 
@@ -59,6 +61,9 @@
   --binding-grid-new-mark: var(--sys-color-new);
   /* 列を動かしているときに、入る位置を示す線 */
   --binding-grid-drop-indicator: var(--sys-color-primary);
+  /* 列を動かしている間、マウスについてくる影 */
+  --binding-grid-ghost-bg: var(--sys-color-ghost);
+  --binding-grid-ghost-border: var(--sys-color-outline);
 
   --tab-bar-border: var(--sys-color-outline);
   --tab-bar-active-bg: var(--sys-color-primary-container);

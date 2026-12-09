@@ -52,5 +52,17 @@ const grid = useGridInteraction(useTemplateRef('root'), activeScroller)
         <BindingGridTable :tab="tab" :active="tab.id === workspace.activeTab?.id" :grid="grid" />
       </div>
     </div>
+    <!-- 位置と大きさはマウスに合わせて毎回変わるので、style で渡す。見た目は CSS で付ける -->
+    <div
+      v-if="grid.ghost.value"
+      class="binding-grid__ghost"
+      aria-hidden="true"
+      :style="{
+        left: `${grid.ghost.value.left}px`,
+        top: `${grid.ghost.value.top}px`,
+        width: `${grid.ghost.value.width}px`,
+        height: `${grid.ghost.value.height}px`,
+      }"
+    ></div>
   </section>
 </template>

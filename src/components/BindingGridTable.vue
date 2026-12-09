@@ -74,6 +74,7 @@ const duplicates = computed(() => (props.active ? props.grid.duplicates.value : 
           :key="column.character.folderName"
           class="binding-grid__character"
           scope="col"
+          :data-column="columnIndex"
           :data-selection="columnSelection(columnIndex)"
           :aria-selected="columnSelection(columnIndex) === 'full'"
           :data-state="column.kind"
