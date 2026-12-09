@@ -1,0 +1,19 @@
+{
+  "name": "moe-mouse-font",
+  "version": "1.0.0",
+  "private": true,
+  "description": "マウスのボタンのアイコンフォント(src/assets/fonts/moe-mouse.woff2)を作る",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "sheet": "node sheet.mjs",
+    "shot": "node shot.mjs"
+  },
+  "dependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "potrace": "^2.1.8",
+    "svg2ttf": "^6.1.0",
+    "svgicons2svgfont": "^12.0.0",
+    "ttf2woff2": "^8.0.1"
+  }
+}
