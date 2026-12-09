@@ -5,7 +5,9 @@ import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, test } from 'vitest'
 import { ACTIONS, type ActionId } from '@/domain/actions'
 import { cellRange } from '@/domain/grid'
+import { createMemoryPreferenceStorage } from '@/io/memory-preference-storage'
 import { createMemoryUserdataSource, type MemoryUserdata } from '@/io/memory-userdata-source'
+import { useStatusLogStore } from '@/stores/status-log'
 import { useWorkspaceStore } from '@/stores/workspace'
 
 const fixturesRoot = join(process.cwd(), 'fixtures/userdata')
@@ -338,5 +340,125 @@ describe('表の範囲のコピー、貼り付け、クリア', () => {
     const store = await loaded(fixtures())
     store.clearRange(one(2, 'targetaction'))
     expect(bindingOf(store, 2, 'targetaction')).toEqual([null, null, null])
+  })
+})
+
+describe('タブと、タブの構成の記憶', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+  })
+
+  function savedText(tabs: { id: string; name: string; columns: string[] }[]) {
+    return JSON.stringify({ version: 1, tabs })
+  }
+
+  function folderNames(store: ReturnType<typeof useWorkspaceStore>) {
+    return store.columns.map(({ character }) => character.folderName)
+  }
+
+  function messages() {
+    return useStatusLogStore().entries.map(({ level, message }) => ({ level, message }))
+  }
+
+  async function loadedWith(storage: ReturnType<typeof createMemoryPreferenceStorage>) {
+    useWorkspaceStore().connectStorage(storage)
+    return loaded(fixtures())
+  }
+
+  test('初めて読み込んだときは、すべて既知のキャラとして既定の順に1つのタブへ並べ、その構成を記憶する', async () => {
+    const storage = createMemoryPreferenceStorage()
+    const store = await loadedWith(storage)
+    expect(store.tabs).toHaveLength(1)
+    expect(folderNames(store)).toHaveLength(14)
+    expect(folderNames(store)[0]).toBe('DIAMOND_Q.uaternion_')
+    expect(store.newColumns.size).toBe(0)
+    expect(messages()).toEqual([{ level: 'info', message: '14 キャラを読み込みました' }])
+    expect(JSON.parse(storage.saved() ?? 'null')).toMatchObject({
+      version: 1,
+      tabs: [{ columns: folderNames(store) }],
+    })
+  })
+
+  test('記憶していた並びになかったキャラは、最初のタブの先頭に既定の順で加え、新しいキャラとして示す', async () => {
+    const storage = createMemoryPreferenceStorage(
+      savedText([
+        { id: 't1', name: 'メイン', columns: ['EMERALD_N.ur_', 'PEARL_L.ateefah_'] },
+        { id: 't2', name: 'サブ', columns: [] },
+      ]),
+    )
+    const store = await loadedWith(storage)
+    const shown = folderNames(store)
+    expect(shown).toHaveLength(14)
+    expect(shown.slice(-2)).toEqual(['EMERALD_N.ur_', 'PEARL_L.ateefah_'])
+    expect(shown[0]).toBe('DIAMOND_Q.uaternion_')
+    expect([...store.newColumns]).toEqual(shown.slice(0, 12))
+    expect(messages()).toEqual([
+      { level: 'info', message: '14 キャラを読み込みました(既存 2、新規 12)' },
+    ])
+  })
+
+  test('落とした userdata にないキャラは、表に出さないが並びには残す', async () => {
+    const storage = createMemoryPreferenceStorage(
+      savedText([{ id: 't1', name: 'メイン', columns: ['EMERALD_消えた_', 'EMERALD_N.ur_'] }]),
+    )
+    const store = await loadedWith(storage)
+    expect(folderNames(store)).not.toContain('EMERALD_消えた_')
+    expect(store.tabs[0]?.columns).toContain('EMERALD_消えた_')
+  })
+
+  test('記憶していた構成が読めなければ、既定の並びにしてログで知らせる', async () => {
+    const store = await loadedWith(createMemoryPreferenceStorage('{ broken'))
+    expect(folderNames(store)[0]).toBe('DIAMOND_Q.uaternion_')
+    expect(store.newColumns.size).toBe(0)
+    expect(messages().map(({ level }) => level)).toEqual(['error', 'info'])
+  })
+
+  test('タブを作るとそのタブを開き、空の表になる。ほかのタブのキャラも書き出しの対象のまま', async () => {
+    const store = await loadedWith(createMemoryPreferenceStorage())
+    const first = store.columns[0]
+    if (first?.kind !== 'ok') throw new Error('先頭のキャラが読めていない')
+    store.assignSlot(
+      { folderName: first.character.folderName, actionId: 'targetaction', slot: 2 },
+      'a',
+    )
+    store.addTab()
+    expect(store.tabs.map(({ name }) => name)).toEqual(['タブ 1', 'タブ 2'])
+    expect(store.activeTab?.name).toBe('タブ 2')
+    expect(store.columns).toEqual([])
+    expect(store.changedCharacters.map(({ folderName }) => folderName)).toEqual([
+      first.character.folderName,
+    ])
+  })
+
+  test('タブを消すと、そのキャラは最初のタブの末尾へ移り、undo で戻せる。記憶も undo に合わせる', async () => {
+    const storage = createMemoryPreferenceStorage(
+      savedText([
+        { id: 't1', name: 'メイン', columns: ['EMERALD_N.ur_'] },
+        { id: 't2', name: 'サブ', columns: ['PEARL_L.ateefah_'] },
+      ]),
+    )
+    const store = await loadedWith(storage)
+    const before = storage.saved()
+    store.removeTab('t2')
+    expect(store.tabs.map(({ id }) => id)).toEqual(['t1'])
+    expect(folderNames(store).at(-1)).toBe('PEARL_L.ateefah_')
+    expect(storage.saved()).not.toBe(before)
+    store.undo()
+    expect(store.tabs.map(({ id }) => id)).toEqual(['t1', 't2'])
+    expect(storage.saved()).toBe(before)
+  })
+
+  test('タブの名前を変えると記憶する。最後の1つのタブは消せない', async () => {
+    const storage = createMemoryPreferenceStorage()
+    const store = await loadedWith(storage)
+    const only = store.tabs[0]
+    if (!only) throw new Error('タブがない')
+    store.renameTab(only.id, '倉庫')
+    expect(JSON.parse(storage.saved() ?? 'null').tabs[0].name).toBe('倉庫')
+    store.removeTab(only.id)
+    expect(store.tabs).toHaveLength(1)
+    expect(store.canUndo).toBe(true)
+    store.undo()
+    expect(store.tabs[0]?.name).toBe('タブ 1')
   })
 })

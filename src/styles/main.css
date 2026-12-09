@@ -14,4 +14,6 @@
 @import './structure/userdata-guide.css' layer(structure);
 @import './structure/binding-grid.css' layer(structure);
 @import './structure/key-cap.css' layer(structure);
+@import './structure/tab-bar.css' layer(structure);
+@import './structure/status-log.css' layer(structure);
 @import './theme/index.css' layer(theme);

@@ -3,6 +3,7 @@ import { useTemplateRef } from 'vue'
 import { SERVER_ABBREVIATIONS } from '@/domain/character'
 import { columnHeaderSelection } from '@/domain/grid'
 import BindingGridRow from '@/components/BindingGridRow.vue'
+import TabBar from '@/components/TabBar.vue'
 import { useGridInteraction } from '@/components/useGridInteraction'
 import { useGridRows } from '@/components/useGridRows'
 import { useWorkspaceStore, type LoadError } from '@/stores/workspace'
@@ -43,6 +44,7 @@ function capturingIn(row: number) {
 
 <template>
   <section ref="root" class="binding-grid">
+    <TabBar />
     <div class="binding-grid__toolbar">
       <!-- ゲームのボタンは押している間だけ強調するが、ここでは押すたびに切り替える(D-022) -->
       <button
@@ -83,6 +85,7 @@ function capturingIn(row: number) {
               :aria-selected="columnSelection(columnIndex) === 'full'"
               :data-state="column.kind"
               :data-changed="column.kind === 'ok' && column.changedActions.size > 0"
+              :data-new="workspace.newColumns.has(column.character.folderName)"
               @mousedown="grid.pressColumnHeader($event, columnIndex)"
               @mouseenter="grid.enter({ column: columnIndex })"
             >

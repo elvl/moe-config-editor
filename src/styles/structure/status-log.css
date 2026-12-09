@@ -1,0 +1,17 @@
+/* StatusLog.vue。画面の一番下に、数行分の高さで置く。新しい知らせを下に出す(StatusLog.vue の説明) */
+.status-log {
+  display: flex;
+  flex-direction: column-reverse;
+  flex-shrink: 0;
+  max-height: 5lh;
+  overflow-y: auto;
+  border-top: 1px solid var(--status-log-border);
+}
+
+.status-log__entry {
+  margin: 0;
+}
+
+.status-log__entry[data-level='error'] {
+  color: var(--status-log-error);
+}

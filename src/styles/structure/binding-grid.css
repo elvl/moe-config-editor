@@ -151,3 +151,11 @@
   background-color: var(--binding-grid-capturing-bg);
   color: var(--binding-grid-capturing-fg);
 }
+
+/*
+ * 新しいキャラの見出し(D-024)。背景は変更済みと選択の表示に使っているので、重ならないよう上端の内側の線で示す。
+ * 目立たせ方(アニメーションなど)は theme で足す
+ */
+.binding-grid__character[data-new='true'] {
+  box-shadow: inset 0 3px 0 var(--binding-grid-new-mark);
+}

@@ -1,0 +1,73 @@
+<script setup lang="ts">
+import { nextTick, ref } from 'vue'
+import type { TabId } from '@/domain/layout'
+import { useWorkspaceStore } from '@/stores/workspace'
+
+const workspace = useWorkspaceStore()
+
+// 名前を書き換えている最中のタブ。書き換えは画面だけの一時的な状態なのでストアには置かない
+const renaming = ref<{ id: TabId; name: string } | null>(null)
+const nameInput = ref<HTMLInputElement[]>([])
+
+async function startRename(id: TabId, name: string) {
+  renaming.value = { id, name }
+  await nextTick()
+  nameInput.value[0]?.select()
+}
+
+// 空の名前ではタブを見分けられないので、元の名前のままにする
+function finishRename() {
+  const editing = renaming.value
+  if (!editing) return
+  renaming.value = null
+  const name = editing.name.trim()
+  if (name !== '') workspace.renameTab(editing.id, name)
+}
+
+function cancelRename() {
+  renaming.value = null
+}
+</script>
+
+<template>
+  <div class="tab-bar">
+    <div class="tab-bar__tabs" role="tablist" aria-label="タブ">
+      <div v-for="tab in workspace.tabs" :key="tab.id" class="tab-bar__item">
+        <input
+          v-if="renaming?.id === tab.id"
+          ref="nameInput"
+          v-model="renaming.name"
+          class="tab-bar__name-input"
+          aria-label="タブの名前"
+          @keydown.enter="finishRename"
+          @keydown.escape="cancelRename"
+          @blur="finishRename"
+        />
+        <button
+          v-else
+          type="button"
+          role="tab"
+          class="tab-bar__tab"
+          :aria-selected="workspace.activeTab?.id === tab.id"
+          @click="workspace.selectTab(tab.id)"
+          @dblclick="startRename(tab.id, tab.name)"
+        >
+          {{ tab.name }}
+        </button>
+        <!-- 最後の1つは消せない(D-024)。消してもキャラは最初のタブへ移り、undo で戻せるので確認しない -->
+        <button
+          v-if="workspace.tabs.length > 1"
+          type="button"
+          class="tab-bar__remove"
+          :aria-label="`${tab.name} を消す`"
+          @click="workspace.removeTab(tab.id)"
+        >
+          ×
+        </button>
+      </div>
+    </div>
+    <button type="button" class="tab-bar__add" aria-label="タブを足す" @click="workspace.addTab()">
+      +
+    </button>
+  </div>
+</template>

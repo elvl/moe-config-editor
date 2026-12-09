@@ -1,13 +1,29 @@
 import { defineStore } from 'pinia'
-import { computed, ref, shallowRef } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import { ACTIONS, type ActionId } from '@/domain/actions'
 import { compareCharacters, parseCharacterFolderName, type Character } from '@/domain/character'
 import { layoutOf, type KeyboardLayout } from '@/domain/keyboard'
 import { boundsOf, pasteTargets, type CellAddress, type CellRange } from '@/domain/grid'
 import { EMPTY_BINDING, sameBinding, type Binding, type Key, type SlotIndex } from '@/domain/keys'
+import {
+  addTab as addLayoutTab,
+  initialLayout,
+  nextTabName,
+  placeNewColumns,
+  removeTab as removeLayoutTab,
+  renameTab as renameLayoutTab,
+  type ColumnId,
+  type Layout,
+  type TabId,
+} from '@/domain/layout'
 import type { Result } from '@/domain/result'
 import { formatClipboard, parseClipboard, type ClipboardParseError } from '@/formats/clipboard'
 import { buildExportArchive, exportArchiveName, type ExportOptions } from '@/formats/export-archive'
+import {
+  formatSavedWorkspace,
+  parseSavedWorkspace,
+  type SavedWorkspaceParseError,
+} from '@/formats/saved-workspace'
 import {
   assignSlot as assignKeyconfigSlot,
   parseKeyconfig,
@@ -20,7 +36,9 @@ import {
 import { createDroppedUserdataSource, isDirectoryEntry } from '@/io/dropped-userdata-source'
 import { downloadFile } from '@/io/download'
 import { readKeyboardLayoutMap } from '@/io/keyboard-layout'
+import type { PreferenceStorage } from '@/io/preference-storage'
 import { KEYCONFIG_FILE_NAME, type FileRead, type UserdataSource } from '@/io/userdata-source'
+import { useStatusLogStore } from '@/stores/status-log'
 
 export type LoadError =
   KeyconfigParseError | { kind: 'missing' } | { kind: 'unreadable'; message: string }
@@ -31,9 +49,12 @@ export type LoadedCharacter = {
   keyconfig: Result<Keyconfig, LoadError>
 }
 
-// 編集中の内容。キャラのフォルダ名 → keyconfig.ini。読み込めたキャラだけを持つ。
-// 書き換えるときは新しい値を作る(後で undo の履歴にするため。architecture.md の 3)
-export type WorkspaceDocument = ReadonlyMap<string, Keyconfig>
+// 編集中の内容。undo の対象になる(architecture.md の 3)。書き換えるときは新しい値を作る。
+// keyconfigs は、列の ID(実在のキャラはフォルダ名)→ keyconfig.ini。読み込めたキャラだけを持つ
+export type WorkspaceDocument = {
+  keyconfigs: ReadonlyMap<ColumnId, Keyconfig>
+  layout: Layout
+}
 
 export type WorkspaceLoadState =
   | { kind: 'empty' }
@@ -44,6 +65,8 @@ export type WorkspaceLoadState =
       baseline: readonly LoadedCharacter[]
       document: WorkspaceDocument
       history: History
+      // 前回記憶した並びになかったキャラ(D-024)。次に読み込むまで示す。undo の対象ではない
+      newColumns: ReadonlySet<ColumnId>
     }
 
 // undo/redo のための、今より前と後のドキュメント(D-008)。past の最後が直前、future の最後が直後
@@ -92,7 +115,7 @@ function columnOf(
   document: WorkspaceDocument,
 ): CharacterColumn {
   if (!keyconfig.ok) return { kind: 'error', character, error: keyconfig.error }
-  const edited = document.get(character.folderName) ?? keyconfig.value
+  const edited = document.keyconfigs.get(character.folderName) ?? keyconfig.value
   const bindings = readBindings(edited)
   return {
     kind: 'ok',
@@ -102,7 +125,7 @@ function columnOf(
   }
 }
 
-function documentOf(characters: readonly LoadedCharacter[]): WorkspaceDocument {
+function keyconfigsOf(characters: readonly LoadedCharacter[]): ReadonlyMap<ColumnId, Keyconfig> {
   return new Map(
     characters.flatMap(({ character, keyconfig }) =>
       keyconfig.ok ? [[character.folderName, keyconfig.value] as const] : [],
@@ -118,6 +141,15 @@ function keyconfigOf(read: FileRead): Result<Keyconfig, LoadError> {
       return { ok: false, error: { kind: 'missing' } }
     case 'unreadable':
       return { ok: false, error: { kind: 'unreadable', message: read.message } }
+  }
+}
+
+function savedLayoutError(error: SavedWorkspaceParseError): string {
+  switch (error.kind) {
+    case 'malformed':
+      return '記憶していたタブの構成が壊れていたので、既定の並びにしました。'
+    case 'unsupported-version':
+      return '記憶していたタブの構成が、この版のツールでは読めない形式だったので、既定の並びにしました。'
   }
 }
 
@@ -141,32 +173,109 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   // キー入力をゲームの表記に変えるための配列。調べられなければ、利用者の多い日本語配列とみなす(D-018)
   const keyboardLayout = ref<KeyboardLayout>('jis')
 
-  // 既定の並び順に並べた表の列。保存せずに読み込んだ内容から求める
-  const columns = computed(() => {
+  const statusLog = useStatusLogStore()
+
+  // タブの構成を記憶する場所。合成ルート(main.ts)が本番用を、テストがメモリ上のものを渡す
+  let storage: PreferenceStorage | null = null
+
+  function connectStorage(next: PreferenceStorage) {
+    storage = next
+  }
+
+  // 開いているタブ。タブの構成はドキュメントにあるが、どれを開いているかは undo の対象にしない
+  const activeTabId = ref<TabId | null>(null)
+
+  // すべてのキャラの列。保存せずに読み込んだ内容から求める
+  const allColumns = computed(() => {
     const state = loadState.value
     return state.kind === 'loaded'
-      ? state.baseline
-          .toSorted((a, b) => compareCharacters(a.character, b.character))
-          .map((character) => columnOf(character, state.document))
-      : []
+      ? new Map(
+          state.baseline.map((character) => [
+            character.character.folderName,
+            columnOf(character, state.document),
+          ]),
+        )
+      : new Map<ColumnId, CharacterColumn>()
   })
+
+  // 空のタブを開いていても表(とタブ)は出すので、表を出すかどうかはタブの中身ではなくこれで決める
+  const hasCharacters = computed(() => allColumns.value.size > 0)
+
+  const tabs = computed(() =>
+    loadState.value.kind === 'loaded' ? loadState.value.document.layout.tabs : [],
+  )
+
+  // 開いているタブ。消されたなどで見つからなければ、最初のタブ
+  const activeTab = computed(
+    () => tabs.value.find((tab) => tab.id === activeTabId.value) ?? tabs.value[0] ?? null,
+  )
+
+  // 表に並べる列。開いているタブの並び順で、落とした userdata にあるキャラだけ
+  const columns = computed(() =>
+    (activeTab.value?.columns ?? []).flatMap((id) => allColumns.value.get(id) ?? []),
+  )
+
+  const newColumns = computed(() =>
+    loadState.value.kind === 'loaded' ? loadState.value.newColumns : new Set<ColumnId>(),
+  )
+
+  // 記憶していた並びを読む。初回(何も記憶していない)と、読めなかったときは null
+  function readSavedLayout(): Layout | null {
+    const text = storage?.read() ?? null
+    if (text === null) return null
+    const saved = parseSavedWorkspace(text)
+    if (saved.ok) return saved.value.layout
+    statusLog.post('error', savedLayoutError(saved.error))
+    return null
+  }
 
   async function load(source: UserdataSource) {
     loadState.value = { kind: 'loading' }
     const baseline = await readCharacters(source)
+    const present = baseline
+      .toSorted((a, b) => compareCharacters(a.character, b.character))
+      .map(({ character }) => character.folderName)
+    const saved = readSavedLayout()
+    // 初回は、全部を新しいキャラとして示しても意味がないので、すべて既知として既定の順に並べる(D-024)
+    const { layout, added } = saved
+      ? placeNewColumns(saved, present)
+      : { layout: initialLayout(crypto.randomUUID(), present), added: [] }
     loadState.value = {
       kind: 'loaded',
       baseline,
-      document: documentOf(baseline),
+      document: { keyconfigs: keyconfigsOf(baseline), layout },
       history: EMPTY_HISTORY,
+      newColumns: new Set(added),
     }
+    activeTabId.value = null
+    statusLog.post(
+      'info',
+      saved
+        ? `${present.length} キャラを読み込みました(既存 ${present.length - added.length}、新規 ${added.length})`
+        : `${present.length} キャラを読み込みました`,
+    )
   }
 
-  // 読み込んだときから割り当てを変えたキャラ。書き出す対象
+  // タブの構成が変わるたびに記憶する。undo で戻したときも記憶し直す。
+  // 同期で書くのは、テストで書いた結果をすぐ確かめられるようにするため(書くのは小さな JSON)
+  watch(
+    () => (loadState.value.kind === 'loaded' ? loadState.value.document.layout : null),
+    (layout) => {
+      if (!layout || !storage) return
+      const written = storage.write(formatSavedWorkspace({ layout }))
+      if (!written.ok)
+        statusLog.post('error', `タブの構成を記憶できませんでした: ${written.message}`)
+    },
+    { flush: 'sync' },
+  )
+
+  // 読み込んだときから割り当てを変えたキャラ。どのタブにあるかに関係なく、書き出す対象
   const changedCharacters = computed(() =>
-    columns.value.flatMap((column) =>
-      column.kind === 'ok' && column.changedActions.size > 0 ? [column.character] : [],
-    ),
+    [...allColumns.value.values()]
+      .toSorted((a, b) => compareCharacters(a.character, b.character))
+      .flatMap((column) =>
+        column.kind === 'ok' && column.changedActions.size > 0 ? [column.character] : [],
+      ),
   )
 
   // 書き出しても、変更済みのまま残す。展開したかどうかはツールから分からないため(D-020)
@@ -175,7 +284,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     if (state.kind !== 'loaded') throw new Error('読み込む前に書き出そうとした')
     const files = changedCharacters.value.map(({ folderName }) => {
       const original = state.baseline.find(({ character }) => character.folderName === folderName)
-      const edited = state.document.get(folderName)
+      const edited = state.document.keyconfigs.get(folderName)
       // 変更したキャラは、読み込めたキャラだけ
       if (!original?.keyconfig.ok || !edited) throw new Error(`書き出せないキャラ: ${folderName}`)
       return {
@@ -211,25 +320,27 @@ export const useWorkspaceStore = defineStore('workspace', () => {
 
   function assignSlot({ folderName, actionId, slot }: SlotAddress, key: Key | null) {
     commit((document) => {
-      const keyconfig = document.get(folderName)
+      const keyconfig = document.keyconfigs.get(folderName)
       // 画面は、読み込めたキャラの枠しか入力待ちにしない
       if (!keyconfig) throw new Error(`編集できないキャラの枠を書き換えようとした: ${folderName}`)
       const edited = assignKeyconfigSlot(keyconfig, actionId, slot, key)
-      return edited === keyconfig ? document : new Map(document).set(folderName, edited)
+      return edited === keyconfig
+        ? document
+        : { ...document, keyconfigs: new Map(document.keyconfigs).set(folderName, edited) }
     })
   }
 
   // 範囲への貼り付けやクリア。範囲には読み込めなかったキャラの列も入りうるので、それは飛ばす
   function setBindings(changes: readonly BindingChange[]) {
     commit((document) => {
-      let edited = document
+      let edited = document.keyconfigs
       for (const { folderName, actionId, binding } of changes) {
         const keyconfig = edited.get(folderName)
         if (!keyconfig) continue
         const next = setBinding(keyconfig, actionId, binding)
         if (next !== keyconfig) edited = new Map(edited).set(folderName, next)
       }
-      return edited
+      return edited === document.keyconfigs ? document : { ...document, keyconfigs: edited }
     })
   }
 
@@ -286,6 +397,34 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     return { ok: true, value: undefined }
   }
 
+  // --- タブ ---
+
+  function editLayout(edit: (layout: Layout) => Layout) {
+    commit((document) => {
+      const layout = edit(document.layout)
+      return layout === document.layout ? document : { ...document, layout }
+    })
+  }
+
+  function selectTab(id: TabId) {
+    activeTabId.value = id
+  }
+
+  // 作ったタブを開く
+  function addTab() {
+    const id = crypto.randomUUID()
+    editLayout((layout) => addLayoutTab(layout, id, nextTabName(layout)))
+    activeTabId.value = id
+  }
+
+  function renameTab(id: TabId, name: string) {
+    editLayout((layout) => renameLayoutTab(layout, id, name))
+  }
+
+  function removeTab(id: TabId) {
+    editLayout((layout) => removeLayoutTab(layout, id))
+  }
+
   const canUndo = computed(
     () => loadState.value.kind === 'loaded' && loadState.value.history.past.length > 0,
   )
@@ -335,7 +474,16 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   return {
     loadState,
     keyboardLayout,
+    connectStorage,
+    hasCharacters,
+    tabs,
+    activeTab,
     columns,
+    newColumns,
+    selectTab,
+    addTab,
+    renameTab,
+    removeTab,
     changedCharacters,
     load,
     loadDropped,

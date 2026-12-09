@@ -59,104 +59,104 @@ M0 の調査結果。調べたのは `fixtures/userdata/` の14キャラと、�
 - ただし `macropage1`〜`10`、`scpage1`〜`10`、`scpage2_1`、`scpage2_2` は、既定値を当てた後でキーの調査に使ったので分からない
 - 2つ目と3つ目の枠の既定値、「FPSモード」以外の種類の既定値は調べていない
 
-| 機能ID | 表示名 | 既定値 |
-|---|---|---|
-| `moveforward` | 前進 | `w` |
-| `moveback` | 後退 | `s` |
-| `turnleft` | 左旋回 | `a` |
-| `turnright` | 右旋回 | `d` |
-| `moveleft` | 左平行移動 | `LEFT` |
-| `moveright` | 右平行移動 | `RIGHT` |
-| `faceup` | 上を向く | `PGUP` |
-| `facedown` | 下を向く | `PGDN` |
-| `jump` | ジャンプ | `SPACE` |
-| `sitdown` | 座る/立つ | `x` |
-| `walkmode` | 歩く/走る | `SHIFT+z` |
-| `return_def_picth` | 視線を水平に戻す | `HOME` |
-| `autobattle` | 自動戦闘 | `q` |
-| `automove` | 自動前進 | `SHIFT+w` |
-| `trade` | トレード開始 | `b` |
-| `targettoggle` | ターゲットトグル | `TAB` |
-| `targetlt` | 直前のターゲットに切り替える | `SHIFT+TAB` |
-| `targetlst` | 二つ前のターゲットに切り替える | `CTRL+TAB` |
-| `target_myplayer` | ターゲットプレイヤー | `CTRL+F1` |
-| `targetgroup1` | ターゲットパーティメンバー 1 | `CTRL+F2` |
-| `targetgroup2` | ターゲットパーティメンバー 2 | `CTRL+F3` |
-| `targetgroup3` | ターゲットパーティメンバー 3 | `CTRL+F4` |
-| `targetgroup4` | ターゲットパーティメンバー 4 | `CTRL+F5` |
-| `targetaction` | ターゲットにアクション | `u` |
-| `targetnearchara` | 近いキャラクターをターゲット | `e` |
-| `targetnearpcnext` | 近い順にPCをターゲット | `SHIFT+p` |
-| `targetnearpcprev` | 遠い順にPCをターゲット | `ALT+p` |
-| `targetnearnpcnext` | 近い順にNPCをターゲット | `SHIFT+n` |
-| `targetnearnpcprev` | 遠い順にNPCをターゲット | `ALT+n` |
-| `targetnearcps` | 近い死体をターゲット | `f` |
-| `targetnearcpsnext` | 近い順に死体をターゲット | `SHIFT+c` |
-| `targetnearcpsprev` | 遠い順に死体をターゲット | `ALT+c` |
-| `consider` | Consider | `c` |
-| `hail` | 挨拶 | `h` |
-| `locktarget` | ロックターゲットモード | `l` |
-| `dispnamebb` | トグル 名前ビルボード表示 | `SHIFT+F11` |
-| `refreshshowfadetimer` | 一定時間表示フェードタイマーのリセット | `CTRL+F11` |
-| `textcomplement` | テキスト入力補完 | `SHIFT+CTRL+SPACE` |
-| `windowmovelock` | ウィンドウ移動・リサイズをロック | `CTRL+ALT+SPACE` |
-| `tgl_menu` | トグル メインメニュー | `F1` |
-| `tgl_status` | トグル ステータスウィンドウ | `F2` |
-| `tgl_item` | トグル アイテムウィンドウ | `F3` |
-| `tgl_technic` | トグル テクニックウィンドウ | `F5` |
-| `tgl_skill` | トグル スキルウィンドウ | `F4` |
-| `tgl_questlog` | トグル クエストインフォウィンドウ | `F7` |
-| `tgl_system` | トグル システムウィンドウ | `F8` |
-| `allwindowhide` | トグル 全ウィンドウ表示/非表示 | `F11` |
-| `tgl_command` | トグル コマンドウィンドウ | `F6` |
-| `tgl_map` | トグル マップウィンドウ | `m` |
-| `openchat_slash` | チャットオープン / | `/` |
-| `openchat_party` | チャットオープン party | `p` |
-| `openchat_reply` | チャットオープン tell replyname | `r` |
-| `openchat_tgt_tell` | チャットオープン target tell | `t` |
-| `mainbar_pos` | メインバーの表示位置変更 | `SHIFT+LWIN` |
-| `player_window` | トグル プレイヤーステータスウィンドウ | `RWIN` |
-| `menu_page_up` | メニューページアップ | `NPADDEC` |
-| `menu_page_down` | メニューページダウン | `NPAD0` |
-| `sc_page_up` | ショートカットページ1 アップ | `ALT+NPADDEC` |
-| `sc_page_down` | ショートカットページ1 ダウン | `ALT+NPAD0` |
-| `send_trashcan` | ごみ箱へ送る | `DEL` |
-| `camera_viewchange1` | カメラ 変更 1 | `F9` |
-| `camera_viewchange2` | カメラ 変更 2 | `SHIFT+F10` |
-| `camera_viewchange3` | カメラ 切り替え(1⇔2) | `F10` |
-| `camera_moveforward` | カメラ 前進 | `NPAD9` |
-| `camera_moveback` | カメラ 後退 | `NPAD3` |
-| `camera_turnleft` | カメラ 左旋回 | `NPAD6` |
-| `camera_turnright` | カメラ 右旋回 | `NPAD4` |
-| `camera_pitchup` | カメラ PITCH UP | `NPAD2` |
-| `camera_pitchdown` | カメラ PITCH DOWN | `NPAD8` |
-| `camera_reset` | カメラリセット/平行移動 | `NPAD5` |
-| `usertargetcancel` | ターゲットの解除 | `MSBTNM` |
-| `screenshot` | スクリーンショット | `NPADSUB` |
-| `actionscut1` | ショートカット1 1 | `ALT+1` |
-| `actionscut2` | ショートカット1 2 | `ALT+2` |
-| `actionscut3` | ショートカット1 3 | `ALT+3` |
-| `actionscut4` | ショートカット1 4 | `ALT+4` |
-| `actionscut5` | ショートカット1 5 | `ALT+5` |
-| `actionscut6` | ショートカット1 6 | `ALT+6` |
-| `actionscut7` | ショートカット1 7 | `ALT+7` |
-| `actionscut8` | ショートカット1 8 | `ALT+8` |
-| `actionscut9` | ショートカット1 9 | `ALT+9` |
-| `actionscut10` | ショートカット1 10 | `ALT+0` |
-| `macroscut1` | メニューボタン 1 | `1` |
-| `macroscut2` | メニューボタン 2 | `2` |
-| `macroscut3` | メニューボタン 3 | `3` |
-| `macroscut4` | メニューボタン 4 | `4` |
-| `macroscut5` | メニューボタン 5 | `5` |
-| `macroscut6` | メニューボタン 6 | `6` |
-| `macroscut7` | メニューボタン 7 | `7` |
-| `macroscut8` | メニューボタン 8 | `8` |
-| `macroscut9` | メニューボタン 9 | `9` |
-| `macroscut10` | メニューボタン 10 | `0` |
-| `music1` | リズムゲームキー デフォルトスキン:青(↑) | `UP` |
-| `music2` | リズムゲームキー デフォルトスキン:黄(↓) | `DOWN` |
-| `music3` | リズムゲームキー デフォルトスキン:緑(←) | `LEFT` |
-| `music4` | リズムゲームキー デフォルトスキン:桃(→) | `RIGHT` |
+| 機能ID                 | 表示名                                  | 既定値             |
+| ---------------------- | --------------------------------------- | ------------------ |
+| `moveforward`          | 前進                                    | `w`                |
+| `moveback`             | 後退                                    | `s`                |
+| `turnleft`             | 左旋回                                  | `a`                |
+| `turnright`            | 右旋回                                  | `d`                |
+| `moveleft`             | 左平行移動                              | `LEFT`             |
+| `moveright`            | 右平行移動                              | `RIGHT`            |
+| `faceup`               | 上を向く                                | `PGUP`             |
+| `facedown`             | 下を向く                                | `PGDN`             |
+| `jump`                 | ジャンプ                                | `SPACE`            |
+| `sitdown`              | 座る/立つ                               | `x`                |
+| `walkmode`             | 歩く/走る                               | `SHIFT+z`          |
+| `return_def_picth`     | 視線を水平に戻す                        | `HOME`             |
+| `autobattle`           | 自動戦闘                                | `q`                |
+| `automove`             | 自動前進                                | `SHIFT+w`          |
+| `trade`                | トレード開始                            | `b`                |
+| `targettoggle`         | ターゲットトグル                        | `TAB`              |
+| `targetlt`             | 直前のターゲットに切り替える            | `SHIFT+TAB`        |
+| `targetlst`            | 二つ前のターゲットに切り替える          | `CTRL+TAB`         |
+| `target_myplayer`      | ターゲットプレイヤー                    | `CTRL+F1`          |
+| `targetgroup1`         | ターゲットパーティメンバー 1            | `CTRL+F2`          |
+| `targetgroup2`         | ターゲットパーティメンバー 2            | `CTRL+F3`          |
+| `targetgroup3`         | ターゲットパーティメンバー 3            | `CTRL+F4`          |
+| `targetgroup4`         | ターゲットパーティメンバー 4            | `CTRL+F5`          |
+| `targetaction`         | ターゲットにアクション                  | `u`                |
+| `targetnearchara`      | 近いキャラクターをターゲット            | `e`                |
+| `targetnearpcnext`     | 近い順にPCをターゲット                  | `SHIFT+p`          |
+| `targetnearpcprev`     | 遠い順にPCをターゲット                  | `ALT+p`            |
+| `targetnearnpcnext`    | 近い順にNPCをターゲット                 | `SHIFT+n`          |
+| `targetnearnpcprev`    | 遠い順にNPCをターゲット                 | `ALT+n`            |
+| `targetnearcps`        | 近い死体をターゲット                    | `f`                |
+| `targetnearcpsnext`    | 近い順に死体をターゲット                | `SHIFT+c`          |
+| `targetnearcpsprev`    | 遠い順に死体をターゲット                | `ALT+c`            |
+| `consider`             | Consider                                | `c`                |
+| `hail`                 | 挨拶                                    | `h`                |
+| `locktarget`           | ロックターゲットモード                  | `l`                |
+| `dispnamebb`           | トグル 名前ビルボード表示               | `SHIFT+F11`        |
+| `refreshshowfadetimer` | 一定時間表示フェードタイマーのリセット  | `CTRL+F11`         |
+| `textcomplement`       | テキスト入力補完                        | `SHIFT+CTRL+SPACE` |
+| `windowmovelock`       | ウィンドウ移動・リサイズをロック        | `CTRL+ALT+SPACE`   |
+| `tgl_menu`             | トグル メインメニュー                   | `F1`               |
+| `tgl_status`           | トグル ステータスウィンドウ             | `F2`               |
+| `tgl_item`             | トグル アイテムウィンドウ               | `F3`               |
+| `tgl_technic`          | トグル テクニックウィンドウ             | `F5`               |
+| `tgl_skill`            | トグル スキルウィンドウ                 | `F4`               |
+| `tgl_questlog`         | トグル クエストインフォウィンドウ       | `F7`               |
+| `tgl_system`           | トグル システムウィンドウ               | `F8`               |
+| `allwindowhide`        | トグル 全ウィンドウ表示/非表示          | `F11`              |
+| `tgl_command`          | トグル コマンドウィンドウ               | `F6`               |
+| `tgl_map`              | トグル マップウィンドウ                 | `m`                |
+| `openchat_slash`       | チャットオープン /                      | `/`                |
+| `openchat_party`       | チャットオープン party                  | `p`                |
+| `openchat_reply`       | チャットオープン tell replyname         | `r`                |
+| `openchat_tgt_tell`    | チャットオープン target tell            | `t`                |
+| `mainbar_pos`          | メインバーの表示位置変更                | `SHIFT+LWIN`       |
+| `player_window`        | トグル プレイヤーステータスウィンドウ   | `RWIN`             |
+| `menu_page_up`         | メニューページアップ                    | `NPADDEC`          |
+| `menu_page_down`       | メニューページダウン                    | `NPAD0`            |
+| `sc_page_up`           | ショートカットページ1 アップ            | `ALT+NPADDEC`      |
+| `sc_page_down`         | ショートカットページ1 ダウン            | `ALT+NPAD0`        |
+| `send_trashcan`        | ごみ箱へ送る                            | `DEL`              |
+| `camera_viewchange1`   | カメラ 変更 1                           | `F9`               |
+| `camera_viewchange2`   | カメラ 変更 2                           | `SHIFT+F10`        |
+| `camera_viewchange3`   | カメラ 切り替え(1⇔2)                    | `F10`              |
+| `camera_moveforward`   | カメラ 前進                             | `NPAD9`            |
+| `camera_moveback`      | カメラ 後退                             | `NPAD3`            |
+| `camera_turnleft`      | カメラ 左旋回                           | `NPAD6`            |
+| `camera_turnright`     | カメラ 右旋回                           | `NPAD4`            |
+| `camera_pitchup`       | カメラ PITCH UP                         | `NPAD2`            |
+| `camera_pitchdown`     | カメラ PITCH DOWN                       | `NPAD8`            |
+| `camera_reset`         | カメラリセット/平行移動                 | `NPAD5`            |
+| `usertargetcancel`     | ターゲットの解除                        | `MSBTNM`           |
+| `screenshot`           | スクリーンショット                      | `NPADSUB`          |
+| `actionscut1`          | ショートカット1 1                       | `ALT+1`            |
+| `actionscut2`          | ショートカット1 2                       | `ALT+2`            |
+| `actionscut3`          | ショートカット1 3                       | `ALT+3`            |
+| `actionscut4`          | ショートカット1 4                       | `ALT+4`            |
+| `actionscut5`          | ショートカット1 5                       | `ALT+5`            |
+| `actionscut6`          | ショートカット1 6                       | `ALT+6`            |
+| `actionscut7`          | ショートカット1 7                       | `ALT+7`            |
+| `actionscut8`          | ショートカット1 8                       | `ALT+8`            |
+| `actionscut9`          | ショートカット1 9                       | `ALT+9`            |
+| `actionscut10`         | ショートカット1 10                      | `ALT+0`            |
+| `macroscut1`           | メニューボタン 1                        | `1`                |
+| `macroscut2`           | メニューボタン 2                        | `2`                |
+| `macroscut3`           | メニューボタン 3                        | `3`                |
+| `macroscut4`           | メニューボタン 4                        | `4`                |
+| `macroscut5`           | メニューボタン 5                        | `5`                |
+| `macroscut6`           | メニューボタン 6                        | `6`                |
+| `macroscut7`           | メニューボタン 7                        | `7`                |
+| `macroscut8`           | メニューボタン 8                        | `8`                |
+| `macroscut9`           | メニューボタン 9                        | `9`                |
+| `macroscut10`          | メニューボタン 10                       | `0`                |
+| `music1`               | リズムゲームキー デフォルトスキン:青(↑) | `UP`               |
+| `music2`               | リズムゲームキー デフォルトスキン:黄(↓) | `DOWN`             |
+| `music3`               | リズムゲームキー デフォルトスキン:緑(←) | `LEFT`             |
+| `music4`               | リズムゲームキー デフォルトスキン:桃(→) | `RIGHT`            |
 
 ### 機能ID・表示名・表示順の対応表
 
@@ -169,11 +169,11 @@ M0 の調査結果。調べたのは `fixtures/userdata/` の14キャラと、�
 
 ショートカットとファイル上の名前の関係(表から読み取れること):
 
-| ゲーム内 | スロットのキー | ページを切り替えるキー | ページ送り |
-|---|---|---|---|
-| Menu(メニューボタン) | `macroscut1`〜`10` | `macropage1`〜`10` | `menu_page_up`、`menu_page_down` |
-| Shortcut1(ショートカット1) | `actionscut1`〜`10` | `scpage1`〜`10` | `sc_page_up`、`sc_page_down` |
-| Shortcut2(ショートカット2) | `actionscut2_1`〜`10` | `scpage2_1`〜`10` | `sc2_page_up`、`sc2_page_down` |
+| ゲーム内                   | スロットのキー        | ページを切り替えるキー | ページ送り                       |
+| -------------------------- | --------------------- | ---------------------- | -------------------------------- |
+| Menu(メニューボタン)       | `macroscut1`〜`10`    | `macropage1`〜`10`     | `menu_page_up`、`menu_page_down` |
+| Shortcut1(ショートカット1) | `actionscut1`〜`10`   | `scpage1`〜`10`        | `sc_page_up`、`sc_page_down`     |
+| Shortcut2(ショートカット2) | `actionscut2_1`〜`10` | `scpage2_1`〜`10`      | `sc2_page_up`、`sc2_page_down`   |
 
 - スロットのキーはページごとではなく、スロットごとに1つ。ページを切り替えても、同じスロットには同じキーが効く
 - スロット番号は 1〜10。画面の表示も `1`〜`10` のまま(ゲーム内のショートカットの枠には 1〜9, 0 と表示される)
@@ -188,23 +188,23 @@ M0 の調査結果。調べたのは `fixtures/userdata/` の14キャラと、�
 
 手元の全ファイルに出てきたものと、作業者がゲーム内で割り当てて確かめたもの(2026-12-08。結果のファイルとスクリーンショットは `local/key-survey/`。`keyconfig-us.ini` は英語キーボードと英語配列、`keyconfig-106.ini` は日本語キーボードと日本語配列、`keyconfig-us-on-106.ini` は英語キーボードと日本語配列)。英語キーボードは Windows の英語配列、日本語キーボードは Windows の日本語配列(106/109キー)で確かめた。
 
-| 種類 | ファイル上の表記 |
-|---|---|
-| 英字 | `a`〜`z`(小文字) |
-| 数字 | `0`〜`9` |
-| 記号 | `,` `.` `/` `-` `=` `;` `'` `` ` `` `[` `]` `\` |
-| ファンクションキー | `F1`〜`F15` |
-| テンキー | `NPAD0`〜`NPAD9` `NPADDIV` `NPADMUL` `NPADSUB` `NPADADD` `NPADDEC` |
-| 矢印 | `UP` `DOWN` `LEFT` `RIGHT` |
-| 編集・移動 | `INS` `DEL` `BS` `HOME` `END` `PGUP` `PGDN` |
-| その他のキー | `SPACE` `TAB` `ENTER` `CAPSLOCK` `SCROLL` `NUMLOCK` `PAUSE` `SYSRQ` `APPS` `LWIN` `RWIN` |
-| 日本語キーボードのキー(日本語配列) | `KANJI`(半角/全角) `CAPSLOCK`(英数) `KANA`(カタカナひらがな) `NOCONVERT`(無変換) `CONVERT`(変換) `YEN`(¥) `AT`(@) `PREVTRACK`(^) `COLON`(:) `\`(ろ。画面では ¥ と表示される) |
-| 日本語キーボードの記号で、英語キーボードと同じ表記のもの(日本語配列) | `-` `[` `]` `;` `,` `.` `/` |
-| 英語配列のときに、キーボードの設定で出した日本語キーボードのキー | `YEN`(¥) `ABNTC1`(ろ) `OEM102`(ISO 配列の左 Shift の隣) `NOCONVERT`(無変換) `CONVERT`(変換) `KANA`(かな) |
-| マウス | `MSBTNM`(中ボタン) `MSBTNS1`(戻る) `MSBTNS2`(進む) |
-| 名前のないキー | `x` と2桁の16進数。英字は大文字(`x67` `x6A` `x76` `x80`) |
-| 修飾キーとの組み合わせ | `SHIFT+a` `CTRL+a` `ALT+a` `CTRL+ALT+a` `SHIFT+CTRL+a` `SHIFT+CTRL+ALT+a` `SHIFT+,` `SHIFT+UP` `CTRL+TAB` `ALT+F5` `SHIFT+MSBTNM` `CTRL+MSBTNS1` など |
-| 空き | `NONE` |
+| 種類                                                                 | ファイル上の表記                                                                                                                                                             |
+| -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 英字                                                                 | `a`〜`z`(小文字)                                                                                                                                                             |
+| 数字                                                                 | `0`〜`9`                                                                                                                                                                     |
+| 記号                                                                 | `,` `.` `/` `-` `=` `;` `'` `` ` `` `[` `]` `\`                                                                                                                              |
+| ファンクションキー                                                   | `F1`〜`F15`                                                                                                                                                                  |
+| テンキー                                                             | `NPAD0`〜`NPAD9` `NPADDIV` `NPADMUL` `NPADSUB` `NPADADD` `NPADDEC`                                                                                                           |
+| 矢印                                                                 | `UP` `DOWN` `LEFT` `RIGHT`                                                                                                                                                   |
+| 編集・移動                                                           | `INS` `DEL` `BS` `HOME` `END` `PGUP` `PGDN`                                                                                                                                  |
+| その他のキー                                                         | `SPACE` `TAB` `ENTER` `CAPSLOCK` `SCROLL` `NUMLOCK` `PAUSE` `SYSRQ` `APPS` `LWIN` `RWIN`                                                                                     |
+| 日本語キーボードのキー(日本語配列)                                   | `KANJI`(半角/全角) `CAPSLOCK`(英数) `KANA`(カタカナひらがな) `NOCONVERT`(無変換) `CONVERT`(変換) `YEN`(¥) `AT`(@) `PREVTRACK`(^) `COLON`(:) `\`(ろ。画面では ¥ と表示される) |
+| 日本語キーボードの記号で、英語キーボードと同じ表記のもの(日本語配列) | `-` `[` `]` `;` `,` `.` `/`                                                                                                                                                  |
+| 英語配列のときに、キーボードの設定で出した日本語キーボードのキー     | `YEN`(¥) `ABNTC1`(ろ) `OEM102`(ISO 配列の左 Shift の隣) `NOCONVERT`(無変換) `CONVERT`(変換) `KANA`(かな)                                                                     |
+| マウス                                                               | `MSBTNM`(中ボタン) `MSBTNS1`(戻る) `MSBTNS2`(進む)                                                                                                                           |
+| 名前のないキー                                                       | `x` と2桁の16進数。英字は大文字(`x67` `x6A` `x76` `x80`)                                                                                                                     |
+| 修飾キーとの組み合わせ                                               | `SHIFT+a` `CTRL+a` `ALT+a` `CTRL+ALT+a` `SHIFT+CTRL+a` `SHIFT+CTRL+ALT+a` `SHIFT+,` `SHIFT+UP` `CTRL+TAB` `ALT+F5` `SHIFT+MSBTNM` `CTRL+MSBTNS1` など                        |
+| 空き                                                                 | `NONE`                                                                                                                                                                       |
 
 規則として分かったこと:
 
@@ -219,16 +219,16 @@ M0 の調査結果。調べたのは `fixtures/userdata/` の14キャラと、�
 - `PREVTRACK` は、日本語キーボードの `^` キー。DirectInput では `^`(`DIK_CIRCUMFLEX`)と前の曲(`DIK_PREVTRACK`)が同じ番号 0x90 なので、ゲームが前の曲の名前を付けていると思われる。メディアキーとは関係ない
 - **表記は、キーボードではなく Windows の配列の設定で決まる。** 同じ位置のキーなら、英語キーボードでも日本語キーボードでも、配列の設定が同じなら同じ表記になる。英語キーボードを日本語配列で使うと、日本語キーボードで同じ位置にあるキーの表記になる:
 
-  | 位置(英語キーボードの刻印) | 英語配列 | 日本語配列 |
-  |---|---|---|
-  | `` ` `` | `` ` `` | `KANJI`(半角/全角) |
-  | `=` | `=` | `PREVTRACK`(^) |
-  | `[` | `[` | `AT`(@) |
-  | `]` | `]` | `[` |
-  | `\` | `\` | `]` |
-  | `'` | `'` | `COLON`(:) |
-  | 日本語キーボードの「ろ」 | `ABNTC1` | `\` |
-  | `-` `;` `,` `.` `/` CapsLock | 同じ | 同じ(CapsLock は日本語キーボードの英数) |
+  | 位置(英語キーボードの刻印)   | 英語配列 | 日本語配列                              |
+  | ---------------------------- | -------- | --------------------------------------- |
+  | `` ` ``                      | `` ` ``  | `KANJI`(半角/全角)                      |
+  | `=`                          | `=`      | `PREVTRACK`(^)                          |
+  | `[`                          | `[`      | `AT`(@)                                 |
+  | `]`                          | `]`      | `[`                                     |
+  | `\`                          | `\`      | `]`                                     |
+  | `'`                          | `'`      | `COLON`(:)                              |
+  | 日本語キーボードの「ろ」     | `ABNTC1` | `\`                                     |
+  | `-` `;` `,` `.` `/` CapsLock | 同じ     | 同じ(CapsLock は日本語キーボードの英数) |
 
 ### 割り当てられないもの
 

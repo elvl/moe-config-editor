@@ -26,6 +26,8 @@
   /* 注意を引きたいもの(重複など) */
   --sys-color-warning-container: #ffd8cc;
   --sys-color-error: #b3261e;
+  /* 今回初めて現れたもの(新しいキャラ) */
+  --sys-color-new: #2e9d4f;
 
   --drop-zone-dragging-outline: var(--sys-color-primary);
 
@@ -52,6 +54,16 @@
   /* キー入力待ちの枠のキーキャップ */
   --binding-grid-capturing-bg: var(--sys-color-primary);
   --binding-grid-capturing-fg: var(--sys-color-on-primary);
+
+  /* 前回記憶した並びになかった、新しいキャラの見出しの上端の印 */
+  --binding-grid-new-mark: var(--sys-color-new);
+
+  --tab-bar-border: var(--sys-color-outline);
+  --tab-bar-active-bg: var(--sys-color-primary-container);
+  --tab-bar-active-fg: var(--sys-color-on-surface);
+
+  --status-log-border: var(--sys-color-outline);
+  --status-log-error: var(--sys-color-error);
 
   --key-cap-bg: var(--sys-color-surface);
   --key-cap-border: var(--sys-color-outline);

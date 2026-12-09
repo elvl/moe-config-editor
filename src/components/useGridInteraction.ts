@@ -76,9 +76,13 @@ export function useGridInteraction(
 
   const selection = computed(() => (settled.value.kind === 'idle' ? null : settled.value.range))
 
-  // 別の userdata を読み込んだら、列の並びが変わるので選択を解く
+  // 別の userdata を読み込んだときと、開いているタブやその並びが変わったときは、
+  // 選択が指していた列が別のキャラになるので選択を解く。割り当ての編集では列は変わらないので解かない
   watch(
-    () => (workspace.loadState.kind === 'loaded' ? workspace.loadState.baseline : null),
+    () => [
+      workspace.loadState.kind === 'loaded' ? workspace.loadState.baseline : null,
+      workspace.activeTab?.columns,
+    ],
     () => {
       mode.value = { kind: 'idle' }
     },

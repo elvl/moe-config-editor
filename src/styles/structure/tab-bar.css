@@ -1,0 +1,23 @@
+/* TabBar.vue。タブは横に並べ、入りきらなければタブの列だけを横にスクロールする */
+.tab-bar {
+  display: flex;
+  align-items: stretch;
+  border-bottom: 1px solid var(--tab-bar-border);
+}
+
+.tab-bar__tabs {
+  display: flex;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.tab-bar__item {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.tab-bar__tab[aria-selected='true'] {
+  background-color: var(--tab-bar-active-bg);
+  color: var(--tab-bar-active-fg);
+}
