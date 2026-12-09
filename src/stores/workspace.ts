@@ -14,6 +14,7 @@ import {
   renameTab as renameLayoutTab,
   type ColumnId,
   type Layout,
+  type Tab,
   type TabId,
 } from '@/domain/layout'
 import type { Result } from '@/domain/result'
@@ -210,10 +211,13 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     () => tabs.value.find((tab) => tab.id === activeTabId.value) ?? tabs.value[0] ?? null,
   )
 
-  // 表に並べる列。開いているタブの並び順で、落とした userdata にあるキャラだけ
-  const columns = computed(() =>
-    (activeTab.value?.columns ?? []).flatMap((id) => allColumns.value.get(id) ?? []),
-  )
+  // タブの表に並べる列。タブの並び順で、落とした userdata にあるキャラだけ
+  function columnsOf(tab: Tab): CharacterColumn[] {
+    return tab.columns.flatMap((id) => allColumns.value.get(id) ?? [])
+  }
+
+  // 開いているタブの列。表の操作(選択の位置など)はこの並びで数える
+  const columns = computed(() => (activeTab.value ? columnsOf(activeTab.value) : []))
 
   const newColumns = computed(() =>
     loadState.value.kind === 'loaded' ? loadState.value.newColumns : new Set<ColumnId>(),
@@ -478,6 +482,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     hasCharacters,
     tabs,
     activeTab,
+    columnsOf,
     columns,
     newColumns,
     selectTab,

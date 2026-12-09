@@ -1,45 +1,19 @@
 <script setup lang="ts">
-import { useTemplateRef } from 'vue'
-import { SERVER_ABBREVIATIONS } from '@/domain/character'
-import { columnHeaderSelection } from '@/domain/grid'
-import BindingGridRow from '@/components/BindingGridRow.vue'
+import { computed, useTemplateRef } from 'vue'
+import BindingGridTable from '@/components/BindingGridTable.vue'
 import TabBar from '@/components/TabBar.vue'
 import { useGridInteraction } from '@/components/useGridInteraction'
-import { useGridRows } from '@/components/useGridRows'
-import { useWorkspaceStore, type LoadError } from '@/stores/workspace'
+import { useWorkspaceStore } from '@/stores/workspace'
 
 const workspace = useWorkspaceStore()
-const grid = useGridInteraction(useTemplateRef('root'), useTemplateRef('scroller'))
 
-function errorMessage(error: LoadError): string {
-  switch (error.kind) {
-    case 'missing':
-      return 'keyconfig.ini がない'
-    case 'unreadable':
-      return `keyconfig.ini を読めない: ${error.message}`
-    case 'missing-header':
-      return 'keyconfig.ini の形式が違う'
-    case 'duplicate-action':
-      return `keyconfig.ini に同じ機能が2行ある: ${error.actionId}`
-  }
-}
+// タブごとにスクロールする枠を持つ。タブを切り替えても、それぞれのスクロールの位置が残る
+const scrollers = useTemplateRef<HTMLElement[]>('scrollers')
+const activeScroller = computed(
+  () => scrollers.value?.find((el) => el.dataset.tabId === workspace.activeTab?.id) ?? null,
+)
 
-const rows = useGridRows()
-
-// 行の部品には、その行に関係するときだけ値が入る形で渡す(BindingGridRow.vue、D-023)
-function selectionIn(row: number) {
-  const bounds = grid.selectionBounds.value
-  return bounds && bounds.top <= row && row <= bounds.bottom ? bounds : null
-}
-
-function columnSelection(column: number) {
-  return columnHeaderSelection(grid.selectionBounds.value, column, rows.value.length)
-}
-
-function capturingIn(row: number) {
-  const capturing = grid.capturing.value
-  return capturing?.cell.row === row ? capturing : null
-}
+const grid = useGridInteraction(useTemplateRef('root'), activeScroller)
 </script>
 
 <template>
@@ -59,61 +33,24 @@ function capturingIn(row: number) {
         {{ grid.notice.value }}
       </p>
     </div>
-    <div ref="scroller" class="binding-grid__scroller">
-      <!-- 右クリックは選択に使うので、表の上ではブラウザのメニューを出さない(D-021) -->
-      <table
-        class="binding-grid__table"
-        role="grid"
-        aria-label="キー設定"
-        aria-multiselectable="true"
-        tabindex="0"
-        @keydown="grid.onGridKeydown"
-        @copy="grid.onCopy"
-        @cut="grid.onCut"
-        @paste="grid.onPaste"
-        @contextmenu.prevent
+    <!--
+      開いていないタブの表も消さずに隠しておく。作り直すと、50キャラを超える表では切り替えに1秒以上かかる(D-027)。
+      inert で、隠した表を操作や読み上げの対象から外す
+    -->
+    <div class="binding-grid__sheets">
+      <div
+        v-for="tab in workspace.tabs"
+        :key="tab.id"
+        ref="scrollers"
+        class="binding-grid__scroller"
+        role="tabpanel"
+        :aria-label="tab.name"
+        :data-tab-id="tab.id"
+        :data-active="tab.id === workspace.activeTab?.id"
+        :inert="tab.id !== workspace.activeTab?.id"
       >
-        <thead>
-          <tr>
-            <th class="binding-grid__corner" scope="col">機能</th>
-            <th
-              v-for="(column, columnIndex) in workspace.columns"
-              :key="column.character.folderName"
-              class="binding-grid__character"
-              scope="col"
-              :data-selection="columnSelection(columnIndex)"
-              :aria-selected="columnSelection(columnIndex) === 'full'"
-              :data-state="column.kind"
-              :data-changed="column.kind === 'ok' && column.changedActions.size > 0"
-              :data-new="workspace.newColumns.has(column.character.folderName)"
-              @mousedown="grid.pressColumnHeader($event, columnIndex)"
-              @mouseenter="grid.enter({ column: columnIndex })"
-            >
-              <span class="binding-grid__server">{{
-                SERVER_ABBREVIATIONS[column.character.server]
-              }}</span>
-              <span class="binding-grid__name">{{ column.character.name }}</span>
-              <span v-if="column.kind === 'error'" class="binding-grid__error">{{
-                errorMessage(column.error)
-              }}</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <BindingGridRow
-            v-for="(row, rowIndex) in rows"
-            :key="row.action.id"
-            :row="row"
-            :row-index="rowIndex"
-            :selection="selectionIn(rowIndex)"
-            :column-count="workspace.columns.length"
-            :capturing-column="capturingIn(rowIndex)?.cell.column ?? null"
-            :capturing-slot="capturingIn(rowIndex)?.slot ?? null"
-            :duplicates="grid.duplicates.value"
-            :grid="grid"
-          />
-        </tbody>
-      </table>
+        <BindingGridTable :tab="tab" :active="tab.id === workspace.activeTab?.id" :grid="grid" />
+      </div>
     </div>
   </section>
 </template>

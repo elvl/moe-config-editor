@@ -1,7 +1,7 @@
 import { computed } from 'vue'
 import { ACTIONS, type ActionDefinition, type ActionId } from '@/domain/actions'
 import { assignedSlots, firstEmptySlot, type Key, type SlotIndex } from '@/domain/keys'
-import { useWorkspaceStore, type CharacterColumn } from '@/stores/workspace'
+import type { CharacterColumn } from '@/stores/workspace'
 
 // キーキャップ1つが1つの枠のボタンになる。key が null なら空きのキーキャップ
 export type SlotButton = { slot: SlotIndex; key: Key | null }
@@ -34,12 +34,11 @@ function cellOf(column: CharacterColumn, actionId: ActionId): GridCell {
 }
 
 // 表の行。割り当てが変わったときだけ作り直す(選択を動かしただけでは作り直さない)
-export function useGridRows() {
-  const workspace = useWorkspaceStore()
+export function useGridRows(columns: () => readonly CharacterColumn[]) {
   return computed<GridRow[]>(() =>
     ACTIONS.map((action) => ({
       action,
-      cells: workspace.columns.map((column) => cellOf(column, action.id)),
+      cells: columns().map((column) => cellOf(column, action.id)),
     })),
   )
 }

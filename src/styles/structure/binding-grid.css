@@ -15,11 +15,33 @@
   color: var(--binding-grid-notice);
 }
 
+/*
+ * タブごとの表を、同じ場所に重ねて置く(グリッドの1つのマスに全部入れる)。
+ * 開いているタブの枠を一番上にするので、クリックはいつも開いているタブに届く
+ */
+.binding-grid__sheets {
+  display: grid;
+  flex: 1;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  min-height: 0;
+}
+
 /* 縦横どちらにスクロールしても、キャラ名と機能名の見出しを固定する */
 .binding-grid__scroller {
-  flex: 1;
-  min-height: 0;
+  grid-area: 1 / 1;
   overflow: auto;
+}
+
+.binding-grid__scroller[data-active='true'] {
+  z-index: 1;
+}
+
+/*
+ * 開いていないタブの表は描かない。display: none と違い、ブラウザが描いた結果を覚えておくので、
+ * 開き直すときに組み立て直さずに済む(D-027)
+ */
+.binding-grid__scroller[data-active='false'] {
+  content-visibility: hidden;
 }
 
 .binding-grid__table {
