@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { rowHeaderSelection, selectionEdges, type Bounds } from '@/domain/grid'
+import type { AliasMap } from '@/domain/key-alias'
 import type { Key, SlotIndex } from '@/domain/keys'
 import KeyCap from '@/components/KeyCap.vue'
 import type { GridInteraction } from '@/components/useGridInteraction'
@@ -20,6 +21,8 @@ const props = defineProps<{
   capturingColumn: number | null
   capturingSlot: SlotIndex | null
   duplicates: { column: number; keys: ReadonlySet<Key> } | null
+  // キーのエイリアス。オフなら null。表の全部の行で同じものを渡す
+  aliases: AliasMap | null
   grid: GridInteraction
 }>()
 
@@ -92,7 +95,7 @@ function isDuplicate(column: number, key: Key | null): boolean {
             )
           "
         >
-          <KeyCap :key-name="key" />
+          <KeyCap :key-name="key" :aliases="aliases" />
         </button>
       </template>
     </td>

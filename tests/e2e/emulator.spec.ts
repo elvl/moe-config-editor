@@ -73,9 +73,13 @@ test('選んだキャラの名前を出し、スロットにマクロの名前�
   await expect(pane(page)).toContainText('Llewellyn')
   const first = slot(page, TEXT.shortcutWindow.names.menu, 0)
   await expect(first).toContainText('ロックターゲット')
+  // キーは表と同じく略称で出す。キーキャップの名前はファイル上の表記
   await expect(
-    shortcutWindow(page, TEXT.shortcutWindow.names.menu).getByRole('listitem').first(),
-  ).toContainText('s')
+    shortcutWindow(page, TEXT.shortcutWindow.names.menu)
+      .getByRole('listitem')
+      .first()
+      .getByLabel('s', { exact: true }),
+  ).toHaveText('S')
 })
 
 test('割り当てたキーを押すと、押している間スロットが押され、マクロの本文をログに出す', async ({
@@ -203,14 +207,16 @@ test.describe('窓の右クリックのメニュー', () => {
     )
       .getByRole('menuitemradio', { name: TEXT.shortcutMenu.showKey })
       .click()
-    // ショートカット1 の1番は NPAD1。枠の中にキー、枠の外にマクロの名前を出す
-    await expect(slot(page, TEXT.shortcutWindow.names.shortcut1, 0)).toContainText('NPAD1')
+    // ショートカット1 の1番は NPAD1。枠の中にキーを略称で、枠の外にマクロの名前を出す
+    await expect(slot(page, TEXT.shortcutWindow.names.shortcut1, 0).getByLabel('NPAD1')).toHaveText(
+      'N1',
+    )
     await (
       await openMenu(page)
     )
       .getByRole('menuitemradio', { name: TEXT.shortcutMenu.hideOutside })
       .click()
-    await expect(window.getByRole('listitem').first()).toHaveText(/^1\s*NPAD1$/)
+    await expect(window.getByRole('listitem').first()).toHaveText(/^1\s*N1$/)
     await page.reload()
     await toolbarButton(page).click()
     await expect(window).toHaveAttribute('data-orientation', 'horizontal')

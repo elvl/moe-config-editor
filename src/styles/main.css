@@ -12,6 +12,8 @@
 @import './structure/app.css' layer(structure);
 @import './structure/binding-grid.css' layer(structure);
 @import './structure/key-cap.css' layer(structure);
+@import './structure/mouse-icon.css' layer(structure);
+@import './structure/key-alias-table.css' layer(structure);
 @import './structure/workspace-toolbar.css' layer(structure);
 @import './structure/load-dialog.css' layer(structure);
 @import './structure/tab-bar.css' layer(structure);

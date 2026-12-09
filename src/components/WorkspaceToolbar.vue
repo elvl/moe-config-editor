@@ -4,26 +4,31 @@ import { SANDBOX_TAB_ID } from '@/domain/layout'
 import ExportDialog from '@/components/ExportDialog.vue'
 import LoadDialog from '@/components/LoadDialog.vue'
 import type { GridInteraction } from '@/components/useGridInteraction'
+import { useAliasesStore } from '@/stores/aliases'
 import { useEmulatorStore } from '@/stores/emulator'
 import { useWorkspaceStore } from '@/stores/workspace'
 import { TEXT } from '@/text/text'
 
 // 画面の上の操作の並び。ボタンだけを並べ、アイコンにするかどうかは CSS(theme)に任せる。
 // できない操作は disabled にして、できるかどうかを見た目に出せるようにする
-defineProps<{ grid: GridInteraction }>()
+const props = defineProps<{ grid: GridInteraction }>()
 
 const workspace = useWorkspaceStore()
 const emulator = useEmulatorStore()
+const aliases = useAliasesStore()
 
-// エミュレーターの間は、キー設定を編集しないので、元に戻すこともしない(spec の M5)
-const editable = computed(() => emulator.mode === 'off')
+// エミュレーターの間とエイリアスの表を開いている間は、キー設定を編集しないので、元に戻すこともしない
+const editable = computed(() => props.grid.editable.value)
 
 function toggleEmulator() {
   if (emulator.mode === 'on') emulator.stop()
   else emulator.start()
 }
 
-const inSandbox = computed(() => workspace.activeTab?.id === SANDBOX_TAB_ID)
+// 列を足したり消したりするのは、サンドボックスの表が見えているときだけ
+const inSandbox = computed(
+  () => aliases.view === 'grid' && workspace.activeTab?.id === SANDBOX_TAB_ID,
+)
 </script>
 
 <template>
@@ -60,9 +65,29 @@ const inSandbox = computed(() => workspace.activeTab?.id === SANDBOX_TAB_ID)
       type="button"
       class="workspace-toolbar__emulator"
       :aria-pressed="emulator.mode === 'on'"
+      :disabled="aliases.view === 'aliases'"
       @click="toggleEmulator()"
     >
       {{ TEXT.toolbar.emulator }}
+    </button>
+    <!-- キーをエイリアスで表示するか。表とショートカットの窓の両方に効く(spec の M6) -->
+    <button
+      type="button"
+      class="workspace-toolbar__aliases"
+      :aria-pressed="aliases.enabled"
+      @click="aliases.toggle()"
+    >
+      {{ TEXT.toolbar.aliases }}
+    </button>
+    <!-- 押している間は、表の代わりにエイリアスの表を出す。もう一度押すと表に戻る -->
+    <button
+      type="button"
+      class="workspace-toolbar__edit-aliases"
+      :aria-pressed="aliases.view === 'aliases'"
+      :disabled="emulator.mode === 'on'"
+      @click="aliases.toggleEditor()"
+    >
+      {{ TEXT.toolbar.editAliases }}
     </button>
     <!-- 開いているタブによって増える操作。サンドボックスの列は足したり消したりできる(D-025) -->
     <template v-if="inSandbox">

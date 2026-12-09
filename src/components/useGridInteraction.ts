@@ -16,6 +16,7 @@ import { interpretKeyboard, interpretMouse, type PressOutcome } from '@/domain/k
 import { duplicateKeys } from '@/domain/keys'
 import { SANDBOX_TAB_ID, type ColumnId, type TabId } from '@/domain/layout'
 import { useEdgeScroll, visibleArea, type Point } from '@/components/useEdgeScroll'
+import { useAliasesStore } from '@/stores/aliases'
 import { useEmulatorStore } from '@/stores/emulator'
 import { useStatusLogStore } from '@/stores/status-log'
 import { TEXT } from '@/text/text'
@@ -106,10 +107,12 @@ export function useGridInteraction(
   const workspace = useWorkspaceStore()
   const statusLog = useStatusLogStore()
   const emulator = useEmulatorStore()
+  const aliases = useAliasesStore()
   const mode = ref<GridMode>({ kind: 'idle' })
 
-  // エミュレーターの間は、キー設定を編集しない。選択は、エミュレーターで動かすキャラを選ぶのに使う(spec の M5)
-  const editable = computed(() => emulator.mode === 'off')
+  // エミュレーターの間は、キー設定を編集しない。選択は、エミュレーターで動かすキャラを選ぶのに使う(spec の M5)。
+  // エイリアスの表を開いている間は表が見えないので、見えない編集(undo を含む)をしない(spec の M6)
+  const editable = computed(() => emulator.mode === 'off' && aliases.view === 'grid')
   const showDuplicates = ref(false)
 
   function toggleDuplicates() {
@@ -162,7 +165,7 @@ export function useGridInteraction(
     if (mode.value.kind === 'capturing') mode.value = { kind: 'selected', range: mode.value.range }
   }
 
-  // 入力待ちのままエミュレーターを始めたら、入力待ちをやめる
+  // 入力待ちのままエミュレーターを始めたりエイリアスの表を開いたりしたら、入力待ちをやめる
   watch(editable, (next) => {
     if (!next) endCapture()
   })
@@ -199,7 +202,7 @@ export function useGridInteraction(
   // 入力待ちの間は、上の処理がキーとして記録して止めるので、ここには届かない。
   // 文字を入力する欄(タブの名前など)では、ブラウザの文字の undo に任せる
   function onWindowUndoKeydown(event: KeyboardEvent) {
-    if (isTypingTarget(event.target) || !(event.ctrlKey || event.metaKey)) return
+    if (!editable.value || isTypingTarget(event.target) || !(event.ctrlKey || event.metaKey)) return
     const key = event.key.toLowerCase()
     if (key !== 'z' && key !== 'y') return
     event.preventDefault()
@@ -639,6 +642,7 @@ export function useGridInteraction(
   })
 
   return {
+    editable,
     showDuplicates,
     toggleDuplicates,
     startCapture,

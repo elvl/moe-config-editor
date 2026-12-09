@@ -7,8 +7,11 @@ import {
   type ShortcutWindowId,
   type WindowPosition,
 } from '@/domain/shortcut'
+import type { Key } from '@/domain/keys'
+import KeyCap from '@/components/KeyCap.vue'
 import ShortcutWindowMenu from '@/components/ShortcutWindowMenu.vue'
 import { POINTER_SOURCE } from '@/components/useEmulatorInput'
+import { useAliasesStore } from '@/stores/aliases'
 import { useEmulatorStore, type EmulatorTarget } from '@/stores/emulator'
 import { TEXT } from '@/text/text'
 
@@ -17,6 +20,7 @@ import { TEXT } from '@/text/text'
 const props = defineProps<{ id: ShortcutWindowId; index: number; target: EmulatorTarget | null }>()
 
 const emulator = useEmulatorStore()
+const aliases = useAliasesStore()
 const state = computed(() => emulator.windows[props.id])
 const name = computed(() => SHORTCUT_WINDOW_NAMES[props.id])
 
@@ -32,23 +36,28 @@ function macroTitle(slot: SlotNumber): string {
 }
 
 // スロットの機能の、一番左のキー(作業者)
-function keyName(slot: SlotNumber): string {
+function keyOf(slot: SlotNumber): Key | null {
   const actionId = slotActionOf(props.id, slot)
   const binding = actionId ? props.target?.bindings.get(actionId) : undefined
-  return binding?.find((key) => key !== null) ?? ''
+  return binding?.find((key) => key !== null) ?? null
 }
+
+// 枠の中や外に出すもの。キーは表と同じく略称やエイリアスで出す(spec の M6)
+type SlotContent = { kind: 'text'; text: string } | { kind: 'key'; key: Key }
 
 // スロットごとの、枠の中に出すものと、枠の外に出すもの(選ばなかったほう)
 const slots = computed(() =>
   slotNumbers.map((slot) => {
-    const macro = macroTitle(slot)
-    const key = keyName(slot)
+    const title = macroTitle(slot)
+    const key = keyOf(slot)
+    const macro: SlotContent = { kind: 'text', text: title }
+    const keyContent: SlotContent = key === null ? { kind: 'text', text: '' } : { kind: 'key', key }
     const macroInside = state.value.label === 'macro'
     return {
       slot,
-      inside: macroInside ? macro : key,
-      outside: macroInside ? key : macro,
-      empty: macro === '',
+      inside: macroInside ? macro : keyContent,
+      outside: macroInside ? keyContent : macro,
+      empty: title === '',
     }
   }),
 )
@@ -163,9 +172,15 @@ const placement = computed(() =>
           @mousedown.left="press(slot)"
         >
           <span class="shortcut-window__number">{{ slot % SLOTS_PER_PAGE }}</span>
-          <span class="shortcut-window__inside">{{ inside }}</span>
+          <span class="shortcut-window__inside"
+            ><KeyCap v-if="inside.kind === 'key'" :key-name="inside.key" :aliases="aliases.shown" />
+            <template v-else>{{ inside.text }}</template></span
+          >
         </button>
-        <span v-if="state.outside" class="shortcut-window__outside">{{ outside }}</span>
+        <span v-if="state.outside" class="shortcut-window__outside"
+          ><KeyCap v-if="outside.kind === 'key'" :key-name="outside.key" :aliases="aliases.shown" />
+          <template v-else>{{ outside.text }}</template></span
+        >
       </li>
     </ol>
     <div class="shortcut-window__pager">

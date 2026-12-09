@@ -23,6 +23,8 @@ export const TEXT = {
     redo: 'やり直す',
     duplicates: '重複キー',
     emulator: 'エミュレーター',
+    aliases: 'エイリアス',
+    editAliases: 'エイリアスを編集',
     addColumn: '列を足す',
     removeColumns: '選んだ列を消す',
   },
@@ -128,6 +130,11 @@ export const TEXT = {
       '記憶していたショートカットの窓の状態が読めなかったので、既定に戻しました。',
     windowsNotSaved: (message: string) =>
       `ショートカットの窓の状態を記憶できませんでした: ${message}`,
+    savedAliasesMalformed: '記憶していたキーのエイリアスが読めなかったので、空にしました。',
+    aliasesNotSaved: (message: string) => `キーのエイリアスを記憶できませんでした: ${message}`,
+    // row は 1 から数えた行の番号
+    aliasDuplicate: (key: string, row: number) =>
+      `${key} はエイリアスの表の ${row} 行目にあるので、入れませんでした`,
     pasteMalformed: '貼り付けられるのは、この表からコピーしたセルだけです。',
     pasteUnknownKey: (key: string) =>
       `ゲームのキー設定に書けないキー名があるので、貼り付けませんでした: ${key}`,
@@ -154,6 +161,38 @@ export const TEXT = {
     showOutside: '枠外にも表示',
     hideOutside: 'しない',
     hide: '表示を消す',
+  },
+
+  keyAlias: {
+    table: 'キーのエイリアス',
+    guide:
+      'キーの枠を押してからキーやマウスのボタンを押すと、そのキーを記録します。ツールバーの「エイリアス」を押している間、表とショートカットの窓でキーをここで選んだ表示で出します。',
+    keyColumn: 'キー',
+    labelColumn: '表示',
+    removeColumn: '消す',
+    // まだ表示を選んでいない行のプルダウン
+    choose: '選ぶ',
+    // プルダウンの一番下。選ぶと、好きな文字を入れる欄を出す
+    custom: '任意の文字',
+    customInput: 'エイリアスの文字',
+    remove: (row: number) => `${row} 行目を消す`,
+    removeMark: '×',
+    // マウスのボタンのアイコンの名前。プルダウンでアイコンの横に出し、読み上げにも使う
+    icons: {
+      'mouse-left': '左クリック',
+      'mouse-right': '右クリック',
+      'mouse-wheel': 'ホイールクリック',
+      'mouse-wheel-below': 'ホイール下のボタン',
+      'wheel-up': 'ホイール上回転',
+      'wheel-down': 'ホイール下回転',
+      'tilt-right': 'ホイール右チルト',
+      'tilt-left': 'ホイール左チルト',
+      'side-front': 'サイドボタン前',
+      'side-upper-front': 'サイドボタン上前',
+      'side-upper-back': 'サイドボタン上後',
+      'side-lower-back': 'サイドボタン下後',
+      'side-lower-front': 'サイドボタン下前',
+    },
   },
 
   emulatorPane: {

@@ -19,6 +19,7 @@ src/
 tests/e2e/     Playwright
 tests/lint/    ESLint の設定そのもののテスト
 fixtures/      ゲームの実ファイルのサンプル(.gitattributes で binary 扱い)
+tools/         アプリとは別に動かす道具。mouse-font はマウスのボタンのアイコンフォントを src/assets/fonts/ に作る
 ```
 
 依存してよい向きは次のとおり。逆向きの import は禁止。
@@ -145,6 +146,7 @@ src/styles/
 
 - 書く: 配置(grid、sticky、overflow など)、タブの構造、状態の区別に必要な最低限の色(変更済み、選択中、キー入力待ち、エラー、サンドボックスなど)、ページの背景色と文字色
 - 書かない: フォント、細かい余白、装飾、アニメーション。これらは作業者が `theme/` で書く
+  - 例外: マウスのボタンのアイコンフォント(`base.css` の `@font-face` と `.mouse-icon`)。絵を出すのに要る機能なので AI が書く(D-036)
 - Tailwind などの CSS フレームワーク、UI ライブラリは使わない
 
 ## 7. ファイル形式

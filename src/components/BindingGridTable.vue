@@ -6,6 +6,7 @@ import type { ColumnId, Tab } from '@/domain/layout'
 import BindingGridRow from '@/components/BindingGridRow.vue'
 import type { GridInteraction } from '@/components/useGridInteraction'
 import { useGridRows } from '@/components/useGridRows'
+import { useAliasesStore } from '@/stores/aliases'
 import { useWorkspaceStore, type LoadError } from '@/stores/workspace'
 import { TEXT } from '@/text/text'
 
@@ -15,6 +16,7 @@ import { TEXT } from '@/text/text'
 const props = defineProps<{ tab: Tab; active: boolean; grid: GridInteraction }>()
 
 const workspace = useWorkspaceStore()
+const aliases = useAliasesStore()
 const columns = computed(() => workspace.columnsOf(props.tab))
 const rows = useGridRows(() => columns.value)
 
@@ -154,6 +156,7 @@ const duplicates = computed(() => (props.active ? props.grid.duplicates.value : 
         :capturing-column="capturingIn(rowIndex)?.cell.column ?? null"
         :capturing-slot="capturingIn(rowIndex)?.slot ?? null"
         :duplicates="duplicates"
+        :aliases="aliases.shown"
         :grid="grid"
       />
     </tbody>

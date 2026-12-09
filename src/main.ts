@@ -2,6 +2,7 @@ import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import App from './App.vue'
 import { STORAGE_KEYS, createLocalPreferenceStorage } from '@/io/preference-storage'
+import { useAliasesStore } from '@/stores/aliases'
 import { useEmulatorStore } from '@/stores/emulator'
 import { useWorkspaceStore } from '@/stores/workspace'
 import { TEXT } from '@/text/text'
@@ -18,5 +19,7 @@ app.use(createPinia())
 useWorkspaceStore().connectStorage(createLocalPreferenceStorage(STORAGE_KEYS.workspace))
 // ショートカットの窓の状態は、タブの構成とは別に記憶する(D-033)
 useEmulatorStore().connectStorage(createLocalPreferenceStorage(STORAGE_KEYS.emulator))
+// キーのエイリアスも、使う人の機器に合わせた好みなので別に記憶する(D-036)
+useAliasesStore().connectStorage(createLocalPreferenceStorage(STORAGE_KEYS.aliases))
 
 app.mount('#app')

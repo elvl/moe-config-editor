@@ -10,6 +10,7 @@ export interface PreferenceStorage {
 export const STORAGE_KEYS = {
   workspace: 'moe-config-editor/workspace',
   emulator: 'moe-config-editor/emulator',
+  aliases: 'moe-config-editor/aliases',
 } as const
 
 export function createLocalPreferenceStorage(

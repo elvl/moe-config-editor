@@ -1,0 +1,93 @@
+import { defineStore } from 'pinia'
+import { computed, ref, shallowRef, watch } from 'vue'
+import {
+  aliasMap,
+  removeAliasRow,
+  setAliasKey,
+  setAliasLabel,
+  type AliasLabel,
+  type AliasRow,
+} from '@/domain/key-alias'
+import type { Key } from '@/domain/keys'
+import { formatSavedAliases, parseSavedAliases } from '@/formats/saved-aliases'
+import type { PreferenceStorage } from '@/io/preference-storage'
+import { useStatusLogStore } from '@/stores/status-log'
+import { TEXT } from '@/text/text'
+
+// キーのエイリアス(spec の M6)。表とショートカットの窓のキーの表示を変える。
+// 表示を変えるだけなので、キー設定の編集の履歴(undo)には入れない
+
+export const useAliasesStore = defineStore('aliases', () => {
+  const statusLog = useStatusLogStore()
+
+  const rows = shallowRef<readonly AliasRow[]>([])
+  const enabled = ref(false)
+
+  // 画面の主な場所に、キャラの表とエイリアスの表のどちらを出すか。記憶はしない
+  const view = ref<'grid' | 'aliases'>('grid')
+
+  // キーの表示に使う対応表。オフなら null で、エイリアスを使わない
+  const shown = computed(() => (enabled.value ? aliasMap(rows.value) : null))
+
+  let storage: PreferenceStorage | null = null
+
+  function connectStorage(next: PreferenceStorage) {
+    storage = next
+    const text = storage.read()
+    if (text === null) return
+    const saved = parseSavedAliases(text)
+    if (!saved.ok) {
+      statusLog.post('error', TEXT.statusLog.savedAliasesMalformed)
+      return
+    }
+    rows.value = saved.value.rows
+    enabled.value = saved.value.enabled
+  }
+
+  watch(
+    [rows, enabled],
+    ([nextRows, nextEnabled]) => {
+      if (!storage) return
+      const written = storage.write(formatSavedAliases({ enabled: nextEnabled, rows: nextRows }))
+      if (!written.ok) statusLog.post('error', TEXT.statusLog.aliasesNotSaved(written.message))
+    },
+    { flush: 'sync' },
+  )
+
+  function toggle() {
+    enabled.value = !enabled.value
+  }
+
+  function toggleEditor() {
+    view.value = view.value === 'grid' ? 'aliases' : 'grid'
+  }
+
+  // index が行の数と同じなら、一番下の空いた行
+  function setKey(index: number, key: Key | null) {
+    const result = setAliasKey(rows.value, index, key)
+    if (result.ok) rows.value = result.value
+    else
+      statusLog.post('error', TEXT.statusLog.aliasDuplicate(result.error.key, result.error.row + 1))
+  }
+
+  function setLabel(index: number, label: AliasLabel | null) {
+    rows.value = setAliasLabel(rows.value, index, label)
+  }
+
+  function removeRow(index: number) {
+    rows.value = removeAliasRow(rows.value, index)
+  }
+
+  return {
+    rows,
+    enabled,
+    view,
+    shown,
+    connectStorage,
+    toggle,
+    toggleEditor,
+    setKey,
+    setLabel,
+    removeRow,
+  }
+})

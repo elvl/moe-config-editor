@@ -1,18 +1,27 @@
 <script setup lang="ts">
 import { computed, useTemplateRef } from 'vue'
+import type { TabId } from '@/domain/layout'
 import { SHORTCUT_WINDOWS } from '@/domain/shortcut'
 import BindingGridTable from '@/components/BindingGridTable.vue'
 import EmulatorPane from '@/components/EmulatorPane.vue'
+import KeyAliasTable from '@/components/KeyAliasTable.vue'
 import ShortcutWindow from '@/components/ShortcutWindow.vue'
 import TabBar from '@/components/TabBar.vue'
 import WorkspaceToolbar from '@/components/WorkspaceToolbar.vue'
 import { useGridInteraction } from '@/components/useGridInteraction'
+import { useAliasesStore } from '@/stores/aliases'
 import { useEmulatorStore, type EmulatorTarget } from '@/stores/emulator'
 import { useWorkspaceStore } from '@/stores/workspace'
 import { TEXT } from '@/text/text'
 
 const workspace = useWorkspaceStore()
 const emulator = useEmulatorStore()
+const aliases = useAliasesStore()
+
+// 見えているタブの表。エイリアスの表を開いている間は、どのタブの表も見せない(作り直さずに隠すだけ。D-027)
+function isShown(tabId: TabId): boolean {
+  return aliases.view === 'grid' && tabId === workspace.activeTab?.id
+}
 
 // タブごとにスクロールする枠を持つ。タブを切り替えても、それぞれのスクロールの位置が残る
 const scrollers = useTemplateRef<HTMLElement[]>('scrollers')
@@ -52,7 +61,7 @@ const emulatorTarget = computed<EmulatorTarget | null>(() => {
     <!-- ツールバーも表の部品の中に置く。外に置くと、押した瞬間に「表の外のクリック」として選択が解け、
          選んだ列を消すなどの、選択に対する操作ができない(D-030) -->
     <WorkspaceToolbar :grid="grid" />
-    <TabBar :grid="grid" />
+    <TabBar v-if="aliases.view === 'grid'" :grid="grid" />
     <!--
       開いていないタブの表も消さずに隠しておく。作り直すと、50キャラを超える表では切り替えに1秒以上かかる(D-027)。
       inert で、隠した表を操作や読み上げの対象から外す
@@ -66,11 +75,13 @@ const emulatorTarget = computed<EmulatorTarget | null>(() => {
         role="tabpanel"
         :aria-label="tab.name"
         :data-tab-id="tab.id"
-        :data-active="tab.id === workspace.activeTab?.id"
-        :inert="tab.id !== workspace.activeTab?.id"
+        :data-active="isShown(tab.id)"
+        :inert="!isShown(tab.id)"
       >
         <BindingGridTable :tab="tab" :active="tab.id === workspace.activeTab?.id" :grid="grid" />
       </div>
+      <!-- エイリアスの表は、キャラの表と同じ場所に出す(spec の M6) -->
+      <KeyAliasTable v-if="aliases.view === 'aliases'" />
       <!-- ショートカットの窓は、表の上に重ねる。窓の外のクリックは下の表に届く -->
       <div v-if="emulator.mode === 'on'" class="binding-grid__shortcut-windows">
         <template v-for="(id, index) in SHORTCUT_WINDOWS" :key="id">

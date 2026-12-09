@@ -107,4 +107,12 @@
   --key-cap-modifier: var(--sys-color-primary);
   /* 空きの枠のキーキャップ。点線で、Space キーと見分ける */
   --key-cap-empty-border: var(--sys-color-outline);
+
+  /* キーのエイリアスの表と、表示を選ぶプルダウン */
+  --key-alias-table-border: var(--sys-color-outline);
+  --key-alias-table-capturing-bg: var(--sys-color-primary);
+  --key-alias-table-capturing-fg: var(--sys-color-on-primary);
+  --alias-label-picker-bg: var(--sys-color-surface);
+  --alias-label-picker-border: var(--sys-color-outline);
+  --alias-label-picker-hover-bg: var(--sys-color-primary-container);
 }
