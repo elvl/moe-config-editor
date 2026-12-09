@@ -84,6 +84,11 @@
   --shortcut-window-pressed-bg: var(--sys-color-primary);
   --shortcut-window-pressed-fg: var(--sys-color-on-primary);
 
+  /* ショートカットの窓の右クリックのメニュー */
+  --shortcut-window-menu-bg: var(--sys-color-surface);
+  --shortcut-window-menu-border: var(--sys-color-outline);
+  --shortcut-window-menu-hover-bg: var(--sys-color-primary-container);
+
   --emulator-pane-border: var(--sys-color-outline);
   /* キャラを選んでいないときの知らせと、マクロのないスロットの行 */
   --emulator-pane-muted: var(--sys-color-outline);

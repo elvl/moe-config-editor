@@ -111,3 +111,49 @@
   gap: 4px;
   font-size: 11px;
 }
+
+/* ShortcutWindowMenu.vue。右クリックした位置に出す */
+.shortcut-window-menu {
+  position: fixed;
+  z-index: 10;
+  min-width: 10rem;
+  border: 1px solid var(--shortcut-window-menu-border);
+  background-color: var(--shortcut-window-menu-bg);
+}
+
+.shortcut-window-menu__header {
+  margin: 0;
+  padding: 2px 8px;
+  border-bottom: 1px solid var(--shortcut-window-menu-border);
+  font-weight: bold;
+}
+
+/* 組と組の間を空ける */
+.shortcut-window-menu__group {
+  padding: 4px 0;
+  border-bottom: 1px solid var(--shortcut-window-menu-border);
+}
+
+.shortcut-window-menu__item {
+  display: block;
+  width: 100%;
+  padding: 2px 8px 2px 1.5em;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.shortcut-window-menu__item:hover,
+.shortcut-window-menu__item:focus-visible {
+  background-color: var(--shortcut-window-menu-hover-bg);
+}
+
+/* 選んでいるほうに印を付ける。両方を文で並べて、どちらを選んでいるかを示す(作業者) */
+.shortcut-window-menu__item[aria-checked='true']::before {
+  content: '▶';
+  position: absolute;
+  margin-left: -1.2em;
+}

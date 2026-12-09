@@ -7,6 +7,7 @@ import {
   type ShortcutWindowId,
   type WindowPosition,
 } from '@/domain/shortcut'
+import ShortcutWindowMenu from '@/components/ShortcutWindowMenu.vue'
 import { POINTER_SOURCE } from '@/components/useEmulatorInput'
 import { useEmulatorStore, type EmulatorTarget } from '@/stores/emulator'
 
@@ -53,6 +54,13 @@ const slots = computed(() =>
 
 function press(slot: SlotNumber) {
   emulator.pressSlot(props.target, props.id, slot, POINTER_SOURCE)
+}
+
+// 右クリックのメニューを開いている位置。開いているかどうかは画面だけの状態なので、ストアには置かない
+const menuAt = ref<WindowPosition | null>(null)
+
+function openMenu(event: MouseEvent) {
+  menuAt.value = { x: event.clientX, y: event.clientY }
 }
 
 // --- 動かす ---
@@ -137,7 +145,7 @@ const placement = computed(() =>
     :data-dragging="drag !== null"
     :style="placement"
     @mousedown="startDrag"
-    @contextmenu.prevent
+    @contextmenu.prevent="openMenu"
   >
     <ol class="shortcut-window__slots">
       <li
@@ -178,5 +186,6 @@ const placement = computed(() =>
         +
       </button>
     </div>
+    <ShortcutWindowMenu v-if="menuAt" :id="id" :x="menuAt.x" :y="menuAt.y" @close="menuAt = null" />
   </section>
 </template>

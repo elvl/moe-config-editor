@@ -137,3 +137,64 @@ test('エミュレーターの間は、キー設定を編集できず、欄を�
   await pane(page).getByRole('log').click()
   await expect(pane(page)).toContainText('Llewellyn')
 })
+
+test.describe('窓の右クリックのメニュー', () => {
+  function menuOf(page: Page) {
+    return page.getByRole('menu', { name: 'Shortcut 1' })
+  }
+
+  async function openMenu(page: Page) {
+    const window = shortcutWindow(page, 'Shortcut 1')
+    const box = await window.boundingBox()
+    if (!box) throw new Error('窓が見えない')
+    await page.mouse.click(box.x + 2, box.y + 2, { button: 'right' })
+    return menuOf(page)
+  }
+
+  test('見出しに窓の名前を出し、組ごとに選んでいるほうに印を付ける', async ({ page }) => {
+    await toolbarButton(page).click()
+    const menu = await openMenu(page)
+    await expect(page.getByText('Shortcut 1', { exact: true })).toBeVisible()
+    await expect(menu.getByRole('menuitemradio', { checked: true })).toHaveText([
+      '縦向き',
+      'マクロ名表示',
+      '枠外にも表示',
+    ])
+  })
+
+  test('向き、枠の中に出すもの、枠外の表示を切り替え、記憶する', async ({ page }) => {
+    await startWithLlewellyn(page)
+    const window = shortcutWindow(page, 'Shortcut 1')
+    await (await openMenu(page)).getByRole('menuitemradio', { name: '横向き' }).click()
+    await expect(menuOf(page)).toBeHidden()
+    await expect(window).toHaveAttribute('data-orientation', 'horizontal')
+    await (await openMenu(page)).getByRole('menuitemradio', { name: 'キー表示' }).click()
+    // ショートカット1 の1番は NPAD1。枠の中にキー、枠の外にマクロの名前を出す
+    await expect(slot(page, 'Shortcut 1', 0)).toContainText('NPAD1')
+    await (await openMenu(page)).getByRole('menuitemradio', { name: 'しない' }).click()
+    await expect(window.getByRole('listitem').first()).toHaveText(/^1\s*NPAD1$/)
+    await page.reload()
+    await toolbarButton(page).click()
+    await expect(window).toHaveAttribute('data-orientation', 'horizontal')
+    await expect(window).toHaveAttribute('data-label', 'key')
+    await expect(window).toHaveAttribute('data-outside', 'false')
+  })
+
+  test('表示を消した窓は、欄のボタンで全部出し直せる', async ({ page }) => {
+    await toolbarButton(page).click()
+    await (await openMenu(page)).getByRole('menuitem', { name: '表示を消す' }).click()
+    await expect(shortcutWindow(page, 'Shortcut 1')).toBeHidden()
+    await pane(page).getByRole('button', { name: 'ショトカを全部出す' }).click()
+    await expect(shortcutWindow(page, 'Shortcut 1')).toBeVisible()
+  })
+
+  test('Esc か、メニューの外を押すと閉じる', async ({ page }) => {
+    await toolbarButton(page).click()
+    await openMenu(page)
+    await page.keyboard.press('Escape')
+    await expect(menuOf(page)).toBeHidden()
+    await openMenu(page)
+    await page.getByRole('heading', { level: 1 }).click()
+    await expect(menuOf(page)).toBeHidden()
+  })
+})

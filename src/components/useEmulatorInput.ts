@@ -15,8 +15,10 @@ export function useEmulatorInput(target: () => EmulatorTarget | null) {
   const emulator = useEmulatorStore()
   const workspace = useWorkspaceStore()
 
+  // 文字の入力欄と、窓の右クリックのメニュー(矢印や Esc で操作する)のキーは、そちらに任せる
   function onKeydown(event: KeyboardEvent) {
-    if (isTypingTarget(event.target)) return
+    const inMenu = event.target instanceof Element && event.target.closest('[role="menu"]') !== null
+    if (isTypingTarget(event.target) || inMenu) return
     event.preventDefault()
     event.stopPropagation()
     // 押しっぱなしの繰り返しは、もう一度押したことにしない
