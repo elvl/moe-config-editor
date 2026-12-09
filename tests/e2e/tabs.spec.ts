@@ -31,7 +31,8 @@ test.beforeEach(async ({ page }) => {
 
 test('初めて読み込んだときは、件数だけを知らせ、新しいキャラの印を付けない', async ({ page }) => {
   await drop(page, twoCharacters)
-  await expect(statusLog(page)).toHaveText('2 キャラを読み込みました')
+  // 合成した userdata には user.dat がないので、マクロを読めなかった知らせも並ぶ。件数の知らせの行だけを見る
+  await expect(statusLog(page).getByText('2 キャラを読み込みました', { exact: true })).toBeVisible()
   await expect(characterHeaders(page)).toHaveCount(2)
   for (const header of await characterHeaders(page).all()) {
     await expect(header).toHaveAttribute('data-new', 'false')

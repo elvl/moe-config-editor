@@ -1,4 +1,4 @@
-import { KEYCONFIG_FILE_NAME, type FileRead, type UserdataSource } from '@/io/userdata-source'
+import type { FileRead, UserdataSource } from '@/io/userdata-source'
 
 // ドロップされたフォルダを、古い FileSystem Entry API で読む。
 // File System Access API は .ini のファイルを扱えず、Program Files の下も選べないため(D-014)
@@ -64,6 +64,6 @@ export async function createDroppedUserdataSource(
   return {
     listFolders: async () =>
       (await readAllEntries(root)).filter(isDirectoryEntry).map((entry) => entry.name),
-    readKeyconfig: (folderName) => readFile(root, `${folderName}/${KEYCONFIG_FILE_NAME}`),
+    readCharacterFile: (folderName, fileName) => readFile(root, `${folderName}/${fileName}`),
   }
 }

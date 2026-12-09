@@ -29,6 +29,7 @@ import {
   type Tab,
   type TabId,
 } from '@/domain/layout'
+import type { MacroBook } from '@/domain/macro'
 import type { Result } from '@/domain/result'
 import {
   BLANK_SANDBOX_CHARACTER,
@@ -57,20 +58,31 @@ import {
   type Keyconfig,
   type KeyconfigParseError,
 } from '@/formats/keyconfig'
+import { parseUserDat, type UserDatParseError } from '@/formats/user-dat'
 import { createDroppedUserdataSource, isDirectoryEntry } from '@/io/dropped-userdata-source'
 import { downloadFile } from '@/io/download'
 import { readKeyboardLayoutMap } from '@/io/keyboard-layout'
 import type { PreferenceStorage } from '@/io/preference-storage'
-import { KEYCONFIG_FILE_NAME, type FileRead, type UserdataSource } from '@/io/userdata-source'
+import {
+  KEYCONFIG_FILE_NAME,
+  USER_DAT_FILE_NAME,
+  type FileRead,
+  type UserdataSource,
+} from '@/io/userdata-source'
 import { useStatusLogStore } from '@/stores/status-log'
 
-export type LoadError =
-  KeyconfigParseError | { kind: 'missing' } | { kind: 'unreadable'; message: string }
+type FileReadError = { kind: 'missing' } | { kind: 'unreadable'; message: string }
+
+export type LoadError = KeyconfigParseError | FileReadError
+
+// マクロ(user.dat)を読めなかった理由。読めなくても、キー設定の編集はできる
+export type MacroLoadError = UserDatParseError | FileReadError
 
 // 読み込んだ時点の内容。変更済みかどうかを求めるために、編集しても変えない
 export type LoadedCharacter = {
   character: Character
   keyconfig: Result<Keyconfig, LoadError>
+  macros: Result<MacroBook, MacroLoadError>
 }
 
 // 編集中の内容。undo の対象になる(architecture.md の 3)。書き換えるときは新しい値を作る。
@@ -208,10 +220,14 @@ function keyconfigsOf(characters: readonly LoadedCharacter[]): ReadonlyMap<Colum
   )
 }
 
-function keyconfigOf(read: FileRead): Result<Keyconfig, LoadError> {
+// 読めたファイルを parse に渡す。読めなかったことは、parse の失敗と同じ形で返す
+function parsedFile<T, E>(
+  read: FileRead,
+  parse: (bytes: Uint8Array) => Result<T, E>,
+): Result<T, E | FileReadError> {
   switch (read.kind) {
     case 'found':
-      return parseKeyconfig(read.bytes)
+      return parse(read.bytes)
     case 'missing':
       return { ok: false, error: { kind: 'missing' } }
     case 'unreadable':
@@ -234,10 +250,17 @@ async function readCharacters(source: UserdataSource): Promise<LoadedCharacter[]
     (folderName) => parseCharacterFolderName(folderName) ?? [],
   )
   return Promise.all(
-    characters.map(async (character) => ({
-      character,
-      keyconfig: keyconfigOf(await source.readKeyconfig(character.folderName)),
-    })),
+    characters.map(async (character) => {
+      const [keyconfig, userDat] = await Promise.all([
+        source.readCharacterFile(character.folderName, KEYCONFIG_FILE_NAME),
+        source.readCharacterFile(character.folderName, USER_DAT_FILE_NAME),
+      ])
+      return {
+        character,
+        keyconfig: parsedFile(keyconfig, parseKeyconfig),
+        macros: parsedFile(userDat, parseUserDat),
+      }
+    }),
   )
 }
 
@@ -345,6 +368,17 @@ export const useWorkspaceStore = defineStore('workspace', () => {
         ? `${present.length} キャラを読み込みました`
         : `${present.length} キャラを読み込みました(既存 ${present.length - added.length}、新規 ${added.length})`,
     )
+    // マクロはエミュレーターでしか使わないので、読めなくても読み込みは失敗にせず、知らせるだけにする
+    const withoutMacros = baseline
+      .flatMap(({ character, macros }) => (macros.ok ? [] : [character]))
+      .toSorted(compareCharacters)
+    if (withoutMacros.length > 0) {
+      const names = withoutMacros.map(({ name }) => name).join('、')
+      statusLog.post(
+        'error',
+        `${withoutMacros.length} キャラのマクロ(user.dat)を読めませんでした: ${names}`,
+      )
+    }
   }
 
   // 読み込みの画面を開き直したときに、前の失敗の知らせを消す

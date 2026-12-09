@@ -1,13 +1,15 @@
-import type { UserdataSource } from '@/io/userdata-source'
+import type { CharacterFileName, UserdataSource } from '@/io/userdata-source'
 
-// フォルダ名 → keyconfig.ini の中身。null は keyconfig.ini のないフォルダ
-export type MemoryUserdata = Readonly<Record<string, Uint8Array | null>>
+// フォルダ名 → そのフォルダにあるファイルの中身。ないファイルは書かない
+export type MemoryUserdata = Readonly<
+  Record<string, Readonly<Partial<Record<CharacterFileName, Uint8Array>>>>
+>
 
 export function createMemoryUserdataSource(folders: MemoryUserdata): UserdataSource {
   return {
     listFolders: () => Promise.resolve(Object.keys(folders)),
-    readKeyconfig: (folderName) => {
-      const bytes = folders[folderName]
+    readCharacterFile: (folderName, fileName) => {
+      const bytes = folders[folderName]?.[fileName]
       return Promise.resolve(bytes ? { kind: 'found', bytes } : { kind: 'missing' })
     },
   }

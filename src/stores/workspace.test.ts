@@ -12,16 +12,25 @@ import { useWorkspaceStore } from '@/stores/workspace'
 
 const fixturesRoot = join(process.cwd(), 'fixtures/userdata')
 
-function fixtures(): Record<string, Uint8Array> {
+function fixtureFile(folder: string, fileName: string): Uint8Array {
+  return new Uint8Array(readFileSync(join(fixturesRoot, folder, fileName)))
+}
+
+function fixtures(): MemoryUserdata {
   return Object.fromEntries(
     readdirSync(fixturesRoot).map((folder) => [
       folder,
-      new Uint8Array(readFileSync(join(fixturesRoot, folder, 'keyconfig.ini'))),
+      {
+        'keyconfig.ini': fixtureFile(folder, 'keyconfig.ini'),
+        'user.dat': fixtureFile(folder, 'user.dat'),
+      },
     ]),
   )
 }
 
-const brokenKeyconfig = Uint8Array.from('not a keyconfig', (char) => char.charCodeAt(0))
+const brokenKeyconfig = {
+  'keyconfig.ini': Uint8Array.from('not a keyconfig', (char) => char.charCodeAt(0)),
+}
 
 async function loaded(folders: MemoryUserdata) {
   const store = useWorkspaceStore()
@@ -66,18 +75,18 @@ describe('userdata の読み込み', () => {
   test('命名規則に合わないフォルダはキャラとして扱わない', async () => {
     const store = await loaded({
       ...fixtures(),
-      gone: null,
+      gone: {},
       window_setting: brokenKeyconfig,
-      backup: null,
+      backup: {},
     })
     expect(store.columns).toHaveLength(14)
   })
 
   test('解析できないファイルがあっても、他のキャラは読み込み、そのキャラだけをエラーにする', async () => {
     const store = await loaded({
-      'PEARL_L.lewellyn_': fixtures()['PEARL_L.lewellyn_'] ?? null,
+      'PEARL_L.lewellyn_': fixtures()['PEARL_L.lewellyn_'] ?? {},
       'PEARL_B.roken_': brokenKeyconfig,
-      'PEARL_M.issing_': null,
+      'PEARL_M.issing_': {},
     })
     expect(
       store.columns.map((column) => [
@@ -101,6 +110,20 @@ describe('userdata の読み込み', () => {
     ])
   })
 
+  test('マクロ(user.dat)を読めないキャラがいても、キー設定は読み込み、読めなかったことを知らせる', async () => {
+    const llewellyn = fixtures()['PEARL_L.lewellyn_'] ?? {}
+    const store = await loaded({
+      'PEARL_L.lewellyn_': llewellyn,
+      'PEARL_M.issing_': { 'keyconfig.ini': llewellyn['keyconfig.ini'] },
+      'PEARL_B.roken_': { ...llewellyn, 'user.dat': new Uint8Array(10) },
+    })
+    expect(store.columns.map(({ kind }) => kind)).toEqual(['ok', 'ok', 'ok'])
+    expect(useStatusLogStore().entries.at(-1)).toMatchObject({
+      level: 'error',
+      message: '2 キャラのマクロ(user.dat)を読めませんでした: Broken、Missing',
+    })
+  })
+
   test('フォルダではないものが落とされたら、読み込まずに断る', async () => {
     const store = useWorkspaceStore()
     await store.loadDropped(null)
@@ -109,7 +132,7 @@ describe('userdata の読み込み', () => {
 
   test('キャラのフォルダが1つもなければ、読み込みに失敗したとして、表示中の内容を残す', async () => {
     const store = await loaded(fixtures())
-    await store.load(createMemoryUserdataSource({ 'not-a-character': null }))
+    await store.load(createMemoryUserdataSource({ 'not-a-character': {} }))
     expect(store.loadStatus).toEqual({ kind: 'failed', reason: 'no-characters' })
     expect(store.columns).toHaveLength(14)
     store.dismissLoadFailure()
@@ -190,7 +213,7 @@ describe('書き出し', () => {
   })
 
   test('変更したキャラの keyconfig.ini だけを入れ、変えていない行は元のバイト列のまま', async () => {
-    const original = fixtures()['PEARL_L.lewellyn_'] ?? new Uint8Array()
+    const original = fixtureFile('PEARL_L.lewellyn_', 'keyconfig.ini')
     const store = await loaded(fixtures())
     store.assignSlot({ columnId: 'PEARL_L.lewellyn_', actionId: 'targetaction', slot: 2 }, 'a')
     const { fileName, bytes } = store.buildExport({ includeBackup: false, exportedAt })
@@ -204,7 +227,7 @@ describe('書き出し', () => {
   })
 
   test('バックアップを入れるなら、読み込んだときのファイルをそのまま入れる', async () => {
-    const original = fixtures()['PEARL_L.lewellyn_']
+    const original = fixtureFile('PEARL_L.lewellyn_', 'keyconfig.ini')
     const store = await loaded(fixtures())
     store.assignSlot({ columnId: 'PEARL_L.lewellyn_', actionId: 'targetaction', slot: 2 }, 'a')
     const entries = unzipSync(store.buildExport({ includeBackup: true, exportedAt }).bytes)
