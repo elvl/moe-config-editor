@@ -2,12 +2,12 @@
 import { computed, nextTick, ref } from 'vue'
 import { SERVER_ABBREVIATIONS } from '@/domain/character'
 import { columnHeaderSelection, dropEdge } from '@/domain/grid'
-import { UNNAMED_SANDBOX_CHARACTER } from '@/domain/sandbox'
 import type { ColumnId, Tab } from '@/domain/layout'
 import BindingGridRow from '@/components/BindingGridRow.vue'
 import type { GridInteraction } from '@/components/useGridInteraction'
 import { useGridRows } from '@/components/useGridRows'
 import { useWorkspaceStore, type LoadError } from '@/stores/workspace'
+import { TEXT } from '@/text/text'
 
 // 1つのタブの表。開いていないタブの表も、隠して残しておく(D-027)。
 // 選択や入力待ちは開いているタブにしかないので、active でないときは grid の状態を読まない。
@@ -46,13 +46,13 @@ function onNameKeydown(event: KeyboardEvent) {
 function errorMessage(error: LoadError): string {
   switch (error.kind) {
     case 'missing':
-      return 'keyconfig.ini がない'
+      return TEXT.grid.keyconfigMissing
     case 'unreadable':
-      return `keyconfig.ini を読めない: ${error.message}`
+      return TEXT.grid.keyconfigUnreadable(error.message)
     case 'missing-header':
-      return 'keyconfig.ini の形式が違う'
+      return TEXT.grid.keyconfigMalformed
     case 'duplicate-action':
-      return `keyconfig.ini に同じ機能が2行ある: ${error.actionId}`
+      return TEXT.grid.keyconfigDuplicate(error.actionId)
   }
 }
 
@@ -83,7 +83,7 @@ const duplicates = computed(() => (props.active ? props.grid.duplicates.value : 
   <table
     class="binding-grid__table"
     role="grid"
-    aria-label="キー設定"
+    :aria-label="TEXT.grid.label"
     aria-multiselectable="true"
     tabindex="0"
     @keydown="grid.onGridKeydown"
@@ -94,7 +94,7 @@ const duplicates = computed(() => (props.active ? props.grid.duplicates.value : 
   >
     <thead>
       <tr>
-        <th class="binding-grid__corner" scope="col">機能</th>
+        <th class="binding-grid__corner" scope="col">{{ TEXT.grid.corner }}</th>
         <th
           v-for="(column, columnIndex) in columns"
           :key="column.id"
@@ -118,7 +118,7 @@ const duplicates = computed(() => (props.active ? props.grid.duplicates.value : 
               ref="nameInput"
               v-model="renaming.name"
               class="binding-grid__name-input"
-              aria-label="架空のキャラの名前"
+              :aria-label="TEXT.grid.nameInput"
               @keydown="onNameKeydown"
               @blur="finishRename"
               @mousedown.stop
@@ -128,7 +128,7 @@ const duplicates = computed(() => (props.active ? props.grid.duplicates.value : 
             />
             <!-- 名前は空でもよいが、見出しが空だと列を見分けにくいので、空であることを示す -->
             <span v-else class="binding-grid__name" :data-empty="column.name === ''">{{
-              column.name === '' ? UNNAMED_SANDBOX_CHARACTER : column.name
+              column.name === '' ? TEXT.grid.unnamed : column.name
             }}</span>
           </template>
           <template v-else>

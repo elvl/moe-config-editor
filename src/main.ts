@@ -4,7 +4,11 @@ import App from './App.vue'
 import { STORAGE_KEYS, createLocalPreferenceStorage } from '@/io/preference-storage'
 import { useEmulatorStore } from '@/stores/emulator'
 import { useWorkspaceStore } from '@/stores/workspace'
+import { TEXT } from '@/text/text'
 import './styles/main.css'
+
+// ページのタイトルも文言なので、TEXT から入れる(D-035)
+document.title = TEXT.app.title
 
 const app = createApp(App)
 

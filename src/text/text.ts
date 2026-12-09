@@ -1,0 +1,171 @@
+// 画面に出す文言(ボタン、見出し、メッセージ、読み上げ用の名前)。文言を変えるときは、このファイルだけを書き換える(D-035)。
+// 数や名前が入る文言は関数にする。機能名(domain/actions.ts)とキーの略称(domain/keys.ts)はここに置かない
+//
+// 文の途中にファイル名などのコードを含む説明は、文字とコードの切れ目の並びにする(RichText.vue が描く)
+
+// 説明の中の、コードとして見せるところ
+export type CodeSpan = { code: string }
+
+export type RichText = readonly (string | CodeSpan)[]
+
+function code(text: string): CodeSpan {
+  return { code: text }
+}
+
+export const TEXT = {
+  app: {
+    title: 'Master of Epic キー設定管理',
+  },
+
+  toolbar: {
+    label: '操作',
+    undo: '元に戻す',
+    redo: 'やり直す',
+    duplicates: '重複キー',
+    emulator: 'エミュレーター',
+    addColumn: '列を足す',
+    removeColumns: '選んだ列を消す',
+  },
+
+  loadDialog: {
+    open: '読み込む…',
+    title: '読み込み',
+    dropZone: 'userdata の落とし先',
+    loading: '読み込み中…',
+    guide: [
+      [
+        'ゲームの ',
+        code('userdata'),
+        ' フォルダを、エクスプローラーからここにドラッグ&ドロップしてください。',
+      ],
+      [
+        '例: ',
+        code('C:\\Program Files (x86)\\…\\Master of Epic\\userdata'),
+        '。ゲームのフォルダごと落としても読み込めます。',
+      ],
+    ] satisfies readonly RichText[],
+    notAFolder: 'フォルダではないものが落とされました。',
+    noCharacters: 'キャラのフォルダが見つかりませんでした。',
+    close: '閉じる',
+  },
+
+  exportDialog: {
+    open: '書き出す…',
+    title: '書き出し',
+    summary: (count: number) =>
+      `変更した ${count} キャラの keyconfig.ini を、ZIP にしてダウンロードします。`,
+    characters: '変更したキャラ',
+    includeBackup: 'バックアップを入れる(元のファイルを ZIP の backup フォルダに入れる)',
+    stepsTitle: 'ダウンロードした後の手順',
+    steps: [
+      ['ゲームを終了します。起動中のゲームが、展開したファイルを書き直すことがあるためです。'],
+      [
+        'ZIP を右クリックして「すべて展開」を選び、展開先にゲームの ',
+        code('userdata'),
+        ' フォルダを指定します。同じ名前のファイルは置き換えます。',
+      ],
+      [
+        '展開した後に ',
+        code('userdata'),
+        ' フォルダをもう一度この画面に落とすと、表示が最新になります。それまでは、変更したキャラは変更済みのまま表示します。',
+      ],
+    ] satisfies readonly RichText[],
+    // バックアップを入れるときだけ出す手順
+    restoreStep: [
+      '元に戻すときは、',
+      code('userdata'),
+      ' の中にできる ',
+      code('backup\\<日時>'),
+      ' フォルダの中身を、',
+      code('userdata'),
+      ' に置き換えでコピーします。',
+    ] satisfies RichText,
+    download: 'ダウンロード',
+    close: '閉じる',
+  },
+
+  tabBar: {
+    tabs: 'タブ',
+    // 足したタブの名前。number は何番目のタブか
+    defaultName: (number: number) => `タブ ${number}`,
+    sandbox: 'サンドボックス',
+    nameInput: 'タブの名前',
+    remove: (name: string) => `${name} を消す`,
+    removeMark: '×',
+    add: 'タブを足す',
+    addMark: '+',
+  },
+
+  grid: {
+    label: 'キー設定',
+    corner: '機能',
+    // 名前が空の架空のキャラの見出し
+    unnamed: '名前なし',
+    nameInput: '架空のキャラの名前',
+    // 古い形式のファイルなどで、機能の行がファイルにないセル
+    absent: '—',
+    absentHint: 'ファイルにない(ゲームが次のログインで既定値を足す)',
+    emptySlot: '空き',
+    keyconfigMissing: 'keyconfig.ini がない',
+    keyconfigUnreadable: (message: string) => `keyconfig.ini を読めない: ${message}`,
+    keyconfigMalformed: 'keyconfig.ini の形式が違う',
+    keyconfigDuplicate: (actionId: string) => `keyconfig.ini に同じ機能が2行ある: ${actionId}`,
+  },
+
+  statusLog: {
+    label: 'ステータスログ',
+    loaded: (count: number) => `${count} キャラを読み込みました`,
+    loadedWithNew: (count: number, known: number, added: number) =>
+      `${count} キャラを読み込みました(既存 ${known}、新規 ${added})`,
+    macrosUnreadable: (count: number, names: string) =>
+      `${count} キャラのマクロ(user.dat)を読めませんでした: ${names}`,
+    duplicatedToSandbox: (count: number) => `${count} キャラをサンドボックスに複製しました`,
+    savedLayoutMalformed: '記憶していたタブの構成が壊れていたので、既定の並びにしました。',
+    savedLayoutUnsupported:
+      '記憶していたタブの構成が、この版のツールでは読めない形式だったので、既定の並びにしました。',
+    layoutNotSaved: (message: string) => `タブの構成を記憶できませんでした: ${message}`,
+    savedWindowsMalformed:
+      '記憶していたショートカットの窓の状態が読めなかったので、既定に戻しました。',
+    windowsNotSaved: (message: string) =>
+      `ショートカットの窓の状態を記憶できませんでした: ${message}`,
+    pasteMalformed: '貼り付けられるのは、この表からコピーしたセルだけです。',
+    pasteUnknownKey: (key: string) =>
+      `ゲームのキー設定に書けないキー名があるので、貼り付けませんでした: ${key}`,
+  },
+
+  shortcutWindow: {
+    // 右クリックのメニューの見出しにも出す、ゲーム内の窓の名前
+    names: { menu: 'Menu', shortcut1: 'Shortcut 1', shortcut2: 'Shortcut 2' },
+    previousPage: '前のページ',
+    previousPageMark: '-',
+    page: 'ページ',
+    nextPage: '次のページ',
+    nextPageMark: '+',
+  },
+
+  shortcutMenu: {
+    orientation: '向き',
+    vertical: '縦向き',
+    horizontal: '横向き',
+    inside: '枠の中',
+    showMacro: 'マクロ名表示',
+    showKey: 'キー表示',
+    outside: '枠外',
+    showOutside: '枠外にも表示',
+    hideOutside: 'しない',
+    hide: '表示を消す',
+  },
+
+  emulatorPane: {
+    title: '入力テスト',
+    close: 'エミュレーターを終える',
+    closeMark: '×',
+    clear: 'クリア',
+    showWindows: 'ショトカを全部出す',
+    noTarget: '表でキャラを選んでください',
+    log: '入力のログ',
+    // 押したスロット。window は窓の名前
+    place: (window: string, page: number, slot: number) => `${window} ${page}ページ ${slot}番`,
+    count: (count: number) => `${count} 回`,
+  },
+} as const

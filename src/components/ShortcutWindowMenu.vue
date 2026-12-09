@@ -6,6 +6,7 @@ import {
   type ShortcutWindowState,
 } from '@/domain/shortcut'
 import { useEmulatorStore } from '@/stores/emulator'
+import { TEXT } from '@/text/text'
 
 // ショートカットの窓を右クリックしたときのメニュー。ゲーム内のメニューに合わせる(spec の M5)。
 // 切り替えは、スライドのスイッチではなく、両方の項目を文で並べて選んでいるほうに印を付ける(作業者)
@@ -20,32 +21,48 @@ type Choice = { label: string; change: Partial<ShortcutWindowState>; checked: bo
 // 組ごとの、2つの項目
 const groups = computed((): { label: string; choices: Choice[] }[] => [
   {
-    label: '向き',
+    label: TEXT.shortcutMenu.orientation,
     choices: [
       {
-        label: '縦向き',
+        label: TEXT.shortcutMenu.vertical,
         change: { orientation: 'vertical' },
         checked: state.value.orientation === 'vertical',
       },
       {
-        label: '横向き',
+        label: TEXT.shortcutMenu.horizontal,
         change: { orientation: 'horizontal' },
         checked: state.value.orientation === 'horizontal',
       },
     ],
   },
   {
-    label: '枠の中',
+    label: TEXT.shortcutMenu.inside,
     choices: [
-      { label: 'マクロ名表示', change: { label: 'macro' }, checked: state.value.label === 'macro' },
-      { label: 'キー表示', change: { label: 'key' }, checked: state.value.label === 'key' },
+      {
+        label: TEXT.shortcutMenu.showMacro,
+        change: { label: 'macro' },
+        checked: state.value.label === 'macro',
+      },
+      {
+        label: TEXT.shortcutMenu.showKey,
+        change: { label: 'key' },
+        checked: state.value.label === 'key',
+      },
     ],
   },
   {
-    label: '枠外',
+    label: TEXT.shortcutMenu.outside,
     choices: [
-      { label: '枠外にも表示', change: { outside: true }, checked: state.value.outside },
-      { label: 'しない', change: { outside: false }, checked: !state.value.outside },
+      {
+        label: TEXT.shortcutMenu.showOutside,
+        change: { outside: true },
+        checked: state.value.outside,
+      },
+      {
+        label: TEXT.shortcutMenu.hideOutside,
+        change: { outside: false },
+        checked: !state.value.outside,
+      },
     ],
   },
 ])
@@ -136,7 +153,7 @@ onUnmounted(() => {
           role="menuitem"
           @click="choose({ visible: false })"
         >
-          表示を消す
+          {{ TEXT.shortcutMenu.hide }}
         </button>
       </div>
     </div>

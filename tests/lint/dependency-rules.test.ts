@@ -25,6 +25,11 @@ describe('層の依存の向き(architecture.md の 1)', () => {
     ['src/main.ts', '@/io/userdata-source'],
     ['src/main.ts', '@/stores/workspace'],
     ['src/App.vue', '@/components/BindingGrid.vue'],
+    // 画面の文言は、どの層からも引ける(D-035)
+    ['src/domain/layout.ts', '@/text/text'],
+    ['src/stores/workspace.ts', '@/text/text'],
+    ['src/components/BindingGrid.vue', '@/text/text'],
+    ['src/main.ts', '@/text/text'],
   ])('%s から %s を import できる', async (filePath, importPath) => {
     expect(await restrictedImportCount(filePath, importPath)).toBe(0)
   })
@@ -42,6 +47,8 @@ describe('層の依存の向き(architecture.md の 1)', () => {
     ['src/io/userdata-source.ts', '@/stores/workspace'],
     ['src/domain/action.ts', '@/App.vue'],
     ['src/stores/workspace.ts', '@/main'],
+    ['src/text/text.ts', '@/domain/action'],
+    ['src/text/text.ts', '@/stores/workspace'],
   ])('%s から %s を import するとエラーになる', async (filePath, importPath) => {
     expect(await restrictedImportCount(filePath, importPath)).toBe(1)
   })
@@ -63,11 +70,12 @@ describe('親ディレクトリへの相対 import の禁止', () => {
   })
 })
 
-describe('domain、formats、io は Vue と Pinia に依存しない', () => {
+describe('domain、formats、io、text は Vue と Pinia に依存しない', () => {
   it.each([
     ['src/domain/action.ts', 'vue'],
     ['src/formats/keybind.ts', 'pinia'],
     ['src/io/userdata-source.ts', '@vue/reactivity'],
+    ['src/text/text.ts', 'vue'],
   ])('%s から %s を import するとエラーになる', async (filePath, importPath) => {
     expect(await restrictedImportCount(filePath, importPath)).toBe(1)
   })

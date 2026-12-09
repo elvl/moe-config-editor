@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
+import RichText from '@/components/RichText.vue'
 import { useWorkspaceStore, type LoadStatus } from '@/stores/workspace'
+import { TEXT } from '@/text/text'
 
 const workspace = useWorkspaceStore()
 const dialog = useTemplateRef('dialog')
@@ -25,9 +27,9 @@ function failureMessage(status: LoadStatus): string | null {
   if (status.kind !== 'failed') return null
   switch (status.reason) {
     case 'not-a-folder':
-      return 'フォルダではないものが落とされました。'
+      return TEXT.loadDialog.notAFolder
     case 'no-characters':
-      return 'キャラのフォルダが見つかりませんでした。'
+      return TEXT.loadDialog.noCharacters
   }
 }
 
@@ -62,30 +64,23 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <button type="button" class="load-dialog__open" @click="open">読み込む…</button>
+  <button type="button" class="load-dialog__open" @click="open">{{ TEXT.loadDialog.open }}</button>
   <dialog ref="dialog" class="load-dialog" aria-labelledby="load-dialog-title">
-    <h2 id="load-dialog-title" class="load-dialog__title">読み込み</h2>
+    <h2 id="load-dialog-title" class="load-dialog__title">{{ TEXT.loadDialog.title }}</h2>
     <!-- 読み込む場所をここだけにして、どこに落とせばよいかを分かりやすくする(D-030) -->
     <section
       class="load-dialog__drop-zone"
-      aria-label="userdata の落とし先"
+      :aria-label="TEXT.loadDialog.dropZone"
       :data-state="dragging ? 'dragging' : workspace.loadStatus.kind"
       @dragenter.prevent="dragging = true"
       @dragover.prevent
       @dragleave="onDragLeave"
       @drop.prevent="onDrop"
     >
-      <p v-if="workspace.loadStatus.kind === 'loading'">読み込み中…</p>
+      <p v-if="workspace.loadStatus.kind === 'loading'">{{ TEXT.loadDialog.loading }}</p>
       <template v-else>
-        <p>
-          ゲームの
-          <code>userdata</code>
-          フォルダを、エクスプローラーからここにドラッグ&amp;ドロップしてください。
-        </p>
-        <p>
-          例:
-          <code>C:\Program Files (x86)\…\Master of Epic\userdata</code
-          >。ゲームのフォルダごと落としても読み込めます。
+        <p v-for="(paragraph, index) in TEXT.loadDialog.guide" :key="index">
+          <RichText :text="paragraph" />
         </p>
       </template>
     </section>
@@ -93,7 +88,7 @@ onUnmounted(() => {
       {{ failureMessage(workspace.loadStatus) }}
     </p>
     <form method="dialog" class="load-dialog__actions">
-      <button>閉じる</button>
+      <button>{{ TEXT.loadDialog.close }}</button>
     </form>
   </dialog>
 </template>

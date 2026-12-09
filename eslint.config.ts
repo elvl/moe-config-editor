@@ -8,12 +8,14 @@ import skipFormatting from 'eslint-config-prettier/flat'
 
 // 層ごとに、import してよい別の層。依存の向きの知識はこの表にだけ書く(architecture.md の 1)
 // 同じ層の中の import は常に許す。src 直下の main.ts と App.vue は合成ルートなので、どこにでも依存してよい
+// text は画面の文言の置き場で、どこにも依存せず、どの層からも引ける(D-035)
 const allowedLayerImports = {
-  domain: [],
-  formats: ['domain'],
-  io: [],
-  stores: ['domain', 'formats', 'io'],
-  components: ['stores', 'domain'],
+  text: [],
+  domain: ['text'],
+  formats: ['domain', 'text'],
+  io: ['text'],
+  stores: ['domain', 'formats', 'io', 'text'],
+  components: ['stores', 'domain', 'text'],
 } as const satisfies Record<string, readonly string[]>
 
 type Layer = keyof typeof allowedLayerImports
@@ -23,7 +25,7 @@ const layers = Object.keys(allowedLayerImports).filter(
 )
 
 // Vue に依存してはいけない層。純粋な TypeScript として、テストや再利用をしやすく保つ
-const frameworkFreeLayers: readonly Layer[] = ['domain', 'formats', 'io']
+const frameworkFreeLayers: readonly Layer[] = ['text', 'domain', 'formats', 'io']
 
 // no-restricted-imports は import の文字列で判定するので、../ で遡られると層の判定をすり抜ける。
 // そのため別のディレクトリは必ず @/ で参照させる

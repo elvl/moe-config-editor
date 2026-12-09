@@ -1,6 +1,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import { cellOf, openLoader } from './binding-grid'
 import { dropFolder, textBytes, type FolderContents } from './drop-folder'
+import { TEXT } from '../../src/text/text'
 
 // 既定の並びは A、B
 const userdata: FolderContents = {
@@ -9,7 +10,7 @@ const userdata: FolderContents = {
 }
 
 function characterHeaders(page: Page) {
-  return page.getByRole('columnheader').filter({ hasNotText: '機能' })
+  return page.getByRole('columnheader').filter({ hasNotText: TEXT.grid.corner })
 }
 
 async function centerOf(locator: Locator) {
@@ -28,7 +29,7 @@ async function dragTo(page: Page, from: Locator, target: Locator) {
 }
 
 function sandboxTab(page: Page) {
-  return page.getByRole('tab', { name: 'サンドボックス' })
+  return page.getByRole('tab', { name: TEXT.tabBar.sandbox })
 }
 
 async function drop(page: Page) {
@@ -44,22 +45,22 @@ test.beforeEach(async ({ page }) => {
 test('サンドボックスは最後のタブで、名前のない空の列が10列並び、キーを割り当てられる', async ({
   page,
 }) => {
-  await expect(page.getByRole('tab').last()).toHaveText('サンドボックス')
+  await expect(page.getByRole('tab').last()).toHaveText(TEXT.tabBar.sandbox)
   await sandboxTab(page).click()
   await expect(characterHeaders(page)).toHaveCount(10)
-  await expect(characterHeaders(page).first()).toHaveText('名前なし')
+  await expect(characterHeaders(page).first()).toHaveText(TEXT.grid.unnamed)
 
-  await cellOf(page, 'ジャンプ', 0).getByRole('button', { name: '空き' }).click()
+  await cellOf(page, 'ジャンプ', 0).getByRole('button', { name: TEXT.grid.emptySlot }).click()
   await page.keyboard.press('KeyX')
   await expect(cellOf(page, 'ジャンプ', 0).getByRole('button', { name: 'x' })).toBeVisible()
   // サンドボックスは書き出さない
-  await expect(page.getByRole('button', { name: /書き出す/ })).toBeDisabled()
+  await expect(page.getByRole('button', { name: TEXT.exportDialog.open })).toBeDisabled()
 })
 
 test('見出しをダブルクリックして名前を付けると、次に開いたときも残っている', async ({ page }) => {
   await sandboxTab(page).click()
   await characterHeaders(page).first().dblclick()
-  await page.getByRole('textbox', { name: '架空のキャラの名前' }).fill('テンプレ')
+  await page.getByRole('textbox', { name: TEXT.grid.nameInput }).fill('テンプレ')
   await page.keyboard.press('Enter')
   await expect(characterHeaders(page).first()).toHaveText('テンプレ')
 
@@ -76,8 +77,8 @@ test('実在のキャラの列をサンドボックスのタブに持ってい�
   await alpha.click()
   await dragTo(page, alpha, sandboxTab(page))
   await expect(characterHeaders(page)).toHaveText([/Alpha/, /Beta/])
-  await expect(page.getByRole('log', { name: 'ステータスログ' })).toContainText(
-    '1 キャラをサンドボックスに複製しました',
+  await expect(page.getByRole('log', { name: TEXT.statusLog.label })).toContainText(
+    TEXT.statusLog.duplicatedToSandbox(1),
   )
 
   await sandboxTab(page).click()
@@ -89,15 +90,15 @@ test('サンドボックスの列は、実在のキャラのタブには移ら�
   await sandboxTab(page).click()
   const first = characterHeaders(page).first()
   await first.click()
-  await dragTo(page, first, page.getByRole('tab', { name: 'タブ 1' }))
+  await dragTo(page, first, page.getByRole('tab', { name: TEXT.tabBar.defaultName(1) }))
   await expect(characterHeaders(page)).toHaveCount(10)
 })
 
 test('列を足し、丸ごと選んだ列を消せる。消しても undo で戻せる', async ({ page }) => {
   await sandboxTab(page).click()
-  const remove = page.getByRole('button', { name: '選んだ列を消す' })
+  const remove = page.getByRole('button', { name: TEXT.toolbar.removeColumns })
   await expect(remove).toBeDisabled()
-  await page.getByRole('button', { name: '列を足す' }).click()
+  await page.getByRole('button', { name: TEXT.toolbar.addColumn }).click()
   await expect(characterHeaders(page)).toHaveCount(11)
 
   await characterHeaders(page).first().click()

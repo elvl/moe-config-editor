@@ -16,6 +16,7 @@ import {
 import { formatSavedEmulator, parseSavedEmulator } from '@/formats/saved-emulator'
 import type { PreferenceStorage } from '@/io/preference-storage'
 import { useStatusLogStore } from '@/stores/status-log'
+import { TEXT } from '@/text/text'
 
 // ショートカットのエミュレーター(spec の M5)。
 // どのキャラについて動かすかは表の選択で決まるので、操作のたびに呼び出し側が渡す(EmulatorTarget)
@@ -97,11 +98,7 @@ export const useEmulatorStore = defineStore('emulator', () => {
     if (text === null) return
     const saved = parseSavedEmulator(text)
     if (saved.ok) windows.value = saved.value
-    else
-      statusLog.post(
-        'error',
-        '記憶していたショートカットの窓の状態が読めなかったので、既定に戻しました。',
-      )
+    else statusLog.post('error', TEXT.statusLog.savedWindowsMalformed)
   }
 
   watch(
@@ -110,10 +107,7 @@ export const useEmulatorStore = defineStore('emulator', () => {
       if (!storage) return
       const written = storage.write(formatSavedEmulator(next))
       if (!written.ok) {
-        statusLog.post(
-          'error',
-          `ショートカットの窓の状態を記憶できませんでした: ${written.message}`,
-        )
+        statusLog.post('error', TEXT.statusLog.windowsNotSaved(written.message))
       }
     },
     { flush: 'sync' },

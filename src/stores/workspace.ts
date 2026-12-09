@@ -70,6 +70,7 @@ import {
   type UserdataSource,
 } from '@/io/userdata-source'
 import { useStatusLogStore } from '@/stores/status-log'
+import { TEXT } from '@/text/text'
 
 type FileReadError = { kind: 'missing' } | { kind: 'unreadable'; message: string }
 
@@ -238,9 +239,9 @@ function parsedFile<T, E>(
 function savedLayoutError(error: SavedWorkspaceParseError): string {
   switch (error.kind) {
     case 'malformed':
-      return '記憶していたタブの構成が壊れていたので、既定の並びにしました。'
+      return TEXT.statusLog.savedLayoutMalformed
     case 'unsupported-version':
-      return '記憶していたタブの構成が、この版のツールでは読めない形式だったので、既定の並びにしました。'
+      return TEXT.statusLog.savedLayoutUnsupported
   }
 }
 
@@ -371,8 +372,8 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     statusLog.post(
       'info',
       firstLoad
-        ? `${present.length} キャラを読み込みました`
-        : `${present.length} キャラを読み込みました(既存 ${present.length - added.length}、新規 ${added.length})`,
+        ? TEXT.statusLog.loaded(present.length)
+        : TEXT.statusLog.loadedWithNew(present.length, present.length - added.length, added.length),
     )
     // マクロはエミュレーターでしか使わないので、読めなくても読み込みは失敗にせず、知らせるだけにする
     const withoutMacros = baseline
@@ -380,10 +381,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
       .toSorted(compareCharacters)
     if (withoutMacros.length > 0) {
       const names = withoutMacros.map(({ name }) => name).join('、')
-      statusLog.post(
-        'error',
-        `${withoutMacros.length} キャラのマクロ(user.dat)を読めませんでした: ${names}`,
-      )
+      statusLog.post('error', TEXT.statusLog.macrosUnreadable(withoutMacros.length, names))
     }
   }
 
@@ -400,8 +398,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     ([layout, characters]) => {
       if (!storage) return
       const written = storage.write(formatSavedWorkspace(layout, characters))
-      if (!written.ok)
-        statusLog.post('error', `タブの構成を記憶できませんでした: ${written.message}`)
+      if (!written.ok) statusLog.post('error', TEXT.statusLog.layoutNotSaved(written.message))
     },
     { flush: 'sync' },
   )
@@ -628,7 +625,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
       })
       return { ...document, layout: addSandboxColumns(document.layout, added), sandbox }
     })
-    statusLog.post('info', `${sources.length} キャラをサンドボックスに複製しました`)
+    statusLog.post('info', TEXT.statusLog.duplicatedToSandbox(sources.length))
   }
 
   const canUndo = computed(() => state.value.history.past.length > 0)

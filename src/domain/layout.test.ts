@@ -13,6 +13,7 @@ import {
   renameTab,
   type Layout,
 } from '@/domain/layout'
+import { TEXT } from '@/text/text'
 
 const two: Layout = {
   tabs: [
@@ -25,7 +26,7 @@ const two: Layout = {
 describe('タブの構成', () => {
   test('初めは、すべての列を既定の順で1つのタブに入れる', () => {
     expect(initialLayout('t1', ['a', 'b', 'c'], ['sandbox/1'])).toEqual({
-      tabs: [{ id: 't1', name: 'タブ 1', columns: ['a', 'b', 'c'] }],
+      tabs: [{ id: 't1', name: TEXT.tabBar.defaultName(1), columns: ['a', 'b', 'c'] }],
       sandbox: ['sandbox/1'],
     })
   })
@@ -52,10 +53,13 @@ describe('タブの構成', () => {
   })
 
   test('新しいタブの名前は、まだ使っていない番号にする', () => {
-    expect(nextTabName(two)).toBe('タブ 3')
-    expect(nextTabName({ tabs: [{ id: 't1', name: 'タブ 3', columns: [] }], sandbox: [] })).toBe(
-      'タブ 2',
-    )
+    expect(nextTabName(two)).toBe(TEXT.tabBar.defaultName(3))
+    expect(
+      nextTabName({
+        tabs: [{ id: 't1', name: TEXT.tabBar.defaultName(3), columns: [] }],
+        sandbox: [],
+      }),
+    ).toBe(TEXT.tabBar.defaultName(2))
   })
 
   test('タブの名前を変える', () => {
@@ -151,7 +155,7 @@ describe('サンドボックスの列', () => {
   test('サンドボックスは、最後に置く1つのタブとして扱う', () => {
     expect(sandboxTab(layout.sandbox)).toEqual({
       id: SANDBOX_TAB_ID,
-      name: 'サンドボックス',
+      name: TEXT.tabBar.sandbox,
       columns: ['sandbox/1', 'sandbox/2'],
     })
   })

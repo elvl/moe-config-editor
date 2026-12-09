@@ -1,6 +1,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import { cellOf, openLoader } from './binding-grid'
 import { dropFolder, textBytes } from './drop-folder'
+import { TEXT } from '../../src/text/text'
 
 // セルの空いているところを確実にクリックできるよう、名前を長くして列の幅を広げる。
 // 並びは A、B、C の順。B は「後退」と「ジャンプ」が同じ b、C の「後退」は同じ機能の中で x が2つ
@@ -107,14 +108,17 @@ test.describe('マウスでの選択', () => {
   }) => {
     // ツールバーとタブの並びの部品は画面の幅いっぱいに広がり、右端にはボタンがない
     const right = (await page.evaluate(() => document.documentElement.clientWidth)) - 5
-    for (const bar of [page.getByRole('toolbar', { name: '操作' }), page.getByRole('tablist')]) {
+    for (const bar of [
+      page.getByRole('toolbar', { name: TEXT.toolbar.label }),
+      page.getByRole('tablist'),
+    ]) {
       await clickBlank(page, cellOf(page, '前進', 0))
       await expect(selectedCells(page)).toHaveCount(1)
       const box = await boxOf(bar)
       await page.mouse.click(right, box.y + box.height / 2)
       await expect(selectedCells(page)).toHaveCount(0)
       // タブを切り替えて選択が解けたのではない
-      await expect(page.getByRole('tab', { name: 'タブ 1' })).toHaveAttribute(
+      await expect(page.getByRole('tab', { name: TEXT.tabBar.defaultName(1) })).toHaveAttribute(
         'aria-selected',
         'true',
       )
@@ -123,7 +127,7 @@ test.describe('マウスでの選択', () => {
 
   test('表の上の重複キーのボタンを押しても、選択は解除しない', async ({ page }) => {
     await clickBlank(page, cellOf(page, '前進', 0))
-    await page.getByRole('button', { name: '重複キー' }).click()
+    await page.getByRole('button', { name: TEXT.toolbar.duplicates }).click()
     await expect(selectedCells(page)).toHaveCount(1)
   })
 
@@ -286,14 +290,14 @@ test.describe('コピーと貼り付け', () => {
     await page.evaluate(() => navigator.clipboard.writeText('a|ESC|NONE'))
     await clickBlank(page, cellOf(page, 'ジャンプ', 0))
     await page.keyboard.press('Control+v')
-    await expect(page.getByRole('log', { name: 'ステータスログ' })).toContainText('ESC')
+    await expect(page.getByRole('log', { name: TEXT.statusLog.label })).toContainText('ESC')
     await expect(cellOf(page, 'ジャンプ', 0)).toHaveText('A')
   })
 })
 
 test.describe('重複キーの表示', () => {
   function duplicatesButton(page: Page) {
-    return page.getByRole('button', { name: '重複キー' })
+    return page.getByRole('button', { name: TEXT.toolbar.duplicates })
   }
 
   function duplicateSlots(page: Page) {

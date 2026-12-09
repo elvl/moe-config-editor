@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
-import { cellOf, openLoader } from './binding-grid'
+import { cellOf, openLoader, plainText } from './binding-grid'
 import { dropFile, dropFolder, fixtureUserdata, textBytes } from './drop-folder'
+import { TEXT } from '../../src/text/text'
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
@@ -8,28 +9,28 @@ test.beforeEach(async ({ page }) => {
 
 test('起動したときから、キャラのいない表とサンドボックスのタブを出す', async ({ page }) => {
   await expect(page.getByRole('grid')).toBeVisible()
-  await expect(page.getByRole('columnheader')).toHaveText(['機能'])
-  await expect(page.getByRole('tab')).toHaveText(['タブ 1', 'サンドボックス'])
+  await expect(page.getByRole('columnheader')).toHaveText([TEXT.grid.corner])
+  await expect(page.getByRole('tab')).toHaveText([TEXT.tabBar.defaultName(1), TEXT.tabBar.sandbox])
 })
 
 test('読み込むボタンを押すと、userdata フォルダを落とす場所と、その案内を出す', async ({
   page,
 }) => {
   const target = await openLoader(page)
-  await expect(target).toContainText(/userdata\s*フォルダを、エクスプローラーから/)
+  await expect(target).toContainText(plainText(TEXT.loadDialog.guide[0]))
 })
 
 test('読み込めたら、読み込みの画面を閉じる', async ({ page }) => {
   await dropFolder(await openLoader(page), 'userdata', fixtureUserdata())
-  await expect(page.getByRole('dialog', { name: '読み込み' })).toBeHidden()
+  await expect(page.getByRole('dialog', { name: TEXT.loadDialog.title })).toBeHidden()
 })
 
 test('キャラのフォルダが1つもなければ、読み込まずに知らせる', async ({ page }) => {
   await dropFolder(await openLoader(page), 'userdata', {
     'window_setting/keyconfig.ini': textBytes('[GameKeyMap]\r\n'),
   })
-  await expect(page.getByRole('alert')).toHaveText('キャラのフォルダが見つかりませんでした。')
-  await expect(page.getByRole('dialog', { name: '読み込み' })).toBeVisible()
+  await expect(page.getByRole('alert')).toHaveText(TEXT.loadDialog.noCharacters)
+  await expect(page.getByRole('dialog', { name: TEXT.loadDialog.title })).toBeVisible()
 })
 
 test('userdata を落とすと、キャラを既定の順に並べた列と、機能の行の表を出す', async ({ page }) => {
@@ -51,7 +52,7 @@ test('各セルに、割り当てたキーをキーキャップで並べ、空�
   const cell = cellOf(page, 'ターゲットにアクション', 2)
   await expect(cell.getByLabel('4', { exact: true })).toBeVisible()
   await expect(cell.getByLabel('5', { exact: true })).toBeVisible()
-  await expect(cell.getByLabel('空き', { exact: true })).toHaveCount(1)
+  await expect(cell.getByLabel(TEXT.grid.emptySlot, { exact: true })).toHaveCount(1)
   // 空きのキーキャップは文字を出さないので、Space キーと見分けられる
   await expect(cell).toHaveText('45')
 })
@@ -62,7 +63,7 @@ test('3つの枠がすべて埋まったセルには、空きのキーキャッ�
   })
   const cell = cellOf(page, 'ジャンプ', 0)
   await expect(cell).toHaveText('ABC')
-  await expect(cell.getByLabel('空き', { exact: true })).toHaveCount(0)
+  await expect(cell.getByLabel(TEXT.grid.emptySlot, { exact: true })).toHaveCount(0)
 })
 
 test('キーは短く表示し、修飾キーを添える', async ({ page }) => {
@@ -102,11 +103,11 @@ test('解析できないファイルがあっても全体は止めず、その�
     'PEARL_B.roken_/keyconfig.ini': textBytes('壊れたファイル'),
     'PEARL_N.okeyconfig_/user.dat': textBytes(''),
   })
-  await expect(page.getByRole('columnheader', { name: /Broken/ })).toHaveText(
-    /keyconfig\.ini の形式が違う/,
+  await expect(page.getByRole('columnheader', { name: /Broken/ })).toContainText(
+    TEXT.grid.keyconfigMalformed,
   )
-  await expect(page.getByRole('columnheader', { name: /Nokeyconfig/ })).toHaveText(
-    /keyconfig\.ini がない/,
+  await expect(page.getByRole('columnheader', { name: /Nokeyconfig/ })).toContainText(
+    TEXT.grid.keyconfigMissing,
   )
   await expect(page.getByRole('columnheader', { name: /Llewellyn/ })).not.toHaveText(/keyconfig/)
 })
@@ -114,16 +115,12 @@ test('解析できないファイルがあっても全体は止めず、その�
 test('古い形式のファイルで、行のない機能は空きと区別して示す', async ({ page }) => {
   await dropFolder(await openLoader(page), 'userdata', fixtureUserdata())
   // Zeephyr は12番目のキャラで、古い形式にはショートカット2 がない
-  await expect(
-    cellOf(page, 'ショートカット2 1', 11).getByTitle(
-      'ファイルにない(ゲームが次のログインで既定値を足す)',
-    ),
-  ).toBeVisible()
+  await expect(cellOf(page, 'ショートカット2 1', 11).getByTitle(TEXT.grid.absentHint)).toBeVisible()
 })
 
 test('フォルダではないものを落とすと、読み込まずに案内する', async ({ page }) => {
   await dropFile(await openLoader(page), 'keyconfig.ini')
-  await expect(page.getByRole('alert')).toHaveText('フォルダではないものが落とされました。')
+  await expect(page.getByRole('alert')).toHaveText(TEXT.loadDialog.notAFolder)
 })
 
 test('縦横どちらにスクロールしても、キャラ名と機能名の見出しは画面に残る', async ({ page }) => {

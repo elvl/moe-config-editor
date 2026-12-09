@@ -18,6 +18,7 @@ import { SANDBOX_TAB_ID, type ColumnId, type TabId } from '@/domain/layout'
 import { useEdgeScroll, visibleArea, type Point } from '@/components/useEdgeScroll'
 import { useEmulatorStore } from '@/stores/emulator'
 import { useStatusLogStore } from '@/stores/status-log'
+import { TEXT } from '@/text/text'
 import { useWorkspaceStore, type PasteError, type SlotAddress } from '@/stores/workspace'
 
 // 表の操作の状態。一時的な UI の状態なので、ストアではなく表の composable に置く(architecture.md の 3)。
@@ -555,9 +556,9 @@ export function useGridInteraction(
   function pasteErrorMessage(error: PasteError): string {
     switch (error.kind) {
       case 'malformed':
-        return '貼り付けられるのは、この表からコピーしたセルだけです。'
+        return TEXT.statusLog.pasteMalformed
       case 'unknown-key':
-        return `ゲームのキー設定に書けないキー名があるので、貼り付けませんでした: ${error.key}`
+        return TEXT.statusLog.pasteUnknownKey(error.key)
     }
   }
 

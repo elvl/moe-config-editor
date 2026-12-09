@@ -10,6 +10,7 @@ import {
 import ShortcutWindowMenu from '@/components/ShortcutWindowMenu.vue'
 import { POINTER_SOURCE } from '@/components/useEmulatorInput'
 import { useEmulatorStore, type EmulatorTarget } from '@/stores/emulator'
+import { TEXT } from '@/text/text'
 
 // ショートカットの窓1つ。スロットを 32px 四方で並べ、下にページの表示と送りのボタンを置く(spec の M5)。
 // index は窓の並び。まだ動かしていない窓を、既定の位置に並べるのに使う
@@ -171,19 +172,21 @@ const placement = computed(() =>
       <button
         type="button"
         class="shortcut-window__page-down"
-        aria-label="前のページ"
+        :aria-label="TEXT.shortcutWindow.previousPage"
         @click="emulator.stepPage(id, -1)"
       >
-        -
+        {{ TEXT.shortcutWindow.previousPageMark }}
       </button>
-      <output class="shortcut-window__page" aria-label="ページ">{{ state.page }}</output>
+      <output class="shortcut-window__page" :aria-label="TEXT.shortcutWindow.page">{{
+        state.page
+      }}</output>
       <button
         type="button"
         class="shortcut-window__page-up"
-        aria-label="次のページ"
+        :aria-label="TEXT.shortcutWindow.nextPage"
         @click="emulator.stepPage(id, 1)"
       >
-        +
+        {{ TEXT.shortcutWindow.nextPageMark }}
       </button>
     </div>
     <ShortcutWindowMenu v-if="menuAt" :id="id" :x="menuAt.x" :y="menuAt.y" @close="menuAt = null" />

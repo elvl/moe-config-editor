@@ -6,6 +6,7 @@ import LoadDialog from '@/components/LoadDialog.vue'
 import type { GridInteraction } from '@/components/useGridInteraction'
 import { useEmulatorStore } from '@/stores/emulator'
 import { useWorkspaceStore } from '@/stores/workspace'
+import { TEXT } from '@/text/text'
 
 // 画面の上の操作の並び。ボタンだけを並べ、アイコンにするかどうかは CSS(theme)に任せる。
 // できない操作は disabled にして、できるかどうかを見た目に出せるようにする
@@ -26,7 +27,7 @@ const inSandbox = computed(() => workspace.activeTab?.id === SANDBOX_TAB_ID)
 </script>
 
 <template>
-  <div class="workspace-toolbar" role="toolbar" aria-label="操作">
+  <div class="workspace-toolbar" role="toolbar" :aria-label="TEXT.toolbar.label">
     <LoadDialog />
     <ExportDialog />
     <button
@@ -35,7 +36,7 @@ const inSandbox = computed(() => workspace.activeTab?.id === SANDBOX_TAB_ID)
       :disabled="!editable || !workspace.canUndo"
       @click="workspace.undo()"
     >
-      元に戻す
+      {{ TEXT.toolbar.undo }}
     </button>
     <button
       type="button"
@@ -43,7 +44,7 @@ const inSandbox = computed(() => workspace.activeTab?.id === SANDBOX_TAB_ID)
       :disabled="!editable || !workspace.canRedo"
       @click="workspace.redo()"
     >
-      やり直す
+      {{ TEXT.toolbar.redo }}
     </button>
     <!-- ゲームのボタンは押している間だけ強調するが、ここでは押すたびに切り替える(D-022) -->
     <button
@@ -52,7 +53,7 @@ const inSandbox = computed(() => workspace.activeTab?.id === SANDBOX_TAB_ID)
       :aria-pressed="grid.showDuplicates.value"
       @click="grid.toggleDuplicates()"
     >
-      重複キー
+      {{ TEXT.toolbar.duplicates }}
     </button>
     <!-- 表で選んだキャラのショートカットを動かしてみる。オンの間は右に欄が出る -->
     <button
@@ -61,7 +62,7 @@ const inSandbox = computed(() => workspace.activeTab?.id === SANDBOX_TAB_ID)
       :aria-pressed="emulator.mode === 'on'"
       @click="toggleEmulator()"
     >
-      エミュレーター
+      {{ TEXT.toolbar.emulator }}
     </button>
     <!-- 開いているタブによって増える操作。サンドボックスの列は足したり消したりできる(D-025) -->
     <template v-if="inSandbox">
@@ -70,7 +71,7 @@ const inSandbox = computed(() => workspace.activeTab?.id === SANDBOX_TAB_ID)
         class="workspace-toolbar__add-column"
         @click="workspace.addSandboxColumn()"
       >
-        列を足す
+        {{ TEXT.toolbar.addColumn }}
       </button>
       <!-- 消すのに確認はしない(undo で戻せる) -->
       <button
@@ -79,7 +80,7 @@ const inSandbox = computed(() => workspace.activeTab?.id === SANDBOX_TAB_ID)
         :disabled="grid.wholeSelectedColumns.value.length === 0"
         @click="workspace.removeSandboxColumns(grid.wholeSelectedColumns.value)"
       >
-        選んだ列を消す
+        {{ TEXT.toolbar.removeColumns }}
       </button>
     </template>
   </div>

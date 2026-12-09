@@ -1,6 +1,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import { cellOf, openLoader } from './binding-grid'
 import { dropFolder, fixtureUserdata } from './drop-folder'
+import { TEXT } from '../../src/text/text'
 
 // Llewellyn は3番目のキャラ。targetaction=4|5|NONE
 function llewellynTargetAction(page: Page) {
@@ -53,11 +54,11 @@ test('記録したセルと、そのキャラの見出しを変更済みとし�
 })
 
 test('空きのキーキャップをクリックすると、空いている最初の枠が入力待ちになる', async ({ page }) => {
-  await slotOf(page, '空き').click()
+  await slotOf(page, TEXT.grid.emptySlot).click()
   await page.keyboard.press('F5')
   await expect(llewellynTargetAction(page)).toHaveText('45F5')
   // 3つの枠が埋まったので、空きのキーキャップは消える
-  await expect(slotOf(page, '空き')).toHaveCount(0)
+  await expect(slotOf(page, TEXT.grid.emptySlot)).toHaveCount(0)
 })
 
 test('入力待ちの間に Esc を押すと、その枠を空きにし、キーキャップが消える', async ({ page }) => {
@@ -151,7 +152,7 @@ test('入力待ちの間も、ホイールとスクロールバーで表をス�
 test('ファイルに行がない機能にも、空きのキーキャップからキーを割り当てられる', async ({ page }) => {
   // Zeephyr は12番目のキャラで、古い形式にはショートカット2 がない
   const cell = cellOf(page, 'ショートカット2 1', 11)
-  await cell.getByRole('button', { name: '空き', exact: true }).click()
+  await cell.getByRole('button', { name: TEXT.grid.emptySlot, exact: true }).click()
   await page.keyboard.press('q')
   await expect(cell).toHaveText('Q')
   await expect(cell).toHaveAttribute('data-state', 'keys')

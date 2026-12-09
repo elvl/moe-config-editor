@@ -1,6 +1,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import { openLoader } from './binding-grid'
 import { dropFolder, fixtureUserdata, textBytes, type FolderContents } from './drop-folder'
+import { TEXT } from '../../src/text/text'
 
 function keyconfig() {
   return textBytes('[GameKeyMap]\r\nmoveforward=w|NONE|NONE\r\n')
@@ -14,7 +15,7 @@ const userdata: FolderContents = {
 }
 
 function characterHeaders(page: Page) {
-  return page.getByRole('columnheader').filter({ hasNotText: '機能' })
+  return page.getByRole('columnheader').filter({ hasNotText: TEXT.grid.corner })
 }
 
 function header(page: Page, name: string) {
@@ -87,27 +88,38 @@ test('動かさずに離すと、押した列だけを選ぶ。Esc を押すと�
 test('列をタブの上に落とすと、そのタブの末尾に移り、次に開いたときも覚えている', async ({
   page,
 }) => {
-  await page.getByRole('button', { name: 'タブを足す' }).click()
-  await page.getByRole('tab', { name: 'タブ 1' }).click()
+  await page.getByRole('button', { name: TEXT.tabBar.add }).click()
+  await page.getByRole('tab', { name: TEXT.tabBar.defaultName(1) }).click()
 
   await header(page, /Alpha/).click()
-  await grab(page, header(page, /Alpha/), page.getByRole('tab', { name: 'タブ 2' }))
+  await grab(
+    page,
+    header(page, /Alpha/),
+    page.getByRole('tab', { name: TEXT.tabBar.defaultName(2) }),
+  )
   await page.mouse.up()
   await expect(characterHeaders(page)).toHaveText([/Beta/, /Charlie/])
-  await expect(page.getByRole('tab', { name: 'タブ 1' })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('tab', { name: TEXT.tabBar.defaultName(1) })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  )
 
   await page.reload()
   await dropFolder(await openLoader(page), 'userdata', userdata)
-  await page.getByRole('tab', { name: 'タブ 2' }).click()
+  await page.getByRole('tab', { name: TEXT.tabBar.defaultName(2) }).click()
   await expect(characterHeaders(page)).toHaveText([/Alpha/])
 })
 
 test('タブの上から出て離すと、移さない', async ({ page }) => {
-  await page.getByRole('button', { name: 'タブを足す' }).click()
-  await page.getByRole('tab', { name: 'タブ 1' }).click()
+  await page.getByRole('button', { name: TEXT.tabBar.add }).click()
+  await page.getByRole('tab', { name: TEXT.tabBar.defaultName(1) }).click()
 
   await header(page, /Alpha/).click()
-  await grab(page, header(page, /Alpha/), page.getByRole('tab', { name: 'タブ 2' }))
+  await grab(
+    page,
+    header(page, /Alpha/),
+    page.getByRole('tab', { name: TEXT.tabBar.defaultName(2) }),
+  )
   const outside = await centerOf(page.getByRole('heading', { level: 1 }))
   await page.mouse.move(outside.x, outside.y, { steps: 5 })
   await page.mouse.up()
@@ -124,7 +136,7 @@ test.describe('ドラッグ中に表の端へ近づくと、スクロールす�
   })
 
   function scrollerBox(page: Page) {
-    return boxOf(page.getByRole('tabpanel', { name: 'タブ 1' }))
+    return boxOf(page.getByRole('tabpanel', { name: TEXT.tabBar.defaultName(1) }))
   }
 
   test('列をつかんで右の端に置いたままにすると、末尾までスクロールして、末尾に入れられる', async ({

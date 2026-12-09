@@ -1,5 +1,6 @@
 import { ACTIONS, isActionId, type ActionId } from '@/domain/actions'
 import { MACRO_PAGES, SLOTS_PER_PAGE, type PageNumber, type SlotNumber } from '@/domain/macro'
+import { TEXT } from '@/text/text'
 
 // ショートカットのエミュレーター(spec の M5)の、窓と命令の決まり
 
@@ -8,12 +9,11 @@ export const SHORTCUT_WINDOWS = ['menu', 'shortcut1', 'shortcut2'] as const
 
 export type ShortcutWindowId = (typeof SHORTCUT_WINDOWS)[number]
 
-// 右クリックのメニューの見出しに出す、ゲーム内の窓の名前
-export const SHORTCUT_WINDOW_NAMES = {
-  menu: 'Menu',
-  shortcut1: 'Shortcut 1',
-  shortcut2: 'Shortcut 2',
-} as const satisfies Record<ShortcutWindowId, string>
+// 右クリックのメニューの見出しに出す、ゲーム内の窓の名前。文言は TEXT に置き、窓がそろっていることをここで確かめる
+export const SHORTCUT_WINDOW_NAMES = TEXT.shortcutWindow.names satisfies Record<
+  ShortcutWindowId,
+  string
+>
 
 export type ShortcutCommand =
   | { kind: 'press'; window: ShortcutWindowId; slot: SlotNumber }

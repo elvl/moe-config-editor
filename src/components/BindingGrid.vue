@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, useTemplateRef } from 'vue'
-import { UNNAMED_SANDBOX_CHARACTER } from '@/domain/sandbox'
 import { SHORTCUT_WINDOWS } from '@/domain/shortcut'
 import BindingGridTable from '@/components/BindingGridTable.vue'
 import EmulatorPane from '@/components/EmulatorPane.vue'
@@ -10,6 +9,7 @@ import WorkspaceToolbar from '@/components/WorkspaceToolbar.vue'
 import { useGridInteraction } from '@/components/useGridInteraction'
 import { useEmulatorStore, type EmulatorTarget } from '@/stores/emulator'
 import { useWorkspaceStore } from '@/stores/workspace'
+import { TEXT } from '@/text/text'
 
 const workspace = useWorkspaceStore()
 const emulator = useEmulatorStore()
@@ -36,7 +36,7 @@ const emulatorTarget = computed<EmulatorTarget | null>(() => {
       }
     case 'sandbox':
       return {
-        name: target.name === '' ? UNNAMED_SANDBOX_CHARACTER : target.name,
+        name: target.name === '' ? TEXT.grid.unnamed : target.name,
         bindings: target.bindings,
         macros: null,
       }

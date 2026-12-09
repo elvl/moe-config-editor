@@ -5,6 +5,7 @@ import type { Key, SlotIndex } from '@/domain/keys'
 import KeyCap from '@/components/KeyCap.vue'
 import type { GridInteraction } from '@/components/useGridInteraction'
 import type { GridRow } from '@/components/useGridRows'
+import { TEXT } from '@/text/text'
 
 // 表の1行。選択を1つ動かすたびに全部のセルを描き直すと、キーを押し続けたときに間に合わない。
 // そこで行を部品に分け、この行に関係する値だけを props で受け取る。props が変わらない行は描き直されない。
@@ -69,9 +70,9 @@ function isDuplicate(column: number, key: Key | null): boolean {
       @mousedown="grid.pressCell($event, { column: columnIndex, row: rowIndex })"
       @mouseenter="grid.enter({ column: columnIndex, row: rowIndex })"
     >
-      <span v-if="cell.kind === 'absent'" title="ファイルにない(ゲームが次のログインで既定値を足す)"
-        >—</span
-      >
+      <span v-if="cell.kind === 'absent'" :title="TEXT.grid.absentHint">{{
+        TEXT.grid.absent
+      }}</span>
       <template v-if="cell.kind !== 'error'">
         <button
           v-for="{ slot, key } in cell.slots"

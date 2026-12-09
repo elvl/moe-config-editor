@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { ref, useTemplateRef } from 'vue'
 import { SERVER_ABBREVIATIONS } from '@/domain/character'
+import RichText from '@/components/RichText.vue'
 import { useWorkspaceStore } from '@/stores/workspace'
+import { TEXT } from '@/text/text'
 
 const workspace = useWorkspaceStore()
 const dialog = useTemplateRef('dialog')
@@ -21,47 +23,34 @@ function open() {
     :disabled="workspace.changedCharacters.length === 0"
     @click="open"
   >
-    書き出す…
+    {{ TEXT.exportDialog.open }}
   </button>
   <dialog ref="dialog" class="export-dialog" aria-labelledby="export-dialog-title">
-    <h2 id="export-dialog-title" class="export-dialog__title">書き出し</h2>
-    <p>
-      変更した {{ workspace.changedCharacters.length }} キャラの keyconfig.ini を、ZIP
-      にしてダウンロードします。
-    </p>
-    <ul class="export-dialog__characters" aria-label="変更したキャラ">
+    <h2 id="export-dialog-title" class="export-dialog__title">{{ TEXT.exportDialog.title }}</h2>
+    <p>{{ TEXT.exportDialog.summary(workspace.changedCharacters.length) }}</p>
+    <ul class="export-dialog__characters" :aria-label="TEXT.exportDialog.characters">
       <li v-for="character in workspace.changedCharacters" :key="character.folderName">
         {{ SERVER_ABBREVIATIONS[character.server] }} {{ character.name }}
       </li>
     </ul>
     <label class="export-dialog__backup">
       <input v-model="includeBackup" type="checkbox" />
-      バックアップを入れる(元のファイルを ZIP の backup フォルダに入れる)
+      {{ TEXT.exportDialog.includeBackup }}
     </label>
     <section class="export-dialog__steps" aria-labelledby="export-dialog-steps-title">
-      <h3 id="export-dialog-steps-title">ダウンロードした後の手順</h3>
+      <h3 id="export-dialog-steps-title">{{ TEXT.exportDialog.stepsTitle }}</h3>
       <ol>
-        <li>
-          ゲームを終了します。起動中のゲームが、展開したファイルを書き直すことがあるためです。
+        <li v-for="(step, index) in TEXT.exportDialog.steps" :key="index">
+          <RichText :text="step" />
         </li>
-        <li>
-          ZIP を右クリックして「すべて展開」を選び、展開先にゲームの
-          <code>userdata</code> フォルダを指定します。同じ名前のファイルは置き換えます。
-        </li>
-        <li>
-          展開した後に <code>userdata</code>
-          フォルダをもう一度この画面に落とすと、表示が最新になります。それまでは、変更したキャラは変更済みのまま表示します。
-        </li>
-        <li v-if="includeBackup">
-          元に戻すときは、<code>userdata</code> の中にできる
-          <code>backup\&lt;日時&gt;</code> フォルダの中身を、<code>userdata</code>
-          に置き換えでコピーします。
-        </li>
+        <li v-if="includeBackup"><RichText :text="TEXT.exportDialog.restoreStep" /></li>
       </ol>
     </section>
     <form method="dialog" class="export-dialog__actions">
-      <button type="button" @click="workspace.downloadExport(includeBackup)">ダウンロード</button>
-      <button>閉じる</button>
+      <button type="button" @click="workspace.downloadExport(includeBackup)">
+        {{ TEXT.exportDialog.download }}
+      </button>
+      <button>{{ TEXT.exportDialog.close }}</button>
     </form>
   </dialog>
 </template>

@@ -13,6 +13,7 @@ src/
   io/          userdata フォルダへのアクセスと、ツール自身の設定の永続化。外界との境界
   stores/      Pinia。アプリの状態を持ち、domain の関数を呼んで更新する
   components/  Vue コンポーネントと、そのコンポーネント用の composable(使うコンポーネントの隣に置く)
+  text/        画面に出す文言(ボタン、見出し、メッセージ、読み上げ用の名前)。text.ts の1ファイル(D-035)
   styles/      CSS(後述の 6 を参照)
   main.ts、App.vue  合成ルート。本番用の実装(io の UserdataSource など)を組み立てて stores に渡す
 tests/e2e/     Playwright
@@ -25,12 +26,15 @@ fixtures/      ゲームの実ファイルのサンプル(.gitattributes で bin
 - components → stores、domain
 - stores → domain、formats、io
 - formats → domain
-- domain、io → (プロジェクト内のどこにも依存しない)
+- domain、io → (text のほかは、プロジェクト内のどこにも依存しない)
+- text → (どこにも依存しない)。どの層からも依存してよい
 - main.ts、App.vue → どこにでも依存してよい(合成ルートだから)
 
 components が domain を直接使うのは、型(`ActionId` など)と表示用の純粋関数(スロット番号の表示変換など)のため。stores を経由させると、中身を素通しするだけの再エクスポートになる(9 の禁止パターン)。components が formats と io を直接使うのは禁止。
 
-domain、formats、io は `vue` と `pinia` に依存しない。
+domain、formats、io、text は `vue` と `pinia` に依存しない。
+
+画面に出す文言は、コードに直接書かずに `src/text/text.ts` の `TEXT` から引く。作業者が、Vue やストアの中身を触らずに文言を変えられるようにするため。数や名前が入る文言は関数にし、文の途中にコードを含む説明は文字とコードの切れ目の並び(`RichText`)にして `RichText.vue` で描く(`v-html` は使わない)。テストも文言を `TEXT` から引き、文言を変えてもテストが落ちないようにする。対象にしないのは、機能名(`domain/actions.ts`)、キーの略称(`domain/keys.ts`)、バグを知らせる例外のメッセージ。
 
 この向きは ESLint で機械的に検査する。
 

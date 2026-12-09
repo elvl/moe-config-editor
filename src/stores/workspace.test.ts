@@ -9,6 +9,7 @@ import { createMemoryPreferenceStorage } from '@/io/memory-preference-storage'
 import { createMemoryUserdataSource, type MemoryUserdata } from '@/io/memory-userdata-source'
 import { useStatusLogStore } from '@/stores/status-log'
 import { useWorkspaceStore } from '@/stores/workspace'
+import { TEXT } from '@/text/text'
 
 const fixturesRoot = join(process.cwd(), 'fixtures/userdata')
 
@@ -48,7 +49,10 @@ describe('userdata の読み込み', () => {
   test('読み込む前から、空のタブとサンドボックスがあり、表を出せる', () => {
     const store = useWorkspaceStore()
     expect(store.columns).toEqual([])
-    expect(store.allTabs.map(({ name }) => name)).toEqual(['タブ 1', 'サンドボックス'])
+    expect(store.allTabs.map(({ name }) => name)).toEqual([
+      TEXT.tabBar.defaultName(1),
+      TEXT.tabBar.sandbox,
+    ])
     expect(store.sandboxTab.columns).toHaveLength(10)
   })
 
@@ -120,7 +124,7 @@ describe('userdata の読み込み', () => {
     expect(store.columns.map(({ kind }) => kind)).toEqual(['ok', 'ok', 'ok'])
     expect(useStatusLogStore().entries.at(-1)).toMatchObject({
       level: 'error',
-      message: '2 キャラのマクロ(user.dat)を読めませんでした: Broken、Missing',
+      message: TEXT.statusLog.macrosUnreadable(2, 'Broken、Missing'),
     })
   })
 
@@ -417,7 +421,7 @@ describe('タブと、タブの構成の記憶', () => {
     expect(folderNames(store)).toHaveLength(14)
     expect(folderNames(store)[0]).toBe('DIAMOND_Q.uaternion_')
     expect(store.newColumns.size).toBe(0)
-    expect(messages()).toEqual([{ level: 'info', message: '14 キャラを読み込みました' }])
+    expect(messages()).toEqual([{ level: 'info', message: TEXT.statusLog.loaded(14) }])
     expect(JSON.parse(storage.saved() ?? 'null')).toMatchObject({
       version: 2,
       tabs: [{ columns: folderNames(store) }],
@@ -441,7 +445,7 @@ describe('タブと、タブの構成の記憶', () => {
     expect(shown[0]).toBe('DIAMOND_Q.uaternion_')
     expect([...store.newColumns]).toEqual(shown.slice(0, 12))
     expect(messages()).toEqual([
-      { level: 'info', message: '14 キャラを読み込みました(既存 2、新規 12)' },
+      { level: 'info', message: TEXT.statusLog.loadedWithNew(14, 2, 12) },
     ])
   })
 
@@ -470,8 +474,11 @@ describe('タブと、タブの構成の記憶', () => {
       'a',
     )
     store.addTab()
-    expect(store.tabs.map(({ name }) => name)).toEqual(['タブ 1', 'タブ 2'])
-    expect(store.activeTab?.name).toBe('タブ 2')
+    expect(store.tabs.map(({ name }) => name)).toEqual([
+      TEXT.tabBar.defaultName(1),
+      TEXT.tabBar.defaultName(2),
+    ])
+    expect(store.activeTab?.name).toBe(TEXT.tabBar.defaultName(2))
     expect(store.columns).toEqual([])
     expect(store.changedCharacters.map(({ folderName }) => folderName)).toEqual([
       first.character.folderName,
@@ -524,7 +531,7 @@ describe('タブと、タブの構成の記憶', () => {
     expect(store.tabs).toHaveLength(1)
     expect(store.canUndo).toBe(true)
     store.undo()
-    expect(store.tabs[0]?.name).toBe('タブ 1')
+    expect(store.tabs[0]?.name).toBe(TEXT.tabBar.defaultName(1))
   })
 })
 
@@ -615,9 +622,7 @@ describe('サンドボックス', () => {
     expect(columns[1]?.name).toBe('Quaternion')
     const llewellyn = columns.find(({ name }) => name === 'Llewellyn')
     expect(llewellyn?.bindings.get('targetaction')).toEqual(['4', '5', null])
-    expect(useStatusLogStore().entries.at(-1)?.message).toBe(
-      '14 キャラをサンドボックスに複製しました',
-    )
+    expect(useStatusLogStore().entries.at(-1)?.message).toBe(TEXT.statusLog.duplicatedToSandbox(14))
     // 1回の undo で、写したものも足した列も戻る
     store.undo()
     expect(sandboxColumns(store)).toHaveLength(10)

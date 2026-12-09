@@ -1,4 +1,5 @@
 import { isSandboxColumn } from '@/domain/sandbox'
+import { TEXT } from '@/text/text'
 
 // タブの構成と、タブごとの列の並び(D-024)。1つの列は1つのタブにだけ入る
 // 列の ID。実在のキャラはフォルダ名
@@ -18,11 +19,11 @@ export const SANDBOX_TAB_ID: TabId = 'sandbox'
 
 // 画面では、サンドボックスもほかのタブと同じく1つのタブとして扱う。columns は Layout の sandbox
 export function sandboxTab(columns: readonly ColumnId[]): Tab {
-  return { id: SANDBOX_TAB_ID, name: 'サンドボックス', columns }
+  return { id: SANDBOX_TAB_ID, name: TEXT.tabBar.sandbox, columns }
 }
 
 function tabName(number: number): string {
-  return `タブ ${number}`
+  return TEXT.tabBar.defaultName(number)
 }
 
 export function initialLayout(

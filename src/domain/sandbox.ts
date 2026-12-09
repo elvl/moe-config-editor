@@ -41,6 +41,3 @@ export function withSandboxBinding(
   if (sameBinding(character.bindings.get(actionId) ?? EMPTY_BINDING, binding)) return character
   return { ...character, bindings: new Map(character.bindings).set(actionId, binding) }
 }
-
-// 画面に出す名前。名前は空でもよいが、空のままだと見分けにくいので、空であることを示す
-export const UNNAMED_SANDBOX_CHARACTER = '名前なし'
