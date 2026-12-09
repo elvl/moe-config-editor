@@ -74,6 +74,11 @@ test('割り当てたキーを押すと、押している間スロットが押�
   await expect(log(page).getByRole('listitem').first()).toContainText('Menu 1ページ 1番')
   await expect(log(page)).toContainText('ロックターゲット')
   await expect(log(page)).toContainText('/locktarget on')
+  // コマンドと引数を色分けする
+  await expect(log(page).locator('[data-token="command"]').first()).toHaveText('/equipitem')
+  await expect(log(page).locator('[data-token="argument"]').first()).toHaveText(
+    '[ボウ オブ ウンディーネ]',
+  )
 })
 
 test('スロット以外の機能は機能名を出し、同じものが続いたら回数のバッジにまとめる', async ({

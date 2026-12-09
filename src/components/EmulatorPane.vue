@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { actionLabel } from '@/domain/actions'
 import { SHORTCUT_WINDOW_NAMES, type ShortcutWindowId } from '@/domain/shortcut'
-import type { PageNumber, SlotNumber } from '@/domain/macro'
+import { macroTokens, type PageNumber, type SlotNumber } from '@/domain/macro'
 import { useEmulatorInput } from '@/components/useEmulatorInput'
 import { useEmulatorStore, type EmulatorTarget } from '@/stores/emulator'
 
@@ -73,7 +73,14 @@ function placeOf(window: ShortcutWindowId, page: PageNumber, slot: SlotNumber): 
         </p>
         <ol v-if="event.kind === 'macro' && event.lines.length > 0" class="emulator-pane__lines">
           <li v-for="(line, index) in event.lines" :key="index" class="emulator-pane__line">
-            {{ line }}
+            <!-- コマンドと引数を色分けする。意味は解釈しない -->
+            <span
+              v-for="(token, tokenIndex) in macroTokens(line)"
+              :key="tokenIndex"
+              class="emulator-pane__token"
+              :data-token="token.kind"
+              >{{ token.text }}</span
+            >
           </li>
         </ol>
       </li>

@@ -77,3 +77,12 @@
   list-style: none;
   white-space: pre-wrap;
 }
+
+/* マクロの本文の色分け。コマンドと引数だけに色を付ける */
+.emulator-pane__token[data-token='command'] {
+  color: var(--emulator-pane-command);
+}
+
+.emulator-pane__token[data-token='argument'] {
+  color: var(--emulator-pane-argument);
+}

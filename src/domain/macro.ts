@@ -25,3 +25,24 @@ export type MacroBook = readonly Macro[]
 export function macroAt(book: MacroBook, page: PageNumber, slot: SlotNumber): Macro | undefined {
   return book[(page - 1) * SLOTS_PER_PAGE + (slot - 1)]
 }
+
+// マクロの1行を、色分けのために分けたもの。意味は解釈しない(spec の M5)
+export type MacroToken = { kind: 'command' | 'argument' | 'text'; text: string }
+
+const COMMAND = /^\/\S+/
+const ARGUMENT = /\[[^\]]*\]/g
+
+// 先頭の / で始まる語がコマンド、[ ] で囲んだところが引数。つなぐと元の行に戻る
+export function macroTokens(line: string): MacroToken[] {
+  const command = COMMAND.exec(line)?.[0] ?? ''
+  const tokens: MacroToken[] = command === '' ? [] : [{ kind: 'command', text: command }]
+  const rest = line.slice(command.length)
+  let at = 0
+  for (const match of rest.matchAll(ARGUMENT)) {
+    if (match.index > at) tokens.push({ kind: 'text', text: rest.slice(at, match.index) })
+    tokens.push({ kind: 'argument', text: match[0] })
+    at = match.index + match[0].length
+  }
+  if (at < rest.length) tokens.push({ kind: 'text', text: rest.slice(at) })
+  return tokens
+}
