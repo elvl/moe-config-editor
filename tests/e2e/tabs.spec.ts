@@ -61,7 +61,7 @@ test('タブを足すと空のタブを開き、消すと元のタブに戻る',
   await expect(characterHeaders(page)).toHaveCount(2)
 
   await page.getByRole('button', { name: 'タブ 2 を消す' }).click()
-  await expect(page.getByRole('tab')).toHaveCount(1)
+  await expect(page.getByRole('tab')).toHaveText(['タブ 1', 'サンドボックス'])
   // 最後の1つは消せない
   await expect(page.getByRole('button', { name: 'タブ 1 を消す' })).toHaveCount(0)
 })
@@ -90,15 +90,15 @@ test('表の外にフォーカスがあっても、undo と redo が効く。タ
   await drop(page, twoCharacters)
   await page.getByRole('button', { name: 'タブを足す' }).click()
   await page.getByRole('button', { name: 'タブ 2 を消す' }).click()
-  await expect(page.getByRole('tab')).toHaveCount(1)
+  await expect(page.getByRole('tab')).toHaveText(['タブ 1', 'サンドボックス'])
 
   await page.keyboard.press('Control+z')
-  await expect(page.getByRole('tab')).toHaveCount(2)
+  await expect(page.getByRole('tab')).toHaveText(['タブ 1', 'タブ 2', 'サンドボックス'])
   await page.keyboard.press('Control+y')
-  await expect(page.getByRole('tab')).toHaveCount(1)
+  await expect(page.getByRole('tab')).toHaveText(['タブ 1', 'サンドボックス'])
 
   await page.getByRole('tab', { name: 'タブ 1' }).dblclick()
   await page.keyboard.press('Control+z')
-  await expect(page.getByRole('tab')).toHaveCount(0)
+  await expect(page.getByRole('tab')).toHaveText(['サンドボックス'])
   await expect(page.getByRole('textbox', { name: 'タブの名前' })).toBeVisible()
 })

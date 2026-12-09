@@ -124,7 +124,7 @@ test.describe('ドラッグ中に表の端へ近づくと、スクロールす�
   })
 
   function scrollerBox(page: Page) {
-    return boxOf(page.getByRole('tabpanel'))
+    return boxOf(page.getByRole('tabpanel', { name: 'タブ 1' }))
   }
 
   test('列をつかんで右の端に置いたままにすると、末尾までスクロールして、末尾に入れられる', async ({

@@ -212,9 +212,20 @@
   cursor: grab;
 }
 
-.binding-grid[data-moving='true'],
-.binding-grid[data-moving='true'] * {
+.binding-grid[data-moving='move'],
+.binding-grid[data-moving='move'] * {
   cursor: grabbing;
+}
+
+/* 実在のキャラの列をサンドボックスのタブに乗せている間は、離すと複製になることを示す(D-025) */
+.binding-grid[data-moving='copy'],
+.binding-grid[data-moving='copy'] * {
+  cursor: copy;
+}
+
+/* 架空のキャラの名前が空のときの見出し */
+.binding-grid__name[data-empty='true'] {
+  color: var(--binding-grid-empty-name);
 }
 
 /*

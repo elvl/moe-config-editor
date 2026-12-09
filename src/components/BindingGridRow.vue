@@ -58,7 +58,7 @@ function isDuplicate(column: number, key: Key | null): boolean {
     </th>
     <td
       v-for="(cell, columnIndex) in row.cells"
-      :key="cell.folderName"
+      :key="cell.columnId"
       class="binding-grid__cell"
       :data-column="columnIndex"
       :data-row="rowIndex"
@@ -86,7 +86,7 @@ function isDuplicate(column: number, key: Key | null): boolean {
           @mousedown="grid.pressSlot($event, { column: columnIndex, row: rowIndex })"
           @click="
             grid.startCapture(
-              { folderName: cell.folderName, actionId: row.action.id, slot },
+              { columnId: cell.columnId, actionId: row.action.id, slot },
               { column: columnIndex, row: rowIndex },
             )
           "

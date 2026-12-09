@@ -61,6 +61,8 @@
   --binding-grid-new-mark: var(--sys-color-new);
   /* 列を動かしているときに、入る位置を示す線 */
   --binding-grid-drop-indicator: var(--sys-color-primary);
+  /* 名前が空の架空のキャラの見出し(「名前なし」と出す) */
+  --binding-grid-empty-name: var(--sys-color-outline);
   /* 列を動かしている間、マウスについてくる影 */
   --binding-grid-ghost-bg: var(--sys-color-ghost);
   --binding-grid-ghost-border: var(--sys-color-outline);

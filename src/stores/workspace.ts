@@ -4,15 +4,25 @@ import { ACTIONS, type ActionId } from '@/domain/actions'
 import { compareCharacters, parseCharacterFolderName, type Character } from '@/domain/character'
 import { layoutOf, type KeyboardLayout } from '@/domain/keyboard'
 import { boundsOf, pasteTargets, type CellAddress, type CellRange } from '@/domain/grid'
-import { EMPTY_BINDING, sameBinding, type Binding, type Key, type SlotIndex } from '@/domain/keys'
 import {
+  EMPTY_BINDING,
+  sameBinding,
+  withSlot,
+  type Binding,
+  type Key,
+  type SlotIndex,
+} from '@/domain/keys'
+import {
+  addSandboxColumns,
   addTab as addLayoutTab,
   initialLayout,
   moveColumns as moveLayoutColumns,
   nextTabName,
   placeNewColumns,
+  removeSandboxColumns as removeLayoutSandboxColumns,
   removeTab as removeLayoutTab,
   renameTab as renameLayoutTab,
+  sandboxTab,
   type ColumnDestination,
   type ColumnId,
   type Layout,
@@ -20,11 +30,22 @@ import {
   type TabId,
 } from '@/domain/layout'
 import type { Result } from '@/domain/result'
+import {
+  BLANK_SANDBOX_CHARACTER,
+  INITIAL_SANDBOX_COLUMNS,
+  isBlankSandboxCharacter,
+  isSandboxColumn,
+  sandboxColumnId,
+  withSandboxBinding,
+  type SandboxCharacter,
+} from '@/domain/sandbox'
 import { formatClipboard, parseClipboard, type ClipboardParseError } from '@/formats/clipboard'
 import { buildExportArchive, exportArchiveName, type ExportOptions } from '@/formats/export-archive'
 import {
   formatSavedWorkspace,
   parseSavedWorkspace,
+  type SavedSandbox,
+  type SavedWorkspace,
   type SavedWorkspaceParseError,
 } from '@/formats/saved-workspace'
 import {
@@ -53,10 +74,12 @@ export type LoadedCharacter = {
 }
 
 // 編集中の内容。undo の対象になる(architecture.md の 3)。書き換えるときは新しい値を作る。
-// keyconfigs は、列の ID(実在のキャラはフォルダ名)→ keyconfig.ini。読み込めたキャラだけを持つ
+// keyconfigs は、実在のキャラのフォルダ名 → keyconfig.ini。読み込めたキャラだけを持つ。
+// sandbox は、サンドボックスの列の ID → 架空のキャラ。ここにない列は空の列
 export type WorkspaceDocument = {
   keyconfigs: ReadonlyMap<ColumnId, Keyconfig>
   layout: Layout
+  sandbox: ReadonlyMap<ColumnId, SandboxCharacter>
 }
 
 export type WorkspaceLoadState =
@@ -83,22 +106,27 @@ const EMPTY_HISTORY: History = { past: [], future: [] }
 // 貼り付けられなかった理由。クリップボードの文字の形がおかしいか、ゲームに書けないキー名がある
 export type PasteError = ClipboardParseError
 
-// 1つのキャラの、1つの機能の3つの枠をまとめて書き換える指示
-export type BindingChange = { folderName: string; actionId: ActionId; binding: Binding }
+// 1つの列(実在か架空のキャラ)の、1つの機能の3つの枠をまとめて書き換える指示
+export type BindingChange = { columnId: ColumnId; actionId: ActionId; binding: Binding }
 
-// 1つのキャラの、1つの機能の、1つの枠
-export type SlotAddress = { folderName: string; actionId: ActionId; slot: SlotIndex }
+// 1つの列の、1つの機能の、1つの枠
+export type SlotAddress = { columnId: ColumnId; actionId: ActionId; slot: SlotIndex }
 
-// 表の1列。ファイルに行がない機能は bindings に含まれない。
-// changedActions は、読み込んだときと割り当てが違う機能(保存せず、比べて求める)
+// 表の1列。id は列の ID(実在のキャラはフォルダ名)。
+// ok: 読み込めた実在のキャラ。ファイルに行がない機能は bindings に含まれない。
+//   changedActions は、読み込んだときと割り当てが違う機能(保存せず、比べて求める)
+// error: 読み込めなかった実在のキャラ
+// sandbox: サンドボックスの架空のキャラ。bindings にない機能は空き。書き出さないので、変更済みかどうかは持たない
 export type CharacterColumn =
   | {
       kind: 'ok'
+      id: ColumnId
       character: Character
       bindings: ReadonlyMap<ActionId, Binding>
       changedActions: ReadonlySet<ActionId>
     }
-  | { kind: 'error'; character: Character; error: LoadError }
+  | { kind: 'error'; id: ColumnId; character: Character; error: LoadError }
+  | { kind: 'sandbox'; id: ColumnId; name: string; bindings: ReadonlyMap<ActionId, Binding> }
 
 function changedActionsOf(
   bindings: ReadonlyMap<ActionId, Binding>,
@@ -117,15 +145,34 @@ function columnOf(
   { character, keyconfig }: LoadedCharacter,
   document: WorkspaceDocument,
 ): CharacterColumn {
-  if (!keyconfig.ok) return { kind: 'error', character, error: keyconfig.error }
-  const edited = document.keyconfigs.get(character.folderName) ?? keyconfig.value
+  const id = character.folderName
+  if (!keyconfig.ok) return { kind: 'error', id, character, error: keyconfig.error }
+  const edited = document.keyconfigs.get(id) ?? keyconfig.value
   const bindings = readBindings(edited)
   return {
     kind: 'ok',
+    id,
     character,
     bindings,
     changedActions: changedActionsOf(bindings, readBindings(keyconfig.value)),
   }
+}
+
+function sandboxColumnOf(id: ColumnId, document: WorkspaceDocument): CharacterColumn {
+  const { name, bindings } = document.sandbox.get(id) ?? BLANK_SANDBOX_CHARACTER
+  return { kind: 'sandbox', id, name, bindings }
+}
+
+// 何も記憶していないときのサンドボックス。空の列を並べて始める(D-025)
+function initialSandbox(): SavedSandbox {
+  return {
+    columns: Array.from({ length: INITIAL_SANDBOX_COLUMNS }, newSandboxColumnId),
+    characters: new Map(),
+  }
+}
+
+function newSandboxColumnId(): ColumnId {
+  return sandboxColumnId(crypto.randomUUID())
 }
 
 function keyconfigsOf(characters: readonly LoadedCharacter[]): ReadonlyMap<ColumnId, Keyconfig> {
@@ -188,8 +235,8 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   // 開いているタブ。タブの構成はドキュメントにあるが、どれを開いているかは undo の対象にしない
   const activeTabId = ref<TabId | null>(null)
 
-  // すべてのキャラの列。保存せずに読み込んだ内容から求める
-  const allColumns = computed(() => {
+  // すべての実在のキャラの列。保存せずに読み込んだ内容から求める
+  const realColumns = computed(() => {
     const state = loadState.value
     return state.kind === 'loaded'
       ? new Map(
@@ -201,21 +248,45 @@ export const useWorkspaceStore = defineStore('workspace', () => {
       : new Map<ColumnId, CharacterColumn>()
   })
 
-  // 空のタブを開いていても表(とタブ)は出すので、表を出すかどうかはタブの中身ではなくこれで決める
-  const hasCharacters = computed(() => allColumns.value.size > 0)
+  const sandboxColumns = computed(() => {
+    const state = loadState.value
+    return state.kind === 'loaded'
+      ? new Map(
+          state.document.layout.sandbox.map((id) => [id, sandboxColumnOf(id, state.document)]),
+        )
+      : new Map<ColumnId, CharacterColumn>()
+  })
 
+  // 空のタブを開いていても表(とタブ)は出すので、表を出すかどうかはタブの中身ではなくこれで決める
+  const hasCharacters = computed(() => realColumns.value.size > 0)
+
+  // 実在のキャラのタブ
   const tabs = computed(() =>
     loadState.value.kind === 'loaded' ? loadState.value.document.layout.tabs : [],
   )
 
-  // 開いているタブ。消されたなどで見つからなければ、最初のタブ
-  const activeTab = computed(
-    () => tabs.value.find((tab) => tab.id === activeTabId.value) ?? tabs.value[0] ?? null,
+  // サンドボックスの列の並びが変わったときだけ、サンドボックスのタブを作り直す。
+  // タブが同じなら、サンドボックスの表は描き直されない
+  const sandboxOrder = computed<readonly ColumnId[]>(() =>
+    loadState.value.kind === 'loaded' ? loadState.value.document.layout.sandbox : [],
+  )
+  const sandbox = computed(() => sandboxTab(sandboxOrder.value))
+
+  // 画面に並べるすべてのタブ。サンドボックスは最後に固定する(D-025)
+  const allTabs = computed(() =>
+    loadState.value.kind === 'loaded' ? [...tabs.value, sandbox.value] : [],
   )
 
-  // タブの表に並べる列。タブの並び順で、落とした userdata にあるキャラだけ
+  // 開いているタブ。消されたなどで見つからなければ、最初のタブ
+  const activeTab = computed(
+    () => allTabs.value.find((tab) => tab.id === activeTabId.value) ?? allTabs.value[0] ?? null,
+  )
+
+  // タブの表に並べる列。タブの並び順で、落とした userdata にあるキャラと、架空のキャラ
   function columnsOf(tab: Tab): CharacterColumn[] {
-    return tab.columns.flatMap((id) => allColumns.value.get(id) ?? [])
+    return tab.columns.flatMap(
+      (id) => realColumns.value.get(id) ?? sandboxColumns.value.get(id) ?? [],
+    )
   }
 
   // 開いているタブの列。表の操作(選択の位置など)はこの並びで数える
@@ -225,12 +296,12 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     loadState.value.kind === 'loaded' ? loadState.value.newColumns : new Set<ColumnId>(),
   )
 
-  // 記憶していた並びを読む。初回(何も記憶していない)と、読めなかったときは null
-  function readSavedLayout(): Layout | null {
+  // 記憶していた内容を読む。初回(何も記憶していない)と、読めなかったときは null
+  function readSaved(): SavedWorkspace | null {
     const text = storage?.read() ?? null
     if (text === null) return null
     const saved = parseSavedWorkspace(text)
-    if (saved.ok) return saved.value.layout
+    if (saved.ok) return saved.value
     statusLog.post('error', savedLayoutError(saved.error))
     return null
   }
@@ -241,15 +312,16 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     const present = baseline
       .toSorted((a, b) => compareCharacters(a.character, b.character))
       .map(({ character }) => character.folderName)
-    const saved = readSavedLayout()
+    const saved = readSaved()
+    const savedSandbox = saved?.sandbox ?? initialSandbox()
     // 初回は、全部を新しいキャラとして示しても意味がないので、すべて既知として既定の順に並べる(D-024)
     const { layout, added } = saved
-      ? placeNewColumns(saved, present)
-      : { layout: initialLayout(crypto.randomUUID(), present), added: [] }
+      ? placeNewColumns({ tabs: saved.tabs, sandbox: savedSandbox.columns }, present)
+      : { layout: initialLayout(crypto.randomUUID(), present, savedSandbox.columns), added: [] }
     loadState.value = {
       kind: 'loaded',
       baseline,
-      document: { keyconfigs: keyconfigsOf(baseline), layout },
+      document: { keyconfigs: keyconfigsOf(baseline), layout, sandbox: savedSandbox.characters },
       history: EMPTY_HISTORY,
       newColumns: new Set(added),
     }
@@ -262,13 +334,17 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     )
   }
 
-  // タブの構成が変わるたびに記憶する。undo で戻したときも記憶し直す。
+  // タブの構成かサンドボックスの中身が変わるたびに記憶する。undo で戻したときも記憶し直す。
+  // 実在のキャラの割り当てを変えただけでは書かない(ゲームのファイルが正なので記憶しない)。
   // 同期で書くのは、テストで書いた結果をすぐ確かめられるようにするため(書くのは小さな JSON)
   watch(
-    () => (loadState.value.kind === 'loaded' ? loadState.value.document.layout : null),
-    (layout) => {
-      if (!layout || !storage) return
-      const written = storage.write(formatSavedWorkspace({ layout }))
+    [
+      () => (loadState.value.kind === 'loaded' ? loadState.value.document.layout : null),
+      () => (loadState.value.kind === 'loaded' ? loadState.value.document.sandbox : null),
+    ],
+    ([layout, characters]) => {
+      if (!layout || !characters || !storage) return
+      const written = storage.write(formatSavedWorkspace(layout, characters))
       if (!written.ok)
         statusLog.post('error', `タブの構成を記憶できませんでした: ${written.message}`)
     },
@@ -277,11 +353,11 @@ export const useWorkspaceStore = defineStore('workspace', () => {
 
   // 読み込んだときから割り当てを変えたキャラ。どのタブにあるかに関係なく、書き出す対象
   const changedCharacters = computed(() =>
-    [...allColumns.value.values()]
-      .toSorted((a, b) => compareCharacters(a.character, b.character))
+    [...realColumns.value.values()]
       .flatMap((column) =>
         column.kind === 'ok' && column.changedActions.size > 0 ? [column.character] : [],
-      ),
+      )
+      .toSorted(compareCharacters),
   )
 
   // 書き出しても、変更済みのまま残す。展開したかどうかはツールから分からないため(D-020)
@@ -324,29 +400,46 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     }
   }
 
-  function assignSlot({ folderName, actionId, slot }: SlotAddress, key: Key | null) {
+  function assignSlot({ columnId, actionId, slot }: SlotAddress, key: Key | null) {
     commit((document) => {
-      const keyconfig = document.keyconfigs.get(folderName)
+      if (isSandboxColumn(columnId)) {
+        const character = document.sandbox.get(columnId) ?? BLANK_SANDBOX_CHARACTER
+        const binding = character.bindings.get(actionId) ?? EMPTY_BINDING
+        const edited = withSandboxBinding(character, actionId, withSlot(binding, slot, key))
+        return edited === character
+          ? document
+          : { ...document, sandbox: new Map(document.sandbox).set(columnId, edited) }
+      }
+      const keyconfig = document.keyconfigs.get(columnId)
       // 画面は、読み込めたキャラの枠しか入力待ちにしない
-      if (!keyconfig) throw new Error(`編集できないキャラの枠を書き換えようとした: ${folderName}`)
+      if (!keyconfig) throw new Error(`編集できないキャラの枠を書き換えようとした: ${columnId}`)
       const edited = assignKeyconfigSlot(keyconfig, actionId, slot, key)
       return edited === keyconfig
         ? document
-        : { ...document, keyconfigs: new Map(document.keyconfigs).set(folderName, edited) }
+        : { ...document, keyconfigs: new Map(document.keyconfigs).set(columnId, edited) }
     })
   }
 
   // 範囲への貼り付けやクリア。範囲には読み込めなかったキャラの列も入りうるので、それは飛ばす
   function setBindings(changes: readonly BindingChange[]) {
     commit((document) => {
-      let edited = document.keyconfigs
-      for (const { folderName, actionId, binding } of changes) {
-        const keyconfig = edited.get(folderName)
+      let keyconfigs = document.keyconfigs
+      let sandbox = document.sandbox
+      for (const { columnId, actionId, binding } of changes) {
+        if (isSandboxColumn(columnId)) {
+          const character = sandbox.get(columnId) ?? BLANK_SANDBOX_CHARACTER
+          const next = withSandboxBinding(character, actionId, binding)
+          if (next !== character) sandbox = new Map(sandbox).set(columnId, next)
+          continue
+        }
+        const keyconfig = keyconfigs.get(columnId)
         if (!keyconfig) continue
         const next = setBinding(keyconfig, actionId, binding)
-        if (next !== keyconfig) edited = new Map(edited).set(folderName, next)
+        if (next !== keyconfig) keyconfigs = new Map(keyconfigs).set(columnId, next)
       }
-      return edited === document.keyconfigs ? document : { ...document, keyconfigs: edited }
+      return keyconfigs === document.keyconfigs && sandbox === document.sandbox
+        ? document
+        : { ...document, keyconfigs, sandbox }
     })
   }
 
@@ -356,16 +449,14 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     const target = columns.value[column]
     const action = ACTIONS[row]
     // 行がない機能と、読み込めなかったキャラのセルは、すべて空きとして写す
-    if (target?.kind !== 'ok' || !action) return EMPTY_BINDING
+    if (!target || target.kind === 'error' || !action) return EMPTY_BINDING
     return target.bindings.get(action.id) ?? EMPTY_BINDING
   }
 
   function changeAt({ column, row }: CellAddress, binding: Binding): BindingChange[] {
     const target = columns.value[column]
     const action = ACTIONS[row]
-    return target && action
-      ? [{ folderName: target.character.folderName, actionId: action.id, binding }]
-      : []
+    return target && action ? [{ columnId: target.id, actionId: action.id, binding }] : []
   }
 
   function cellsOf(range: CellRange): CellAddress[][] {
@@ -435,6 +526,58 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     editLayout((layout) => moveLayoutColumns(layout, columns, destination))
   }
 
+  // --- サンドボックス(D-025) ---
+
+  function addSandboxColumn() {
+    editLayout((layout) => addSandboxColumns(layout, [newSandboxColumnId()]))
+  }
+
+  // 消すのに確認はしない。undo で戻せるため
+  function removeSandboxColumns(ids: readonly ColumnId[]) {
+    commit((document) => {
+      const layout = removeLayoutSandboxColumns(document.layout, ids)
+      if (layout === document.layout) return document
+      const sandbox = new Map(document.sandbox)
+      for (const id of ids) sandbox.delete(id)
+      return { ...document, layout, sandbox }
+    })
+  }
+
+  // 名前は空でもよい(D-025)
+  function renameSandboxCharacter(id: ColumnId, name: string) {
+    commit((document) => {
+      const character = document.sandbox.get(id) ?? BLANK_SANDBOX_CHARACTER
+      if (!isSandboxColumn(id) || character.name === name) return document
+      return { ...document, sandbox: new Map(document.sandbox).set(id, { ...character, name }) }
+    })
+  }
+
+  // 実在のキャラのキーと名前を、サンドボックスの空の列に前から順に写す。空の列が足りなければ足す。
+  // サーバーは架空のキャラにはないので写さない。読み込めなかったキャラは写さない
+  function duplicateToSandbox(ids: readonly ColumnId[]) {
+    const sources = ids.flatMap((id) => {
+      const column = realColumns.value.get(id)
+      return column?.kind === 'ok' ? [column] : []
+    })
+    if (sources.length === 0) return
+    commit((document) => {
+      const blanks = document.layout.sandbox.filter((id) =>
+        isBlankSandboxCharacter(document.sandbox.get(id) ?? BLANK_SANDBOX_CHARACTER),
+      )
+      const added = Array.from({ length: Math.max(0, sources.length - blanks.length) }, () =>
+        newSandboxColumnId(),
+      )
+      const targets = [...blanks, ...added]
+      const sandbox = new Map(document.sandbox)
+      sources.forEach(({ character, bindings }, index) => {
+        const target = targets[index]
+        if (target) sandbox.set(target, { name: character.name, bindings })
+      })
+      return { ...document, layout: addSandboxColumns(document.layout, added), sandbox }
+    })
+    statusLog.post('info', `${sources.length} キャラをサンドボックスに複製しました`)
+  }
+
   const canUndo = computed(
     () => loadState.value.kind === 'loaded' && loadState.value.history.past.length > 0,
   )
@@ -487,6 +630,8 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     connectStorage,
     hasCharacters,
     tabs,
+    allTabs,
+    sandboxTab: sandbox,
     activeTab,
     columnsOf,
     columns,
@@ -496,6 +641,10 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     renameTab,
     removeTab,
     moveColumns,
+    addSandboxColumn,
+    removeSandboxColumns,
+    renameSandboxCharacter,
+    duplicateToSandbox,
     changedCharacters,
     load,
     loadDropped,

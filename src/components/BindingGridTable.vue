@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { SERVER_ABBREVIATIONS } from '@/domain/character'
 import { columnHeaderSelection, dropEdge } from '@/domain/grid'
-import type { Tab } from '@/domain/layout'
+import type { ColumnId, Tab } from '@/domain/layout'
 import BindingGridRow from '@/components/BindingGridRow.vue'
 import type { GridInteraction } from '@/components/useGridInteraction'
 import { useGridRows } from '@/components/useGridRows'
@@ -16,6 +16,31 @@ const props = defineProps<{ tab: Tab; active: boolean; grid: GridInteraction }>(
 const workspace = useWorkspaceStore()
 const columns = computed(() => workspace.columnsOf(props.tab))
 const rows = useGridRows(() => columns.value)
+
+// 名前を書き換えている最中の架空のキャラ。書き換えは画面だけの一時的な状態なのでストアには置かない
+const renaming = ref<{ id: ColumnId; name: string } | null>(null)
+const nameInput = ref<HTMLInputElement[]>([])
+
+async function startRename(id: ColumnId, name: string) {
+  renaming.value = { id, name }
+  await nextTick()
+  nameInput.value[0]?.select()
+}
+
+// 架空のキャラの名前は空でもよい(D-025)
+function finishRename() {
+  const editing = renaming.value
+  if (!editing) return
+  renaming.value = null
+  workspace.renameSandboxCharacter(editing.id, editing.name.trim())
+}
+
+// 入力欄のキーは、表の操作(矢印での選択の移動、Backspace でのクリアなど)に渡さない
+function onNameKeydown(event: KeyboardEvent) {
+  event.stopPropagation()
+  if (event.key === 'Enter') finishRename()
+  if (event.key === 'Escape') renaming.value = null
+}
 
 function errorMessage(error: LoadError): string {
   switch (error.kind) {
@@ -71,7 +96,7 @@ const duplicates = computed(() => (props.active ? props.grid.duplicates.value : 
         <th class="binding-grid__corner" scope="col">機能</th>
         <th
           v-for="(column, columnIndex) in columns"
-          :key="column.character.folderName"
+          :key="column.id"
           class="binding-grid__character"
           scope="col"
           :data-column="columnIndex"
@@ -79,18 +104,41 @@ const duplicates = computed(() => (props.active ? props.grid.duplicates.value : 
           :aria-selected="columnSelection(columnIndex) === 'full'"
           :data-state="column.kind"
           :data-changed="column.kind === 'ok' && column.changedActions.size > 0"
-          :data-new="workspace.newColumns.has(column.character.folderName)"
+          :data-new="workspace.newColumns.has(column.id)"
           :data-drop-edge="dropEdge(dropBefore, columnIndex, columns.length) ?? undefined"
           @mousedown="grid.pressColumnHeader($event, columnIndex)"
           @mouseenter="grid.enter({ column: columnIndex })"
+          @dblclick="column.kind === 'sandbox' && startRename(column.id, column.name)"
         >
-          <span class="binding-grid__server">{{
-            SERVER_ABBREVIATIONS[column.character.server]
-          }}</span>
-          <span class="binding-grid__name">{{ column.character.name }}</span>
-          <span v-if="column.kind === 'error'" class="binding-grid__error">{{
-            errorMessage(column.error)
-          }}</span>
+          <template v-if="column.kind === 'sandbox'">
+            <!-- 入力欄の操作は、表の選択やコピーと貼り付けに渡さない -->
+            <input
+              v-if="renaming?.id === column.id"
+              ref="nameInput"
+              v-model="renaming.name"
+              class="binding-grid__name-input"
+              aria-label="架空のキャラの名前"
+              @keydown="onNameKeydown"
+              @blur="finishRename"
+              @mousedown.stop
+              @copy.stop
+              @cut.stop
+              @paste.stop
+            />
+            <!-- 名前は空でもよいが、見出しが空だと列を見分けにくいので、空であることを示す -->
+            <span v-else class="binding-grid__name" :data-empty="column.name === ''">{{
+              column.name === '' ? '名前なし' : column.name
+            }}</span>
+          </template>
+          <template v-else>
+            <span class="binding-grid__server">{{
+              SERVER_ABBREVIATIONS[column.character.server]
+            }}</span>
+            <span class="binding-grid__name">{{ column.character.name }}</span>
+            <span v-if="column.kind === 'error'" class="binding-grid__error">{{
+              errorMessage(column.error)
+            }}</span>
+          </template>
         </th>
       </tr>
     </thead>

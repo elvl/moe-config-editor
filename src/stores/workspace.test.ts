@@ -42,7 +42,7 @@ describe('userdata の読み込み', () => {
 
   test('全サーバーのキャラを、サーバー D、P、E の順、その中は名前順に並べる', async () => {
     const store = await loaded(fixtures())
-    expect(store.columns.map(({ character }) => character.folderName)).toEqual([
+    expect(store.columns.map(({ id }) => id)).toEqual([
       'DIAMOND_Q.uaternion_',
       'PEARL_L.ateefah_',
       'PEARL_L.lewellyn_',
@@ -78,19 +78,19 @@ describe('userdata の読み込み', () => {
     })
     expect(
       store.columns.map((column) => [
-        column.character.name,
-        column.kind === 'ok' ? 'ok' : column.error.kind,
+        column.id,
+        column.kind === 'error' ? column.error.kind : column.kind,
       ]),
     ).toEqual([
-      ['Broken', 'missing-header'],
-      ['Llewellyn', 'ok'],
-      ['Missing', 'missing'],
+      ['PEARL_B.roken_', 'missing-header'],
+      ['PEARL_L.lewellyn_', 'ok'],
+      ['PEARL_M.issing_', 'missing'],
     ])
   })
 
   test('各列は、機能ごとに割り当てたキーを持つ', async () => {
     const store = await loaded(fixtures())
-    const llewellyn = store.columns.find(({ character }) => character.name === 'Llewellyn')
+    const llewellyn = store.columns.find(({ id }) => id === 'PEARL_L.lewellyn_')
     expect(llewellyn?.kind === 'ok' && llewellyn.bindings.get('targetaction')).toEqual([
       '4',
       '5',
@@ -111,34 +111,36 @@ describe('枠の編集', () => {
   })
 
   function okColumn(store: ReturnType<typeof useWorkspaceStore>, name: string) {
-    const column = store.columns.find(({ character }) => character.name === name)
+    const column = store.columns.find(
+      (candidate) => candidate.kind === 'ok' && candidate.character.name === name,
+    )
     if (column?.kind !== 'ok') throw new Error(`読み込めていない: ${name}`)
     return column
   }
 
   test('枠にキーを割り当てると、その列の割り当てが変わる', async () => {
     const store = await loaded(fixtures())
-    store.assignSlot({ folderName: 'PEARL_L.lewellyn_', actionId: 'targetaction', slot: 2 }, 'a')
+    store.assignSlot({ columnId: 'PEARL_L.lewellyn_', actionId: 'targetaction', slot: 2 }, 'a')
     expect(okColumn(store, 'Llewellyn').bindings.get('targetaction')).toEqual(['4', '5', 'a'])
   })
 
   test('null を割り当てると、その枠を空きにする', async () => {
     const store = await loaded(fixtures())
-    store.assignSlot({ folderName: 'PEARL_L.lewellyn_', actionId: 'targetaction', slot: 0 }, null)
+    store.assignSlot({ columnId: 'PEARL_L.lewellyn_', actionId: 'targetaction', slot: 0 }, null)
     expect(okColumn(store, 'Llewellyn').bindings.get('targetaction')).toEqual([null, '5', null])
   })
 
   test('読み込んだときと割り当てが違う機能だけを、変更済みとする', async () => {
     const store = await loaded(fixtures())
     expect(okColumn(store, 'Llewellyn').changedActions).toEqual(new Set())
-    store.assignSlot({ folderName: 'PEARL_L.lewellyn_', actionId: 'targetaction', slot: 2 }, 'a')
+    store.assignSlot({ columnId: 'PEARL_L.lewellyn_', actionId: 'targetaction', slot: 2 }, 'a')
     expect(okColumn(store, 'Llewellyn').changedActions).toEqual(new Set(['targetaction']))
     expect(okColumn(store, 'Quaternion').changedActions).toEqual(new Set())
   })
 
   test('割り当てを元に戻すと、変更済みではなくなる', async () => {
     const store = await loaded(fixtures())
-    const address = { folderName: 'PEARL_L.lewellyn_', actionId: 'targetaction', slot: 2 } as const
+    const address = { columnId: 'PEARL_L.lewellyn_', actionId: 'targetaction', slot: 2 } as const
     store.assignSlot(address, 'a')
     store.assignSlot(address, null)
     expect(okColumn(store, 'Llewellyn').changedActions).toEqual(new Set())
@@ -147,7 +149,7 @@ describe('枠の編集', () => {
   test('ファイルに行がない機能にキーを割り当てると、その機能の割り当てが現れ、変更済みになる', async () => {
     const store = await loaded(fixtures())
     // Zeephyr は古い形式で、ショートカット2 の行がない
-    store.assignSlot({ folderName: 'EMERALD_Z.eephyr_', actionId: 'actionscut2_1', slot: 0 }, 'q')
+    store.assignSlot({ columnId: 'EMERALD_Z.eephyr_', actionId: 'actionscut2_1', slot: 0 }, 'q')
     const zeephyr = okColumn(store, 'Zeephyr')
     expect(zeephyr.bindings.get('actionscut2_1')).toEqual(['q', null, null])
     expect(zeephyr.changedActions).toEqual(new Set(['actionscut2_1']))
@@ -156,7 +158,7 @@ describe('枠の編集', () => {
   test('読み込めなかったキャラの枠を書き換えようとするのはバグなので、例外にする', async () => {
     const store = await loaded({ 'PEARL_B.roken_': brokenKeyconfig })
     expect(() => {
-      store.assignSlot({ folderName: 'PEARL_B.roken_', actionId: 'jump', slot: 0 }, 'a')
+      store.assignSlot({ columnId: 'PEARL_B.roken_', actionId: 'jump', slot: 0 }, 'a')
     }).toThrow()
   })
 })
@@ -171,14 +173,14 @@ describe('書き出し', () => {
   test('割り当てを変えたキャラだけを、変更したキャラとする', async () => {
     const store = await loaded(fixtures())
     expect(store.changedCharacters).toEqual([])
-    store.assignSlot({ folderName: 'PEARL_L.lewellyn_', actionId: 'targetaction', slot: 2 }, 'a')
+    store.assignSlot({ columnId: 'PEARL_L.lewellyn_', actionId: 'targetaction', slot: 2 }, 'a')
     expect(store.changedCharacters.map(({ name }) => name)).toEqual(['Llewellyn'])
   })
 
   test('変更したキャラの keyconfig.ini だけを入れ、変えていない行は元のバイト列のまま', async () => {
     const original = fixtures()['PEARL_L.lewellyn_'] ?? new Uint8Array()
     const store = await loaded(fixtures())
-    store.assignSlot({ folderName: 'PEARL_L.lewellyn_', actionId: 'targetaction', slot: 2 }, 'a')
+    store.assignSlot({ columnId: 'PEARL_L.lewellyn_', actionId: 'targetaction', slot: 2 }, 'a')
     const { fileName, bytes } = store.buildExport({ includeBackup: false, exportedAt })
     expect(fileName).toBe('moe-keyconfig-20261209-153005.zip')
     const entries = unzipSync(bytes)
@@ -192,7 +194,7 @@ describe('書き出し', () => {
   test('バックアップを入れるなら、読み込んだときのファイルをそのまま入れる', async () => {
     const original = fixtures()['PEARL_L.lewellyn_']
     const store = await loaded(fixtures())
-    store.assignSlot({ folderName: 'PEARL_L.lewellyn_', actionId: 'targetaction', slot: 2 }, 'a')
+    store.assignSlot({ columnId: 'PEARL_L.lewellyn_', actionId: 'targetaction', slot: 2 }, 'a')
     const entries = unzipSync(store.buildExport({ includeBackup: true, exportedAt }).bytes)
     expect(entries['backup/20261209-153005/PEARL_L.lewellyn_/keyconfig.ini']).toEqual(original)
   })
@@ -200,7 +202,7 @@ describe('書き出し', () => {
   test('書き出しても、変更したキャラは変更済みのまま残す', async () => {
     // 展開したかどうかはツールから分からない。展開した後に userdata を落とし直せば最新になる(D-020)
     const store = await loaded(fixtures())
-    store.assignSlot({ folderName: 'PEARL_L.lewellyn_', actionId: 'targetaction', slot: 2 }, 'a')
+    store.assignSlot({ columnId: 'PEARL_L.lewellyn_', actionId: 'targetaction', slot: 2 }, 'a')
     store.buildExport({ includeBackup: true, exportedAt })
     expect(store.changedCharacters.map(({ name }) => name)).toEqual(['Llewellyn'])
   })
@@ -216,7 +218,9 @@ describe('範囲の書き換えと undo/redo', () => {
     name: string,
     actionId: ActionId,
   ) {
-    const column = store.columns.find(({ character }) => character.name === name)
+    const column = store.columns.find(
+      (candidate) => candidate.kind === 'ok' && candidate.character.name === name,
+    )
     return column?.kind === 'ok' ? column.bindings.get(actionId) : undefined
   }
 
@@ -226,8 +230,8 @@ describe('範囲の書き換えと undo/redo', () => {
   test('複数のセルを、1回の操作で書き換える', async () => {
     const store = await loaded(fixtures())
     store.setBindings([
-      { folderName: llewellyn, actionId: 'jump', binding: ['a', null, null] },
-      { folderName: quaternion, actionId: 'jump', binding: ['b', null, null] },
+      { columnId: llewellyn, actionId: 'jump', binding: ['a', null, null] },
+      { columnId: quaternion, actionId: 'jump', binding: ['b', null, null] },
     ])
     expect(bindingOf(store, 'Llewellyn', 'jump')).toEqual(['a', null, null])
     expect(bindingOf(store, 'Quaternion', 'jump')).toEqual(['b', null, null])
@@ -236,8 +240,8 @@ describe('範囲の書き換えと undo/redo', () => {
   test('読み込めなかったキャラのセルは、書き換えずに飛ばす', async () => {
     const store = await loaded({ ...fixtures(), 'PEARL_B.roken_': brokenKeyconfig })
     store.setBindings([
-      { folderName: 'PEARL_B.roken_', actionId: 'jump', binding: ['a', null, null] },
-      { folderName: llewellyn, actionId: 'jump', binding: ['a', null, null] },
+      { columnId: 'PEARL_B.roken_', actionId: 'jump', binding: ['a', null, null] },
+      { columnId: llewellyn, actionId: 'jump', binding: ['a', null, null] },
     ])
     expect(bindingOf(store, 'Llewellyn', 'jump')).toEqual(['a', null, null])
   })
@@ -246,8 +250,8 @@ describe('範囲の書き換えと undo/redo', () => {
     const store = await loaded(fixtures())
     const before = bindingOf(store, 'Llewellyn', 'jump')
     store.setBindings([
-      { folderName: llewellyn, actionId: 'jump', binding: ['a', null, null] },
-      { folderName: quaternion, actionId: 'jump', binding: ['b', null, null] },
+      { columnId: llewellyn, actionId: 'jump', binding: ['a', null, null] },
+      { columnId: quaternion, actionId: 'jump', binding: ['b', null, null] },
     ])
     store.undo()
     expect(bindingOf(store, 'Llewellyn', 'jump')).toEqual(before)
@@ -260,29 +264,29 @@ describe('範囲の書き換えと undo/redo', () => {
 
   test('1つの枠への入力も、1回の操作として戻せる', async () => {
     const store = await loaded(fixtures())
-    store.assignSlot({ folderName: llewellyn, actionId: 'targetaction', slot: 0 }, 'a')
-    store.assignSlot({ folderName: llewellyn, actionId: 'targetaction', slot: 1 }, 'b')
+    store.assignSlot({ columnId: llewellyn, actionId: 'targetaction', slot: 0 }, 'a')
+    store.assignSlot({ columnId: llewellyn, actionId: 'targetaction', slot: 1 }, 'b')
     store.undo()
     expect(bindingOf(store, 'Llewellyn', 'targetaction')).toEqual(['a', '5', null])
   })
 
   test('割り当てが変わらない操作は、履歴に積まない', async () => {
     const store = await loaded(fixtures())
-    store.assignSlot({ folderName: llewellyn, actionId: 'targetaction', slot: 0 }, '4')
+    store.assignSlot({ columnId: llewellyn, actionId: 'targetaction', slot: 0 }, '4')
     expect(store.canUndo).toBe(false)
   })
 
   test('undo の後に新しい操作をすると、redo できなくなる', async () => {
     const store = await loaded(fixtures())
-    store.assignSlot({ folderName: llewellyn, actionId: 'targetaction', slot: 0 }, 'a')
+    store.assignSlot({ columnId: llewellyn, actionId: 'targetaction', slot: 0 }, 'a')
     store.undo()
-    store.assignSlot({ folderName: llewellyn, actionId: 'targetaction', slot: 0 }, 'b')
+    store.assignSlot({ columnId: llewellyn, actionId: 'targetaction', slot: 0 }, 'b')
     expect(store.canRedo).toBe(false)
   })
 
   test('読み込み直すと、履歴は消える', async () => {
     const store = await loaded(fixtures())
-    store.assignSlot({ folderName: llewellyn, actionId: 'targetaction', slot: 0 }, 'a')
+    store.assignSlot({ columnId: llewellyn, actionId: 'targetaction', slot: 0 }, 'a')
     await store.load(createMemoryUserdataSource(fixtures()))
     expect(store.canUndo).toBe(false)
   })
@@ -353,7 +357,7 @@ describe('タブと、タブの構成の記憶', () => {
   }
 
   function folderNames(store: ReturnType<typeof useWorkspaceStore>) {
-    return store.columns.map(({ character }) => character.folderName)
+    return store.columns.map(({ id }) => id)
   }
 
   function messages() {
@@ -374,9 +378,12 @@ describe('タブと、タブの構成の記憶', () => {
     expect(store.newColumns.size).toBe(0)
     expect(messages()).toEqual([{ level: 'info', message: '14 キャラを読み込みました' }])
     expect(JSON.parse(storage.saved() ?? 'null')).toMatchObject({
-      version: 1,
+      version: 2,
       tabs: [{ columns: folderNames(store) }],
+      // サンドボックスは空の列を並べて始め、空の列の中身は記憶しない
+      sandbox: { columns: store.sandboxTab.columns, characters: [] },
     })
+    expect(store.sandboxTab.columns).toHaveLength(10)
   })
 
   test('記憶していた並びになかったキャラは、最初のタブの先頭に既定の順で加え、新しいキャラとして示す', async () => {
@@ -418,7 +425,7 @@ describe('タブと、タブの構成の記憶', () => {
     const first = store.columns[0]
     if (first?.kind !== 'ok') throw new Error('先頭のキャラが読めていない')
     store.assignSlot(
-      { folderName: first.character.folderName, actionId: 'targetaction', slot: 2 },
+      { columnId: first.character.folderName, actionId: 'targetaction', slot: 2 },
       'a',
     )
     store.addTab()
@@ -477,5 +484,127 @@ describe('タブと、タブの構成の記憶', () => {
     expect(store.canUndo).toBe(true)
     store.undo()
     expect(store.tabs[0]?.name).toBe('タブ 1')
+  })
+})
+
+describe('サンドボックス', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+  })
+
+  async function loadedWith(storage = createMemoryPreferenceStorage()) {
+    useWorkspaceStore().connectStorage(storage)
+    const store = await loaded(fixtures())
+    store.selectTab(store.sandboxTab.id)
+    return store
+  }
+
+  function sandboxColumns(store: ReturnType<typeof useWorkspaceStore>) {
+    return store.columns.flatMap((column) => (column.kind === 'sandbox' ? [column] : []))
+  }
+
+  function savedSandbox(storage: ReturnType<typeof createMemoryPreferenceStorage>) {
+    return JSON.parse(storage.saved() ?? 'null').sandbox
+  }
+
+  test('サンドボックスのタブは最後にあり、空の架空のキャラが10列並ぶ', async () => {
+    const store = await loadedWith()
+    expect(store.allTabs.at(-1)?.id).toBe(store.sandboxTab.id)
+    expect(sandboxColumns(store)).toHaveLength(10)
+    expect(
+      sandboxColumns(store).every(({ name, bindings }) => name === '' && bindings.size === 0),
+    ).toBe(true)
+  })
+
+  test('架空のキャラにキーを割り当てると記憶し、書き出しの対象にはならない。undo で戻せる', async () => {
+    const storage = createMemoryPreferenceStorage()
+    const store = await loadedWith(storage)
+    const [first] = store.sandboxTab.columns
+    if (!first) throw new Error('列がない')
+    store.assignSlot({ columnId: first, actionId: 'jump', slot: 0 }, 'SPACE')
+    expect(sandboxColumns(store)[0]?.bindings.get('jump')).toEqual(['SPACE', null, null])
+    expect(savedSandbox(storage).characters).toEqual([
+      { id: first, name: '', bindings: { jump: ['SPACE', null, null] } },
+    ])
+    expect(store.changedCharacters).toEqual([])
+    store.undo()
+    expect(savedSandbox(storage).characters).toEqual([])
+  })
+
+  test('名前を付け、記憶した内容は次に読み込んだときに戻る', async () => {
+    const storage = createMemoryPreferenceStorage()
+    const store = await loadedWith(storage)
+    const [, second] = store.sandboxTab.columns
+    if (!second) throw new Error('列がない')
+    store.renameSandboxCharacter(second, 'テンプレ')
+    store.assignSlot({ columnId: second, actionId: 'jump', slot: 1 }, 'a')
+
+    setActivePinia(createPinia())
+    const reloaded = await loadedWith(storage)
+    expect(reloaded.sandboxTab.columns).toEqual(store.sandboxTab.columns)
+    expect(sandboxColumns(reloaded)[1]).toMatchObject({ name: 'テンプレ' })
+    expect(sandboxColumns(reloaded)[1]?.bindings.get('jump')).toEqual([null, 'a', null])
+  })
+
+  test('列を足すと末尾に空の列が増え、選んだ列を消せる。消しても undo で戻せる', async () => {
+    const store = await loadedWith()
+    store.addSandboxColumn()
+    expect(store.sandboxTab.columns).toHaveLength(11)
+    const [first, second] = store.sandboxTab.columns
+    if (!first || !second) throw new Error('列がない')
+    store.renameSandboxCharacter(first, '消す')
+    store.removeSandboxColumns([first, second])
+    expect(store.sandboxTab.columns).toHaveLength(9)
+    store.undo()
+    expect(store.sandboxTab.columns.slice(0, 2)).toEqual([first, second])
+    expect(sandboxColumns(store)[0]?.name).toBe('消す')
+  })
+
+  test('実在のキャラを複製すると、キーと名前を空の列に前から写す。空の列が足りなければ足す', async () => {
+    const store = await loadedWith()
+    const [first] = store.sandboxTab.columns
+    if (!first) throw new Error('列がない')
+    store.renameSandboxCharacter(first, '使用中')
+    const real = store.tabs[0]?.columns ?? []
+    store.duplicateToSandbox(real)
+    const columns = sandboxColumns(store)
+    // 使っている1列目は飛ばし、残りの空の9列と、足した列に写す
+    expect(columns).toHaveLength(1 + real.length)
+    expect(columns[0]?.name).toBe('使用中')
+    expect(columns[1]?.name).toBe('Quaternion')
+    const llewellyn = columns.find(({ name }) => name === 'Llewellyn')
+    expect(llewellyn?.bindings.get('targetaction')).toEqual(['4', '5', null])
+    expect(useStatusLogStore().entries.at(-1)?.message).toBe(
+      '14 キャラをサンドボックスに複製しました',
+    )
+    // 1回の undo で、写したものも足した列も戻る
+    store.undo()
+    expect(sandboxColumns(store)).toHaveLength(10)
+  })
+
+  test('実在のキャラの列を丸ごとコピーして架空のキャラに貼ると、キーだけが写る', async () => {
+    const store = await loadedWith()
+    store.selectTab(store.tabs[0]?.id ?? '')
+    const all = { rows: ACTIONS.length - 1 }
+    const llewellynIndex = store.columns.findIndex(({ id }) => id === 'PEARL_L.lewellyn_')
+    const copied = store.copyRange(
+      cellRange({ column: llewellynIndex, row: 0 }, { column: llewellynIndex, row: all.rows }),
+    )
+    store.selectTab(store.sandboxTab.id)
+    store.pasteRange(cellRange({ column: 0, row: 0 }, { column: 0, row: all.rows }), copied)
+    expect(sandboxColumns(store)[0]?.name).toBe('')
+    expect(sandboxColumns(store)[0]?.bindings.get('targetaction')).toEqual(['4', '5', null])
+  })
+
+  test('前の形式で記憶していたときは、タブの構成はそのままで、サンドボックスは空の列で始める', async () => {
+    const storage = createMemoryPreferenceStorage(
+      JSON.stringify({
+        version: 1,
+        tabs: [{ id: 't1', name: 'メイン', columns: ['EMERALD_N.ur_'] }],
+      }),
+    )
+    const store = await loadedWith(storage)
+    expect(store.tabs[0]?.name).toBe('メイン')
+    expect(sandboxColumns(store)).toHaveLength(10)
   })
 })

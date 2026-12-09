@@ -42,7 +42,7 @@ function cancelRename() {
         class="tab-bar__item"
         :data-drop-target="grid.dropTab.value === tab.id"
         @mouseenter="grid.enterTab(tab.id)"
-        @mouseleave="grid.leaveTab(tab.id)"
+        @mouseleave="grid.leaveTab()"
       >
         <input
           v-if="renaming?.id === tab.id"
@@ -74,6 +74,24 @@ function cancelRename() {
           @click="workspace.removeTab(tab.id)"
         >
           ×
+        </button>
+      </div>
+      <!-- サンドボックスは1つだけで、消せず、最後に固定する。名前も変えない(D-025) -->
+      <div
+        class="tab-bar__item"
+        data-sandbox="true"
+        :data-drop-target="grid.dropTab.value === workspace.sandboxTab.id"
+        @mouseenter="grid.enterTab(workspace.sandboxTab.id)"
+        @mouseleave="grid.leaveTab()"
+      >
+        <button
+          type="button"
+          role="tab"
+          class="tab-bar__tab"
+          :aria-selected="workspace.activeTab?.id === workspace.sandboxTab.id"
+          @click="workspace.selectTab(workspace.sandboxTab.id)"
+        >
+          {{ workspace.sandboxTab.name }}
         </button>
       </div>
     </div>

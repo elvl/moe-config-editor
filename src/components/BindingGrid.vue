@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, useTemplateRef } from 'vue'
+import { SANDBOX_TAB_ID } from '@/domain/layout'
 import BindingGridTable from '@/components/BindingGridTable.vue'
 import TabBar from '@/components/TabBar.vue'
 import { useGridInteraction } from '@/components/useGridInteraction'
@@ -14,10 +15,12 @@ const activeScroller = computed(
 )
 
 const grid = useGridInteraction(useTemplateRef('root'), activeScroller)
+
+const inSandbox = computed(() => workspace.activeTab?.id === SANDBOX_TAB_ID)
 </script>
 
 <template>
-  <section ref="root" class="binding-grid" :data-moving="grid.movingColumns.value">
+  <section ref="root" class="binding-grid" :data-moving="grid.movingEffect.value ?? undefined">
     <TabBar :grid="grid" />
     <div class="binding-grid__toolbar">
       <!-- ゲームのボタンは押している間だけ強調するが、ここでは押すたびに切り替える(D-022) -->
@@ -29,6 +32,24 @@ const grid = useGridInteraction(useTemplateRef('root'), activeScroller)
       >
         重複キー
       </button>
+      <!-- サンドボックスの列は足したり消したりできる(D-025)。消すのに確認はしない(undo で戻せる) -->
+      <template v-if="inSandbox">
+        <button
+          type="button"
+          class="binding-grid__add-column"
+          @click="workspace.addSandboxColumn()"
+        >
+          列を足す
+        </button>
+        <button
+          type="button"
+          class="binding-grid__remove-columns"
+          :disabled="grid.wholeSelectedColumns.value.length === 0"
+          @click="workspace.removeSandboxColumns(grid.wholeSelectedColumns.value)"
+        >
+          選んだ列を消す
+        </button>
+      </template>
       <p v-if="grid.notice.value" class="binding-grid__notice" role="alert">
         {{ grid.notice.value }}
       </p>
@@ -39,7 +60,7 @@ const grid = useGridInteraction(useTemplateRef('root'), activeScroller)
     -->
     <div class="binding-grid__sheets">
       <div
-        v-for="tab in workspace.tabs"
+        v-for="tab in workspace.allTabs"
         :key="tab.id"
         ref="scrollers"
         class="binding-grid__scroller"

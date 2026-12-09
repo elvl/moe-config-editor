@@ -14,7 +14,7 @@ import {
 } from '@/domain/grid'
 import { interpretKeyboard, interpretMouse, type PressOutcome } from '@/domain/keyboard'
 import { duplicateKeys } from '@/domain/keys'
-import type { TabId } from '@/domain/layout'
+import { SANDBOX_TAB_ID, type ColumnId, type TabId } from '@/domain/layout'
 import { useEdgeScroll, visibleArea, type Point } from '@/components/useEdgeScroll'
 import { useWorkspaceStore, type PasteError, type SlotAddress } from '@/stores/workspace'
 
@@ -47,6 +47,8 @@ export type ColumnDrop =
   | { kind: 'before'; column: number }
   // 別のタブに移す
   | { kind: 'tab'; tabId: TabId }
+  // 実在のキャラの列を、サンドボックスに複製する(D-025)
+  | { kind: 'sandbox' }
 
 // マウスのボタンを押していない間の状態
 type SettledMode =
@@ -63,7 +65,7 @@ const ARROW_KEYS: Readonly<Record<string, Direction>> = {
 }
 
 function sameAddress(a: SlotAddress, b: SlotAddress): boolean {
-  return a.folderName === b.folderName && a.actionId === b.actionId && a.slot === b.slot
+  return a.columnId === b.columnId && a.actionId === b.actionId && a.slot === b.slot
 }
 
 // [start, end] を、見える範囲 [viewStart, viewEnd] に入れるのに要るスクロール量。入っていれば 0
@@ -324,6 +326,10 @@ export function useGridInteraction(
     return spansAllRows(bounds, size.value.rows) && bounds.left <= column && column <= bounds.right
   }
 
+  function columnIdsIn(left: number, right: number): ColumnId[] {
+    return workspace.columns.slice(left, right + 1).map(({ id }) => id)
+  }
+
   // 動かす列の見出しの位置から、影の幅と、つかんだ位置を測る
   function gripOf(range: CellRange, x: number) {
     const { left, right } = boundsOf(range)
@@ -343,25 +349,28 @@ export function useGridInteraction(
     return { kind: 'stay' }
   }
 
+  // 実在のキャラをサンドボックスに持っていけば複製になる。サンドボックスの列は、実在のキャラのタブには持っていけない
+  function dropOnTab(tabId: TabId): ColumnDrop {
+    const fromSandbox = workspace.activeTab?.id === SANDBOX_TAB_ID
+    if (tabId === workspace.activeTab?.id || fromSandbox) return { kind: 'stay' }
+    return tabId === SANDBOX_TAB_ID ? { kind: 'sandbox' } : { kind: 'tab', tabId }
+  }
+
   function enterTab(tabId: TabId) {
     if (mode.value.kind !== 'moving') return
-    const drop: ColumnDrop =
-      tabId === workspace.activeTab?.id ? { kind: 'stay' } : { kind: 'tab', tabId }
-    mode.value = { ...mode.value, drop }
+    mode.value = { ...mode.value, drop: dropOnTab(tabId) }
   }
 
   // タブから出たら、そのタブには移さない。表に戻れば、乗った列で入れる位置が決まり直す
-  function leaveTab(tabId: TabId) {
+  function leaveTab() {
     if (mode.value.kind !== 'moving') return
-    if (mode.value.drop.kind === 'tab' && mode.value.drop.tabId === tabId)
+    if (mode.value.drop.kind === 'tab' || mode.value.drop.kind === 'sandbox')
       mode.value = { ...mode.value, drop: { kind: 'stay' } }
   }
 
   function dropColumns({ range, pressed, drop }: Extract<GridMode, { kind: 'moving' }>) {
     const { left, right } = boundsOf(range)
-    const moving = workspace.columns
-      .slice(left, right + 1)
-      .map(({ character }) => character.folderName)
+    const moving = columnIdsIn(left, right)
     const activeTabId = workspace.activeTab?.id
     switch (drop.kind) {
       case 'none':
@@ -372,7 +381,7 @@ export function useGridInteraction(
         return
       case 'before': {
         if (activeTabId === undefined) return
-        const before = workspace.columns[drop.column]?.character.folderName ?? null
+        const before = workspace.columns[drop.column]?.id ?? null
         workspace.moveColumns(moving, { tabId: activeTabId, before })
         // 動かした先の列を選び直す。続けて動かしたり、コピーしたりできるように
         const newLeft = drop.column > right ? drop.column - moving.length : drop.column
@@ -386,6 +395,11 @@ export function useGridInteraction(
         // 移した列はこのタブからなくなるので、選択は残さない(並びが変わった時点で解ける)
         workspace.moveColumns(moving, { tabId: drop.tabId, before: null })
         return
+      case 'sandbox':
+        // 複製なので、元の列はこのタブに残り、選択もそのまま
+        workspace.duplicateToSandbox(moving)
+        mode.value = { kind: 'selected', range }
+        return
     }
   }
 
@@ -395,7 +409,10 @@ export function useGridInteraction(
   // 列をタブの上に持っていっている間は、スクロールしない
   function edgeScrollAxes() {
     const current = mode.value
-    if (current.kind === 'moving') return current.drop.kind === 'tab' ? null : { x: true, y: false }
+    if (current.kind === 'moving')
+      return current.drop.kind === 'tab' || current.drop.kind === 'sandbox'
+        ? null
+        : { x: true, y: false }
     if (current.kind === 'dragging')
       return { x: current.by !== 'rows', y: current.by !== 'columns' }
     return null
@@ -459,12 +476,9 @@ export function useGridInteraction(
     const { column, row } = range.focus
     const target = columnAt(column)
     const action = ACTIONS[row]
-    if (target?.kind !== 'ok' || !action) return
+    if (!target || target.kind === 'error' || !action) return
     // 1つ目の枠を変えたいことが圧倒的に多い(D-021)
-    startCapture(
-      { folderName: target.character.folderName, actionId: action.id, slot: 0 },
-      range.focus,
-    )
+    startCapture({ columnId: target.id, actionId: action.id, slot: 0 }, range.focus)
   }
 
   // 表にフォーカスがあるときのキー。入力待ちの間は、window で先に受け取るのでここには届かない
@@ -544,12 +558,27 @@ export function useGridInteraction(
       : null,
   )
 
-  // 列を移す先のタブ
-  const dropTab = computed(() =>
-    mode.value.kind === 'moving' && mode.value.drop.kind === 'tab' ? mode.value.drop.tabId : null,
-  )
+  // 列を移すか複製する先のタブ
+  const dropTab = computed(() => {
+    if (mode.value.kind !== 'moving') return null
+    const { drop } = mode.value
+    if (drop.kind === 'tab') return drop.tabId
+    return drop.kind === 'sandbox' ? SANDBOX_TAB_ID : null
+  })
 
-  const movingColumns = computed(() => mode.value.kind === 'moving')
+  // 列を動かしている間の、離したときの効果。カーソルの形で示す
+  const movingEffect = computed(() => {
+    if (mode.value.kind !== 'moving') return null
+    return mode.value.drop.kind === 'sandbox' ? 'copy' : 'move'
+  })
+
+  // 丸ごと選んでいる列。サンドボックスで、選んだ列を消すのに使う
+  const wholeSelectedColumns = computed(() => {
+    const range = settled.value.kind === 'selected' ? settled.value.range : null
+    if (!range) return []
+    const bounds = boundsOf(range)
+    return spansAllRows(bounds, size.value.rows) ? columnIdsIn(bounds.left, bounds.right) : []
+  })
 
   // 列を動かしている間、マウスについてくる影。動かす列と同じ幅で、表の高さいっぱいに描く。
   // 押したときから出して、離せば選択ではなく移動になることを、動かし始める前から分かるようにする
@@ -581,7 +610,7 @@ export function useGridInteraction(
   const duplicates = computed(() => {
     const column = focusColumn.value
     const target = column === null ? undefined : columnAt(column)
-    if (!showDuplicates.value || column === null || target?.kind !== 'ok') return null
+    if (!showDuplicates.value || column === null || !target || target.kind === 'error') return null
     return { column, keys: duplicateKeys(target.bindings.values()) }
   })
 
@@ -603,7 +632,8 @@ export function useGridInteraction(
     selectionBounds,
     dropBefore,
     dropTab,
-    movingColumns,
+    movingEffect,
+    wholeSelectedColumns,
     ghost,
     capturing,
     duplicates,
