@@ -1,0 +1,79 @@
+/* EmulatorPane.vue。表の右に、上から下までの高さで置く。ログだけをスクロールさせる */
+.emulator-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 20rem;
+  min-height: 0;
+  padding: 4px;
+  border-left: 1px solid var(--emulator-pane-border);
+}
+
+.emulator-pane__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.emulator-pane__title {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.emulator-pane__actions {
+  display: flex;
+  gap: 4px;
+}
+
+.emulator-pane__target {
+  margin: 0;
+}
+
+.emulator-pane__target[data-empty='true'] {
+  color: var(--emulator-pane-muted);
+}
+
+/* 新しいものを DOM の先頭に置き、column-reverse で下に出す。スクロールが下端に張り付く(StatusLog.vue と同じ) */
+.emulator-pane__log {
+  display: flex;
+  flex: 1;
+  flex-direction: column-reverse;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  border-top: 1px solid var(--emulator-pane-border);
+  list-style: none;
+}
+
+.emulator-pane__entry {
+  padding: 2px 0;
+  border-bottom: 1px solid var(--emulator-pane-border);
+}
+
+.emulator-pane__heading {
+  display: flex;
+  gap: 0.5em;
+  margin: 0;
+}
+
+.emulator-pane__entry[data-kind='empty-slot'] .emulator-pane__heading {
+  color: var(--emulator-pane-muted);
+}
+
+/* 同じものが続いた回数のバッジ。ブラウザの開発ツールのエラーの回数のように、行の右に出す */
+.emulator-pane__count {
+  margin-left: auto;
+  padding: 0 0.5em;
+  border-radius: 1em;
+  background-color: var(--emulator-pane-count-bg);
+  color: var(--emulator-pane-count-fg);
+}
+
+.emulator-pane__lines {
+  margin: 0;
+  padding-left: 1em;
+  font-family: monospace;
+  list-style: none;
+  white-space: pre-wrap;
+}

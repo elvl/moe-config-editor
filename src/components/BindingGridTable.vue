@@ -2,6 +2,7 @@
 import { computed, nextTick, ref } from 'vue'
 import { SERVER_ABBREVIATIONS } from '@/domain/character'
 import { columnHeaderSelection, dropEdge } from '@/domain/grid'
+import { UNNAMED_SANDBOX_CHARACTER } from '@/domain/sandbox'
 import type { ColumnId, Tab } from '@/domain/layout'
 import BindingGridRow from '@/components/BindingGridRow.vue'
 import type { GridInteraction } from '@/components/useGridInteraction'
@@ -127,7 +128,7 @@ const duplicates = computed(() => (props.active ? props.grid.duplicates.value : 
             />
             <!-- 名前は空でもよいが、見出しが空だと列を見分けにくいので、空であることを示す -->
             <span v-else class="binding-grid__name" :data-empty="column.name === ''">{{
-              column.name === '' ? '名前なし' : column.name
+              column.name === '' ? UNNAMED_SANDBOX_CHARACTER : column.name
             }}</span>
           </template>
           <template v-else>

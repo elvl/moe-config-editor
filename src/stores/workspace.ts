@@ -328,6 +328,12 @@ export const useWorkspaceStore = defineStore('workspace', () => {
 
   const newColumns = computed(() => state.value.newColumns)
 
+  // エミュレーターに出すマクロ。マクロを読めなかった実在のキャラと、架空のキャラは null
+  function macrosOf(columnId: ColumnId): MacroBook | null {
+    const loaded = state.value.baseline.find(({ character }) => character.folderName === columnId)
+    return loaded?.macros.ok ? loaded.macros.value : null
+  }
+
   // 記憶していた内容を読む。初回(何も記憶していない)と、読めなかったときは null
   function readSaved(): SavedWorkspace | null {
     const text = storage?.read() ?? null
@@ -678,6 +684,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     sandboxTab: sandbox,
     activeTab,
     columnsOf,
+    macrosOf,
     columns,
     newColumns,
     selectTab,

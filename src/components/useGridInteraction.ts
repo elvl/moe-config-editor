@@ -16,6 +16,7 @@ import { interpretKeyboard, interpretMouse, type PressOutcome } from '@/domain/k
 import { duplicateKeys } from '@/domain/keys'
 import { SANDBOX_TAB_ID, type ColumnId, type TabId } from '@/domain/layout'
 import { useEdgeScroll, visibleArea, type Point } from '@/components/useEdgeScroll'
+import { useEmulatorStore } from '@/stores/emulator'
 import { useStatusLogStore } from '@/stores/status-log'
 import { useWorkspaceStore, type PasteError, type SlotAddress } from '@/stores/workspace'
 
@@ -78,8 +79,18 @@ function scrollDelta(start: number, end: number, viewStart: number, viewEnd: num
 
 // 押しても選択を残す場所。表の枠(スクロールバーを含む)と、操作の部品。
 // 操作の部品(選んだ列を消すボタンなど)は選択に対して働くので、押した瞬間に選択を解いてはいけない。
-// それ以外は、ツールバーやタブの並びの空いているところも含めて、表の外とみなす(D-031)
-const KEEPS_SELECTION = '[role="tabpanel"], button, input, select, textarea'
+// それ以外は、ツールバーやタブの並びの空いているところも含めて、表の外とみなす(D-031)。
+// data-keeps-selection は、表の選択に対して働く部品の領域(エミュレーターの窓と欄。選んだキャラについて動く)
+const KEEPS_SELECTION = '[role="tabpanel"], button, input, select, textarea, [data-keeps-selection]'
+
+// 文字を入力する欄(タブや架空のキャラの名前など)。キーをそこでの文字の入力に任せる
+export function isTypingTarget(target: EventTarget | null): boolean {
+  return (
+    target instanceof HTMLInputElement ||
+    target instanceof HTMLTextAreaElement ||
+    (target instanceof HTMLElement && target.isContentEditable)
+  )
+}
 
 function singleCell(cell: CellAddress): CellRange {
   return cellRange(cell, cell)
@@ -93,7 +104,11 @@ export function useGridInteraction(
 ) {
   const workspace = useWorkspaceStore()
   const statusLog = useStatusLogStore()
+  const emulator = useEmulatorStore()
   const mode = ref<GridMode>({ kind: 'idle' })
+
+  // エミュレーターの間は、キー設定を編集しない。選択は、エミュレーターで動かすキャラを選ぶのに使う(spec の M5)
+  const editable = computed(() => emulator.mode === 'off')
   const showDuplicates = ref(false)
 
   function toggleDuplicates() {
@@ -128,8 +143,13 @@ export function useGridInteraction(
 
   // --- 入力待ち ---
 
-  // 入力待ちのキーキャップをもう一度クリックしたら、取り消す
+  // 入力待ちのキーキャップをもう一度クリックしたら、取り消す。
+  // 編集できないときは、入力待ちにせずそのセルを選ぶだけにする
   function startCapture(address: SlotAddress, cell: CellAddress) {
+    if (!editable.value) {
+      mode.value = { kind: 'selected', range: singleCell(cell) }
+      return
+    }
     if (mode.value.kind === 'capturing' && sameAddress(mode.value.address, address)) {
       endCapture()
       return
@@ -140,6 +160,11 @@ export function useGridInteraction(
   function endCapture() {
     if (mode.value.kind === 'capturing') mode.value = { kind: 'selected', range: mode.value.range }
   }
+
+  // 入力待ちのままエミュレーターを始めたら、入力待ちをやめる
+  watch(editable, (next) => {
+    if (!next) endCapture()
+  })
 
   function finish(address: SlotAddress, outcome: PressOutcome) {
     switch (outcome.kind) {
@@ -173,12 +198,7 @@ export function useGridInteraction(
   // 入力待ちの間は、上の処理がキーとして記録して止めるので、ここには届かない。
   // 文字を入力する欄(タブの名前など)では、ブラウザの文字の undo に任せる
   function onWindowUndoKeydown(event: KeyboardEvent) {
-    const target = event.target
-    const typing =
-      target instanceof HTMLInputElement ||
-      target instanceof HTMLTextAreaElement ||
-      (target instanceof HTMLElement && target.isContentEditable)
-    if (typing || !(event.ctrlKey || event.metaKey)) return
+    if (isTypingTarget(event.target) || !(event.ctrlKey || event.metaKey)) return
     const key = event.key.toLowerCase()
     if (key !== 'z' && key !== 'y') return
     event.preventDefault()
@@ -498,7 +518,7 @@ export function useGridInteraction(
       return
     }
     const range = selection.value
-    if (!range) return
+    if (!range || !editable.value) return
     switch (event.key) {
       case 'Enter':
         // キーキャップのボタンにフォーカスがあっても、ボタンを押したことにしない
@@ -527,7 +547,7 @@ export function useGridInteraction(
 
   function onCut(event: ClipboardEvent) {
     const range = selection.value
-    if (!range) return
+    if (!range || !editable.value) return
     onCopy(event)
     workspace.clearRange(range)
   }
@@ -543,7 +563,7 @@ export function useGridInteraction(
 
   function onPaste(event: ClipboardEvent) {
     const range = selection.value
-    if (!range || !event.clipboardData) return
+    if (!range || !event.clipboardData || !editable.value) return
     event.preventDefault()
     const result = workspace.pasteRange(range, event.clipboardData.getData('text/plain'))
     // 知らせはステータスログに残す。ツールバーにはボタンだけを並べる
@@ -633,6 +653,7 @@ export function useGridInteraction(
     onCut,
     onPaste,
     selectionBounds,
+    focusColumn,
     dropBefore,
     dropTab,
     movingEffect,

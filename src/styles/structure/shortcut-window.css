@@ -1,0 +1,113 @@
+/*
+ * ShortcutWindow.vue。スロットはゲームのアイコンと同じ 32px 四方(spec の M5)。
+ * スロットのまわりの外枠(padding)をつかんで動かす
+ */
+.shortcut-window {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--shortcut-window-frame-border);
+  background-color: var(--shortcut-window-frame-bg);
+  cursor: move;
+  pointer-events: auto;
+  user-select: none;
+}
+
+/*
+ * まだ動かしていない窓は、表の領域の左の上下中央に、窓の順に横に並べる(D-033)。
+ * 間隔は、枠の外に出すキーの名前が隣の窓に重ならない幅にする
+ */
+.shortcut-window[data-placed='false'] {
+  top: 50%;
+  left: calc(16px + var(--shortcut-window-index) * 128px);
+  translate: 0 -50%;
+}
+
+.shortcut-window__slots {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shortcut-window[data-orientation='horizontal'] .shortcut-window__slots {
+  flex-direction: row;
+}
+
+/* 横向きは、ゲームと同じく 3、4、3 個ずつの組に分ける */
+.shortcut-window[data-orientation='horizontal']
+  .shortcut-window__slot-item[data-group-start='true'] {
+  margin-left: 8px;
+}
+
+.shortcut-window__slot-item {
+  position: relative;
+}
+
+.shortcut-window__slot {
+  position: relative;
+  display: block;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--shortcut-window-slot-border);
+  background-color: var(--shortcut-window-slot-bg);
+  color: var(--shortcut-window-slot-fg);
+  font-size: 9px;
+  line-height: 1.1;
+  cursor: pointer;
+}
+
+.shortcut-window__slot[data-pressed='true'] {
+  background-color: var(--shortcut-window-pressed-bg);
+  color: var(--shortcut-window-pressed-fg);
+}
+
+/* ゲームと同じく、スロットの番号を左上に小さく出す */
+.shortcut-window__number {
+  position: absolute;
+  top: 0;
+  left: 1px;
+  font-size: 8px;
+}
+
+.shortcut-window__inside {
+  display: block;
+  padding-top: 8px;
+  overflow-wrap: anywhere;
+}
+
+/* 枠の外に出すもの。窓の外にはみ出してよく、クリックは下の表に通す */
+.shortcut-window__outside {
+  position: absolute;
+  font-size: 11px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.shortcut-window[data-orientation='vertical'] .shortcut-window__outside {
+  top: 50%;
+  left: calc(100% + 8px);
+  translate: 0 -50%;
+}
+
+/* 横向きは、スロットの上に斜めに出す。隣のスロットの名前と重ならないように */
+.shortcut-window[data-orientation='horizontal'] .shortcut-window__outside {
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform-origin: left bottom;
+  rotate: -60deg;
+}
+
+.shortcut-window__pager {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+}

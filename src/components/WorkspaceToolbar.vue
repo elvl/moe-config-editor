@@ -4,6 +4,7 @@ import { SANDBOX_TAB_ID } from '@/domain/layout'
 import ExportDialog from '@/components/ExportDialog.vue'
 import LoadDialog from '@/components/LoadDialog.vue'
 import type { GridInteraction } from '@/components/useGridInteraction'
+import { useEmulatorStore } from '@/stores/emulator'
 import { useWorkspaceStore } from '@/stores/workspace'
 
 // 画面の上の操作の並び。ボタンだけを並べ、アイコンにするかどうかは CSS(theme)に任せる。
@@ -11,6 +12,15 @@ import { useWorkspaceStore } from '@/stores/workspace'
 defineProps<{ grid: GridInteraction }>()
 
 const workspace = useWorkspaceStore()
+const emulator = useEmulatorStore()
+
+// エミュレーターの間は、キー設定を編集しないので、元に戻すこともしない(spec の M5)
+const editable = computed(() => emulator.mode === 'off')
+
+function toggleEmulator() {
+  if (emulator.mode === 'on') emulator.stop()
+  else emulator.start()
+}
 
 const inSandbox = computed(() => workspace.activeTab?.id === SANDBOX_TAB_ID)
 </script>
@@ -22,7 +32,7 @@ const inSandbox = computed(() => workspace.activeTab?.id === SANDBOX_TAB_ID)
     <button
       type="button"
       class="workspace-toolbar__undo"
-      :disabled="!workspace.canUndo"
+      :disabled="!editable || !workspace.canUndo"
       @click="workspace.undo()"
     >
       元に戻す
@@ -30,7 +40,7 @@ const inSandbox = computed(() => workspace.activeTab?.id === SANDBOX_TAB_ID)
     <button
       type="button"
       class="workspace-toolbar__redo"
-      :disabled="!workspace.canRedo"
+      :disabled="!editable || !workspace.canRedo"
       @click="workspace.redo()"
     >
       やり直す
@@ -43,6 +53,15 @@ const inSandbox = computed(() => workspace.activeTab?.id === SANDBOX_TAB_ID)
       @click="grid.toggleDuplicates()"
     >
       重複キー
+    </button>
+    <!-- 表で選んだキャラのショートカットを動かしてみる。オンの間は右に欄が出る -->
+    <button
+      type="button"
+      class="workspace-toolbar__emulator"
+      :aria-pressed="emulator.mode === 'on'"
+      @click="toggleEmulator()"
+    >
+      エミュレーター
     </button>
     <!-- 開いているタブによって増える操作。サンドボックスの列は足したり消したりできる(D-025) -->
     <template v-if="inSandbox">

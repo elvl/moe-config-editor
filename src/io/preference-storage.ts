@@ -6,14 +6,20 @@ export interface PreferenceStorage {
   write(text: string): { ok: true } | { ok: false; message: string }
 }
 
-const STORAGE_KEY = 'moe-config-editor/workspace'
+// localStorage の、記憶するものごとの名前
+export const STORAGE_KEYS = {
+  workspace: 'moe-config-editor/workspace',
+  emulator: 'moe-config-editor/emulator',
+} as const
 
-export function createLocalPreferenceStorage(): PreferenceStorage {
+export function createLocalPreferenceStorage(
+  key: (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS],
+): PreferenceStorage {
   return {
-    read: () => localStorage.getItem(STORAGE_KEY),
+    read: () => localStorage.getItem(key),
     write(text) {
       try {
-        localStorage.setItem(STORAGE_KEY, text)
+        localStorage.setItem(key, text)
         return { ok: true }
       } catch (error) {
         return { ok: false, message: error instanceof Error ? error.message : String(error) }

@@ -17,6 +17,11 @@ export function fixtureUserdata(): FolderContents {
   )
 }
 
+// fixtures/userdata のファイル1つ(例: `PEARL_L.lewellyn_/user.dat`)を、同じパスで落とす形にする
+export function fixtureFile(path: string): FolderContents {
+  return { [path]: new Uint8Array(readFileSync(join(fixturesRoot, path))) }
+}
+
 export function textBytes(text: string): Uint8Array {
   return Uint8Array.from(text, (char) => char.charCodeAt(0))
 }

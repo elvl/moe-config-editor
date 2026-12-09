@@ -195,3 +195,14 @@ const actionIds: ReadonlySet<string> = new Set(ACTIONS.map((action) => action.id
 export function isActionId(id: string): id is ActionId {
   return actionIds.has(id)
 }
+
+const actionLabels: ReadonlyMap<ActionId, string> = new Map(
+  ACTIONS.map((action) => [action.id, action.label]),
+)
+
+// ゲーム内の表示名。定義表の ID なら必ずある
+export function actionLabel(id: ActionId): string {
+  const label = actionLabels.get(id)
+  if (label === undefined) throw new Error(`定義表にない機能: ${id}`)
+  return label
+}

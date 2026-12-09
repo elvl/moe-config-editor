@@ -124,6 +124,12 @@ describe('userdata の読み込み', () => {
     })
   })
 
+  test('読み込んだキャラのマクロを、列ごとに引ける。架空のキャラにはない', async () => {
+    const store = await loaded(fixtures())
+    expect(store.macrosOf('PEARL_L.lewellyn_')?.[0]?.title).toBe('ロックターゲット')
+    expect(store.macrosOf(store.sandboxTab.columns[0] ?? '')).toBeNull()
+  })
+
   test('フォルダではないものが落とされたら、読み込まずに断る', async () => {
     const store = useWorkspaceStore()
     await store.loadDropped(null)

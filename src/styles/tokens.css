@@ -74,6 +74,23 @@
   --tab-bar-drop-target-bg: var(--sys-color-primary);
   --tab-bar-drop-target-fg: var(--sys-color-on-primary);
 
+  /* ショートカットの窓。外枠はつかんで動かすところ */
+  --shortcut-window-frame-bg: var(--sys-color-surface-variant);
+  --shortcut-window-frame-border: var(--sys-color-outline);
+  --shortcut-window-slot-bg: var(--sys-color-surface);
+  --shortcut-window-slot-fg: var(--sys-color-on-surface);
+  --shortcut-window-slot-border: var(--sys-color-outline);
+  /* 押している間のスロット */
+  --shortcut-window-pressed-bg: var(--sys-color-primary);
+  --shortcut-window-pressed-fg: var(--sys-color-on-primary);
+
+  --emulator-pane-border: var(--sys-color-outline);
+  /* キャラを選んでいないときの知らせと、マクロのないスロットの行 */
+  --emulator-pane-muted: var(--sys-color-outline);
+  /* 同じものが続いた回数のバッジ */
+  --emulator-pane-count-bg: var(--sys-color-primary);
+  --emulator-pane-count-fg: var(--sys-color-on-primary);
+
   --status-log-border: var(--sys-color-outline);
   --status-log-error: var(--sys-color-error);
 

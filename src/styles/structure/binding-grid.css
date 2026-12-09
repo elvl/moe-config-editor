@@ -1,9 +1,22 @@
-/* BindingGrid.vue。上にツールバーとタブを置き、その下の表だけをスクロールさせる */
+/*
+ * BindingGrid.vue。上にツールバーとタブを置き、その下の表だけをスクロールさせる。
+ * エミュレーターの間は、右の列に専用の欄を、ツールバーから表の下端までの高さで出す
+ */
 .binding-grid {
-  display: flex;
+  display: grid;
   flex: 1;
-  flex-direction: column;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto;
   min-height: 0;
+}
+
+.binding-grid > * {
+  grid-column: 1;
+}
+
+.binding-grid > .emulator-pane {
+  grid-row: 1 / -1;
+  grid-column: 2;
 }
 
 /*
@@ -15,6 +28,17 @@
   flex: 1;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   min-height: 0;
+}
+
+/*
+ * ショートカットの窓を置く層。表と同じマスに、表より手前に重ねる。
+ * 層そのものはクリックを受けず、窓の外のクリックは下の表に届く
+ */
+.binding-grid__shortcut-windows {
+  position: relative;
+  z-index: 2;
+  grid-area: 1 / 1;
+  pointer-events: none;
 }
 
 /* 縦横どちらにスクロールしても、キャラ名と機能名の見出しを固定する */

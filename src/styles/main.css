@@ -16,4 +16,6 @@
 @import './structure/load-dialog.css' layer(structure);
 @import './structure/tab-bar.css' layer(structure);
 @import './structure/status-log.css' layer(structure);
+@import './structure/shortcut-window.css' layer(structure);
+@import './structure/emulator-pane.css' layer(structure);
 @import './theme/index.css' layer(theme);

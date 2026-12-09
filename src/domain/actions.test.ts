@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, test } from 'vitest'
-import { ACTIONS, isActionId } from '@/domain/actions'
+import { ACTIONS, actionLabel, isActionId } from '@/domain/actions'
 
 // 今の形式のファイルに書かれている機能IDを、ファイル上の順に取り出す
 function actionIdsInFile(folderName: string): string[] {
@@ -43,5 +43,9 @@ describe('機能の定義表', () => {
   test('表にある機能IDだけを機能IDとみなす', () => {
     expect(isActionId('targetaction')).toBe(true)
     expect(isActionId('chatchannel_say')).toBe(false)
+  })
+
+  test('機能IDから、ゲーム内の表示名を引ける', () => {
+    expect(actionLabel('scpage2')).toBe('ショートカット1 ページ 2')
   })
 })
