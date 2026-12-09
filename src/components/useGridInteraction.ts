@@ -130,6 +130,23 @@ export function useGridInteraction(
     finish(mode.value.address, interpretKeyboard(event, workspace.keyboardLayout))
   }
 
+  // undo と redo は、タブの操作も戻すので、表にフォーカスがなくても受け付ける。
+  // 入力待ちの間は、上の処理がキーとして記録して止めるので、ここには届かない。
+  // 文字を入力する欄(タブの名前など)では、ブラウザの文字の undo に任せる
+  function onWindowUndoKeydown(event: KeyboardEvent) {
+    const target = event.target
+    const typing =
+      target instanceof HTMLInputElement ||
+      target instanceof HTMLTextAreaElement ||
+      (target instanceof HTMLElement && target.isContentEditable)
+    if (typing || !(event.ctrlKey || event.metaKey)) return
+    const key = event.key.toLowerCase()
+    if (key !== 'z' && key !== 'y') return
+    event.preventDefault()
+    if (key === 'y' || event.shiftKey) workspace.redo()
+    else workspace.undo()
+  }
+
   // 表の外を左か右のボタンで押したら、選択を解く(入力待ちも取り消す)。
   // 中ボタンの自動スクロールを止める。記録は mouseup で行う(D-019)
   function onWindowMousedown(event: MouseEvent) {
@@ -178,12 +195,14 @@ export function useGridInteraction(
     window.addEventListener('mousedown', onWindowMousedown, options)
     window.addEventListener('mouseup', onWindowMouseup, options)
     window.addEventListener('click', onWindowClick, options)
+    window.addEventListener('keydown', onWindowUndoKeydown)
   })
   onUnmounted(() => {
     window.removeEventListener('keydown', onWindowKeydown, options)
     window.removeEventListener('mousedown', onWindowMousedown, options)
     window.removeEventListener('mouseup', onWindowMouseup, options)
     window.removeEventListener('click', onWindowClick, options)
+    window.removeEventListener('keydown', onWindowUndoKeydown)
   })
 
   // --- マウスでの選択(D-021) ---
@@ -301,18 +320,6 @@ export function useGridInteraction(
 
   // 表にフォーカスがあるときのキー。入力待ちの間は、window で先に受け取るのでここには届かない
   function onGridKeydown(event: KeyboardEvent) {
-    const command = event.ctrlKey || event.metaKey
-    if (command && event.key.toLowerCase() === 'z') {
-      event.preventDefault()
-      if (event.shiftKey) workspace.redo()
-      else workspace.undo()
-      return
-    }
-    if (command && event.key.toLowerCase() === 'y') {
-      event.preventDefault()
-      workspace.redo()
-      return
-    }
     const direction = ARROW_KEYS[event.key]
     if (direction) {
       event.preventDefault()

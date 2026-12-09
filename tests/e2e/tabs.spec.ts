@@ -83,3 +83,22 @@ test('タブの名前はダブルクリックで書き換え、次に開いた�
   await drop(page, twoCharacters)
   await expect(page.getByRole('tab', { name: 'メイン' })).toBeVisible()
 })
+
+test('表の外にフォーカスがあっても、undo と redo が効く。タブの名前の入力欄では文字の undo になる', async ({
+  page,
+}) => {
+  await drop(page, twoCharacters)
+  await page.getByRole('button', { name: 'タブを足す' }).click()
+  await page.getByRole('button', { name: 'タブ 2 を消す' }).click()
+  await expect(page.getByRole('tab')).toHaveCount(1)
+
+  await page.keyboard.press('Control+z')
+  await expect(page.getByRole('tab')).toHaveCount(2)
+  await page.keyboard.press('Control+y')
+  await expect(page.getByRole('tab')).toHaveCount(1)
+
+  await page.getByRole('tab', { name: 'タブ 1' }).dblclick()
+  await page.keyboard.press('Control+z')
+  await expect(page.getByRole('tab')).toHaveCount(0)
+  await expect(page.getByRole('textbox', { name: 'タブの名前' })).toBeVisible()
+})
