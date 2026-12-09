@@ -4,6 +4,7 @@ import { isGameKey } from '@/domain/keyboard'
 import type { Binding } from '@/domain/keys'
 import type { ColumnId, Layout, Tab } from '@/domain/layout'
 import type { Result } from '@/domain/result'
+import { parseStoredJson } from '@/formats/stored-json'
 import { isBlankSandboxCharacter, isSandboxColumn, type SandboxCharacter } from '@/domain/sandbox'
 
 // ブラウザに記憶する、ツール自身の状態(spec の M4)。実在のキャラのキー設定は記憶しない(ゲームのファイルが正)。
@@ -70,15 +71,6 @@ export function formatSavedWorkspace(
   })
 }
 
-function parseJson(text: string): unknown {
-  try {
-    return JSON.parse(text)
-  } catch {
-    // 壊れた文字は想定内の失敗。呼び出し側で malformed にする
-    return undefined
-  }
-}
-
 // 1つの列は1つのタブにだけ入る(D-024)。実在のキャラのタブには、架空のキャラを入れない
 function validTabs(tabs: readonly Tab[], sandboxColumns: readonly ColumnId[]): boolean {
   const columns = [...tabs.flatMap((tab) => tab.columns), ...sandboxColumns]
@@ -117,7 +109,7 @@ export function parseSavedWorkspace(
   text: string,
 ): Result<SavedWorkspace, SavedWorkspaceParseError> {
   const malformed = { ok: false, error: { kind: 'malformed' } } as const
-  const json = parseJson(text)
+  const json = parseStoredJson(text)
   const versioned = versionSchema.safeParse(json)
   if (versioned.success && versioned.data.version !== 1 && versioned.data.version !== VERSION) {
     return { ok: false, error: { kind: 'unsupported-version', version: versioned.data.version } }
