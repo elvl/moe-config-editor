@@ -57,10 +57,15 @@
 
   /* 前回記憶した並びになかった、新しいキャラの見出しの上端の印 */
   --binding-grid-new-mark: var(--sys-color-new);
+  /* 列を動かしているときに、入る位置を示す線 */
+  --binding-grid-drop-indicator: var(--sys-color-primary);
 
   --tab-bar-border: var(--sys-color-outline);
   --tab-bar-active-bg: var(--sys-color-primary-container);
   --tab-bar-active-fg: var(--sys-color-on-surface);
+  /* 表の列を動かしているときに、落とすと列を移す先のタブ */
+  --tab-bar-drop-target-bg: var(--sys-color-primary);
+  --tab-bar-drop-target-fg: var(--sys-color-on-primary);
 
   --status-log-border: var(--sys-color-outline);
   --status-log-error: var(--sys-color-error);

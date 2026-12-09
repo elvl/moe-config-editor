@@ -64,3 +64,34 @@ export function removeTab(layout: Layout, id: TabId): Layout {
     ),
   }
 }
+
+// 列を入れる先。before の列の前に入れる。null なら末尾に入れる。
+// 位置を番号ではなく列で指すのは、表に出ていない列(落とした userdata にないキャラ)が間にあってもずれないようにするため
+export type ColumnDestination = { tabId: TabId; before: ColumnId | null }
+
+function sameColumns(a: readonly ColumnId[], b: readonly ColumnId[]): boolean {
+  return a.length === b.length && a.every((column, index) => column === b[index])
+}
+
+// 列を、どのタブにあっても取り出して、入れる先に渡した順で入れる。
+// タブの中の並べ替えも、別のタブへの移動も、この1つの操作で表す。
+// 並びの変わらないタブは元のまま返す。タブごとの表が、関係のないときに描き直されないようにするため
+export function moveColumns(
+  layout: Layout,
+  columns: readonly ColumnId[],
+  destination: ColumnDestination,
+): Layout {
+  if (!layout.tabs.some((tab) => tab.id === destination.tabId)) return layout
+  const moving = new Set(columns)
+  const tabs = layout.tabs.map((tab) => {
+    const rest = tab.columns.filter((column) => !moving.has(column))
+    let next = rest
+    if (tab.id === destination.tabId) {
+      const at = destination.before === null ? -1 : rest.indexOf(destination.before)
+      const index = at === -1 ? rest.length : at
+      next = [...rest.slice(0, index), ...columns, ...rest.slice(index)]
+    }
+    return sameColumns(next, tab.columns) ? tab : { ...tab, columns: next }
+  })
+  return tabs.every((tab, index) => tab === layout.tabs[index]) ? layout : { tabs }
+}

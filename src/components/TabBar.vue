@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import { nextTick, ref } from 'vue'
 import type { TabId } from '@/domain/layout'
+import type { GridInteraction } from '@/components/useGridInteraction'
 import { useWorkspaceStore } from '@/stores/workspace'
+
+// 表の列をタブの上に落として移すので、表の操作の状態を受け取る
+defineProps<{ grid: GridInteraction }>()
 
 const workspace = useWorkspaceStore()
 
@@ -32,7 +36,14 @@ function cancelRename() {
 <template>
   <div class="tab-bar">
     <div class="tab-bar__tabs" role="tablist" aria-label="タブ">
-      <div v-for="tab in workspace.tabs" :key="tab.id" class="tab-bar__item">
+      <div
+        v-for="tab in workspace.tabs"
+        :key="tab.id"
+        class="tab-bar__item"
+        :data-drop-target="grid.dropTab.value === tab.id"
+        @mouseenter="grid.enterTab(tab.id)"
+        @mouseleave="grid.leaveTab(tab.id)"
+      >
         <input
           v-if="renaming?.id === tab.id"
           ref="nameInput"

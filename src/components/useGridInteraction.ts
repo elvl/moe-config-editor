@@ -14,6 +14,7 @@ import {
 } from '@/domain/grid'
 import { interpretKeyboard, interpretMouse, type PressOutcome } from '@/domain/keyboard'
 import { duplicateKeys } from '@/domain/keys'
+import type { TabId } from '@/domain/layout'
 import { useWorkspaceStore, type PasteError, type SlotAddress } from '@/stores/workspace'
 
 // 表の操作の状態。一時的な UI の状態なので、ストアではなく表の composable に置く(architecture.md の 3)。
@@ -25,6 +26,19 @@ export type GridMode =
   // キーキャップの上で左ボタンを押している。離せばクリック(入力待ち)、別のセルに出れば範囲の選択になる。
   // どちらになるかが決まるまでは、押す前の状態(resume)をそのまま見せる
   | { kind: 'pressing'; cell: CellAddress; resume: SettledMode }
+  // 丸ごと選んだ列の見出しを押したまま、列を動かしている。pressed は押した列
+  | { kind: 'moving'; range: CellRange; pressed: number; drop: ColumnDrop }
+
+// 列を動かしている途中に、ボタンを離すと何が起きるか
+export type ColumnDrop =
+  // まだどこにも動いていない。離せば、表計算ソフトと同じく押した列だけを選ぶ
+  | { kind: 'none' }
+  // 動かしている列の上や表の外にいる。離しても何もしない
+  | { kind: 'stay' }
+  // column 番目の列の前に入れる。column が列の数なら末尾に入れる
+  | { kind: 'before'; column: number }
+  // 別のタブに移す
+  | { kind: 'tab'; tabId: TabId }
 
 // マウスのボタンを押していない間の状態
 type SettledMode =
@@ -70,14 +84,15 @@ export function useGridInteraction(
   const size = computed(() => ({ columns: workspace.columns.length, rows: ACTIONS.length }))
 
   // キーキャップを押している途中は、押す前の状態を見せる
-  const settled = computed<SettledMode | Extract<GridMode, { kind: 'dragging' }>>(() =>
+  const settled = computed<SettledMode | Extract<GridMode, { kind: 'dragging' | 'moving' }>>(() =>
     mode.value.kind === 'pressing' ? mode.value.resume : mode.value,
   )
 
   const selection = computed(() => (settled.value.kind === 'idle' ? null : settled.value.range))
 
   // 別の userdata を読み込んだときと、開いているタブやその並びが変わったときは、
-  // 選択が指していた列が別のキャラになるので選択を解く。割り当ての編集では列は変わらないので解かない
+  // 選択が指していた列が別のキャラになるので選択を解く。割り当ての編集では列は変わらないので解かない。
+  // 並びを変えたその場で解く(sync)。列を並べ替えた処理が、その後で動かした先の列を選び直せるようにするため
   watch(
     () => [
       workspace.loadState.kind === 'loaded' ? workspace.loadState.baseline : null,
@@ -86,6 +101,7 @@ export function useGridInteraction(
     () => {
       mode.value = { kind: 'idle' }
     },
+    { flush: 'sync' },
   )
 
   function columnAt(column: number) {
@@ -124,6 +140,12 @@ export function useGridInteraction(
 
   // Tab や Alt、F5 なども記録したいので、ブラウザには処理させない(D-019)
   function onWindowKeydown(event: KeyboardEvent) {
+    // 列を動かしている途中の Esc は、動かすのをやめる
+    if (mode.value.kind === 'moving' && event.key === 'Escape') {
+      event.preventDefault()
+      mode.value = { kind: 'selected', range: mode.value.range }
+      return
+    }
     if (mode.value.kind !== 'capturing') return
     event.preventDefault()
     event.stopPropagation()
@@ -167,6 +189,10 @@ export function useGridInteraction(
     }
     if (mode.value.kind === 'dragging') {
       mode.value = { kind: 'selected', range: mode.value.range }
+      return
+    }
+    if (mode.value.kind === 'moving') {
+      dropColumns(mode.value)
       return
     }
     if (mode.value.kind !== 'capturing') return
@@ -232,12 +258,25 @@ export function useGridInteraction(
 
   function pressColumnHeader(event: MouseEvent, column: number) {
     if (!isSelectButton(event)) return
+    // 丸ごと選んだ列の見出しを左ボタンで押したら、選び直さずに列を動かし始める(表計算ソフトと同じ)
+    const range = settled.value.kind === 'selected' ? settled.value.range : null
+    if (event.button === 0 && !event.shiftKey && range && isWholeColumn(range, column)) {
+      notice.value = null
+      mode.value = { kind: 'moving', range, pressed: column, drop: { kind: 'none' } }
+      return
+    }
     const anchorColumn = event.shiftKey && selection.value ? selection.value.anchor.column : column
     startDrag(wholeColumns(anchorColumn, column, size.value), 'columns')
   }
 
-  // ドラッグ中にマウスが乗ったセルや見出しまで、範囲を広げる。行で選んでいれば行の、列で選んでいれば列の番号だけを使う
+  // ドラッグ中にマウスが乗ったセルや見出しまで、範囲を広げる。行で選んでいれば行の、列で選んでいれば列の番号だけを使う。
+  // 列を動かしているときは、乗った列のどちら側に入れるかを決める
   function enter(target: Partial<CellAddress>) {
+    if (mode.value.kind === 'moving') {
+      if (target.column !== undefined)
+        mode.value = { ...mode.value, drop: dropAt(mode.value.range, target.column) }
+      return
+    }
     // キーキャップの上で押したまま別のセルや見出しに出たら、押したセルを起点に範囲の選択を始める
     if (mode.value.kind === 'pressing') {
       const { cell } = mode.value
@@ -253,6 +292,68 @@ export function useGridInteraction(
     mode.value = { kind: 'dragging', range: cellRange(range.anchor, focus), by }
   }
 
+  // --- 列の並べ替えと、タブへの移動(M4) ---
+
+  function isWholeColumn(range: CellRange, column: number): boolean {
+    const bounds = boundsOf(range)
+    return spansAllRows(bounds, size.value.rows) && bounds.left <= column && column <= bounds.right
+  }
+
+  // 動かしている列より左の列に乗ればその前に、右の列に乗ればその後ろに入れる。
+  // 乗った列の向こう側に入れるので、マウスを動かした方向に列がついてくる
+  function dropAt(range: CellRange, column: number): ColumnDrop {
+    const { left, right } = boundsOf(range)
+    if (column < left) return { kind: 'before', column }
+    if (column > right) return { kind: 'before', column: column + 1 }
+    return { kind: 'stay' }
+  }
+
+  function enterTab(tabId: TabId) {
+    if (mode.value.kind !== 'moving') return
+    const drop: ColumnDrop =
+      tabId === workspace.activeTab?.id ? { kind: 'stay' } : { kind: 'tab', tabId }
+    mode.value = { ...mode.value, drop }
+  }
+
+  // タブから出たら、そのタブには移さない。表に戻れば、乗った列で入れる位置が決まり直す
+  function leaveTab(tabId: TabId) {
+    if (mode.value.kind !== 'moving') return
+    if (mode.value.drop.kind === 'tab' && mode.value.drop.tabId === tabId)
+      mode.value = { ...mode.value, drop: { kind: 'stay' } }
+  }
+
+  function dropColumns({ range, pressed, drop }: Extract<GridMode, { kind: 'moving' }>) {
+    const { left, right } = boundsOf(range)
+    const moving = workspace.columns
+      .slice(left, right + 1)
+      .map(({ character }) => character.folderName)
+    const activeTabId = workspace.activeTab?.id
+    switch (drop.kind) {
+      case 'none':
+        mode.value = { kind: 'selected', range: wholeColumns(pressed, pressed, size.value) }
+        return
+      case 'stay':
+        mode.value = { kind: 'selected', range }
+        return
+      case 'before': {
+        if (activeTabId === undefined) return
+        const before = workspace.columns[drop.column]?.character.folderName ?? null
+        workspace.moveColumns(moving, { tabId: activeTabId, before })
+        // 動かした先の列を選び直す。続けて動かしたり、コピーしたりできるように
+        const newLeft = drop.column > right ? drop.column - moving.length : drop.column
+        mode.value = {
+          kind: 'selected',
+          range: wholeColumns(newLeft, newLeft + moving.length - 1, size.value),
+        }
+        return
+      }
+      case 'tab':
+        // 移した列はこのタブからなくなるので、選択は残さない(並びが変わった時点で解ける)
+        workspace.moveColumns(moving, { tabId: drop.tabId, before: null })
+        return
+    }
+  }
+
   // キーキャップの左クリックは入力。左ボタンを押したときにセルの選択が始まらないよう、セルに届けず、
   // 離すか別のセルに出るかが決まるまで待つ(D-021)。右ボタンはセルに届けて、選択にする
   function pressSlot(event: MouseEvent, cell: CellAddress) {
@@ -262,7 +363,10 @@ export function useGridInteraction(
     mode.value = {
       kind: 'pressing',
       cell,
-      resume: current.kind === 'dragging' ? { kind: 'selected', range: current.range } : current,
+      resume:
+        current.kind === 'dragging' || current.kind === 'moving'
+          ? { kind: 'selected', range: current.range }
+          : current,
     }
   }
 
@@ -388,6 +492,20 @@ export function useGridInteraction(
   // 行の部品(BindingGridRow)には、関係する行のときだけ値が変わる形で渡す。
   // 選択を1つ動かしたときに、全部の行を描き直さないため
 
+  // 列を入れる位置。開いているタブの表に、入る場所の線を引くのに使う
+  const dropBefore = computed(() =>
+    mode.value.kind === 'moving' && mode.value.drop.kind === 'before'
+      ? mode.value.drop.column
+      : null,
+  )
+
+  // 列を移す先のタブ
+  const dropTab = computed(() =>
+    mode.value.kind === 'moving' && mode.value.drop.kind === 'tab' ? mode.value.drop.tabId : null,
+  )
+
+  const movingColumns = computed(() => mode.value.kind === 'moving')
+
   const selectionBounds = computed(() => (selection.value ? boundsOf(selection.value) : null))
 
   // 入力待ちの枠があるセルと、その枠の番号
@@ -416,11 +534,16 @@ export function useGridInteraction(
     pressColumnHeader,
     pressSlot,
     enter,
+    enterTab,
+    leaveTab,
     onGridKeydown,
     onCopy,
     onCut,
     onPaste,
     selectionBounds,
+    dropBefore,
+    dropTab,
+    movingColumns,
     capturing,
     duplicates,
   }

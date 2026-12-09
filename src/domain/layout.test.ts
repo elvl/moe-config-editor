@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest'
 import {
   addTab,
   initialLayout,
+  moveColumns,
   nextTabName,
   placeNewColumns,
   removeTab,
@@ -68,5 +69,56 @@ describe('タブの構成', () => {
   test('タブが1つしかなければ、消さない', () => {
     const one = initialLayout('t1', ['a'])
     expect(removeTab(one, 't1')).toBe(one)
+  })
+})
+
+describe('列の移動', () => {
+  const three: Layout = {
+    tabs: [
+      { id: 't1', name: 'メイン', columns: ['a', 'b', 'c', 'd', 'e'] },
+      { id: 't2', name: '生産', columns: ['x', 'y'] },
+    ],
+  }
+
+  function columnsOf(layout: Layout) {
+    return layout.tabs.map(({ columns }) => columns)
+  }
+
+  test('同じタブの中で、指定した列の前に、渡した順で入れる', () => {
+    expect(columnsOf(moveColumns(three, ['d', 'e'], { tabId: 't1', before: 'b' }))).toEqual([
+      ['a', 'd', 'e', 'b', 'c'],
+      ['x', 'y'],
+    ])
+    expect(columnsOf(moveColumns(three, ['a', 'b'], { tabId: 't1', before: 'e' }))).toEqual([
+      ['c', 'd', 'a', 'b', 'e'],
+      ['x', 'y'],
+    ])
+  })
+
+  test('前に入れる列を指定しなければ、末尾に入れる', () => {
+    expect(columnsOf(moveColumns(three, ['a'], { tabId: 't1', before: null }))).toEqual([
+      ['b', 'c', 'd', 'e', 'a'],
+      ['x', 'y'],
+    ])
+  })
+
+  test('別のタブに移すと、元のタブからはなくなる(1つの列は1つのタブにだけ入る)', () => {
+    expect(columnsOf(moveColumns(three, ['b', 'c'], { tabId: 't2', before: null }))).toEqual([
+      ['a', 'd', 'e'],
+      ['x', 'y', 'b', 'c'],
+    ])
+  })
+
+  test('動かなければ、同じものを返す(undo の履歴に何もしない操作を積まない)', () => {
+    expect(moveColumns(three, ['b', 'c'], { tabId: 't1', before: 'd' })).toBe(three)
+    expect(moveColumns(three, ['y'], { tabId: 't2', before: null })).toBe(three)
+  })
+
+  test('並びの変わらないタブは、元のものをそのまま使う', () => {
+    expect(moveColumns(three, ['a', 'b'], { tabId: 't1', before: 'e' }).tabs[1]).toBe(three.tabs[1])
+  })
+
+  test('ないタブには移さない', () => {
+    expect(moveColumns(three, ['a'], { tabId: 'none', before: null })).toBe(three)
   })
 })

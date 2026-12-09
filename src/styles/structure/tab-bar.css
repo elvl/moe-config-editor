@@ -21,3 +21,9 @@
   background-color: var(--tab-bar-active-bg);
   color: var(--tab-bar-active-fg);
 }
+
+/* 表の列を動かしているときに、落とすと列を移す先のタブ */
+.tab-bar__item[data-drop-target='true'] {
+  background-color: var(--tab-bar-drop-target-bg);
+  color: var(--tab-bar-drop-target-fg);
+}

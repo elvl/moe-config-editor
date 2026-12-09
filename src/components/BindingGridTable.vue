@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { SERVER_ABBREVIATIONS } from '@/domain/character'
-import { columnHeaderSelection } from '@/domain/grid'
+import { columnHeaderSelection, dropEdge } from '@/domain/grid'
 import type { Tab } from '@/domain/layout'
 import BindingGridRow from '@/components/BindingGridRow.vue'
 import type { GridInteraction } from '@/components/useGridInteraction'
@@ -47,6 +47,8 @@ function capturingIn(row: number) {
   return capturing?.cell.row === row ? capturing : null
 }
 
+const dropBefore = computed(() => (props.active ? props.grid.dropBefore.value : null))
+
 const duplicates = computed(() => (props.active ? props.grid.duplicates.value : null))
 </script>
 
@@ -77,6 +79,7 @@ const duplicates = computed(() => (props.active ? props.grid.duplicates.value : 
           :data-state="column.kind"
           :data-changed="column.kind === 'ok' && column.changedActions.size > 0"
           :data-new="workspace.newColumns.has(column.character.folderName)"
+          :data-drop-edge="dropEdge(dropBefore, columnIndex, columns.length) ?? undefined"
           @mousedown="grid.pressColumnHeader($event, columnIndex)"
           @mouseenter="grid.enter({ column: columnIndex })"
         >

@@ -8,10 +8,12 @@ import { EMPTY_BINDING, sameBinding, type Binding, type Key, type SlotIndex } fr
 import {
   addTab as addLayoutTab,
   initialLayout,
+  moveColumns as moveLayoutColumns,
   nextTabName,
   placeNewColumns,
   removeTab as removeLayoutTab,
   renameTab as renameLayoutTab,
+  type ColumnDestination,
   type ColumnId,
   type Layout,
   type Tab,
@@ -429,6 +431,10 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     editLayout((layout) => removeLayoutTab(layout, id))
   }
 
+  function moveColumns(columns: readonly ColumnId[], destination: ColumnDestination) {
+    editLayout((layout) => moveLayoutColumns(layout, columns, destination))
+  }
+
   const canUndo = computed(
     () => loadState.value.kind === 'loaded' && loadState.value.history.past.length > 0,
   )
@@ -489,6 +495,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     addTab,
     renameTab,
     removeTab,
+    moveColumns,
     changedCharacters,
     load,
     loadDropped,

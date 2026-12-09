@@ -448,6 +448,23 @@ describe('タブと、タブの構成の記憶', () => {
     expect(storage.saved()).toBe(before)
   })
 
+  test('列を別のタブに移すと、元のタブの表から消えて、移した先のタブに出る。undo で戻せる', async () => {
+    const storage = createMemoryPreferenceStorage(
+      savedText([
+        { id: 't1', name: 'メイン', columns: ['EMERALD_N.ur_', 'PEARL_L.ateefah_'] },
+        { id: 't2', name: 'サブ', columns: [] },
+      ]),
+    )
+    const store = await loadedWith(storage)
+    store.moveColumns(['EMERALD_N.ur_'], { tabId: 't2', before: null })
+    expect(folderNames(store)).not.toContain('EMERALD_N.ur_')
+    expect(JSON.parse(storage.saved() ?? 'null').tabs[1].columns).toEqual(['EMERALD_N.ur_'])
+    store.selectTab('t2')
+    expect(folderNames(store)).toEqual(['EMERALD_N.ur_'])
+    store.undo()
+    expect(folderNames(store)).toEqual([])
+  })
+
   test('タブの名前を変えると記憶する。最後の1つのタブは消せない', async () => {
     const storage = createMemoryPreferenceStorage()
     const store = await loadedWith(storage)

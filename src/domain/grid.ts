@@ -139,3 +139,15 @@ export function selectionEdges(bounds: Bounds, { column, row }: CellAddress): Ed
   ]
   return edges.flatMap(([edge, touches]) => (touches ? [edge] : []))
 }
+
+// 列を before 番目の前に入れるときに、column 番目の列のどちら側に線を引くか。
+// 列の間の線は、右の列の左側に引く。末尾に入れるときだけ、右の列がないので最後の列の右側に引く
+export function dropEdge(
+  before: number | null,
+  column: number,
+  columnCount: number,
+): 'left' | 'right' | null {
+  if (before === column) return 'left'
+  if (before === columnCount && column === columnCount - 1) return 'right'
+  return null
+}

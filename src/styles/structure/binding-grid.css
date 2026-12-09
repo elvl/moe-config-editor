@@ -181,3 +181,38 @@
 .binding-grid__character[data-new='true'] {
   box-shadow: inset 0 3px 0 var(--binding-grid-new-mark);
 }
+
+/*
+ * 列を動かしているときに、入る位置を示す縦の線。見出しから下へ、表の見えている高さまで伸ばす。
+ * セルには何も付けず、見出しだけで描く。入る位置が変わるたびに全部の行を描き直すと、50キャラを超える表では
+ * 1回に 100ms 以上かかるため(D-028)。
+ * 見出しは sticky なので、absolute の線の基準になり、縦にスクロールしても線は見えている範囲に残る。
+ * 線は表の流れの外にあるので、表のレイアウトを計算し直さない。はみ出した分はスクロールの枠が切る
+ */
+.binding-grid__character[data-drop-edge]::after {
+  position: absolute;
+  top: 0;
+  width: 3px;
+  height: 100vh;
+  background-color: var(--binding-grid-drop-indicator);
+  content: '';
+  pointer-events: none;
+}
+
+.binding-grid__character[data-drop-edge='left']::after {
+  left: 0;
+}
+
+.binding-grid__character[data-drop-edge='right']::after {
+  right: 0;
+}
+
+/* 丸ごと選んだ列の見出しは、つかんで動かせる */
+.binding-grid__character[data-selection='full'] {
+  cursor: grab;
+}
+
+.binding-grid[data-moving='true'],
+.binding-grid[data-moving='true'] * {
+  cursor: grabbing;
+}

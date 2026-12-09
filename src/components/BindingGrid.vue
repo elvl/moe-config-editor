@@ -17,8 +17,8 @@ const grid = useGridInteraction(useTemplateRef('root'), activeScroller)
 </script>
 
 <template>
-  <section ref="root" class="binding-grid">
-    <TabBar />
+  <section ref="root" class="binding-grid" :data-moving="grid.movingColumns.value">
+    <TabBar :grid="grid" />
     <div class="binding-grid__toolbar">
       <!-- ゲームのボタンは押している間だけ強調するが、ここでは押すたびに切り替える(D-022) -->
       <button

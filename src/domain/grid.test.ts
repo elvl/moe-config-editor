@@ -4,6 +4,7 @@ import {
   cellRange,
   columnHeaderSelection,
   contains,
+  dropEdge,
   moveFocus,
   pasteTargets,
   rowHeaderSelection,
@@ -166,5 +167,19 @@ describe('行や列にいっぱいにかかっているか', () => {
   test('上端から下端までかかっていれば、高さいっぱい', () => {
     expect(spansAllRows(boundsOf(wholeColumns(1, 1, size)), size.rows)).toBe(true)
     expect(spansAllRows(boundsOf(wholeRows(0, 8, size)), size.rows)).toBe(false)
+  })
+})
+
+describe('列を入れる位置の線', () => {
+  test('入れる位置の右の列の左側に引く', () => {
+    expect([0, 1, 2].map((column) => dropEdge(1, column, 3))).toEqual([null, 'left', null])
+  })
+
+  test('末尾に入れるときは、最後の列の右側に引く', () => {
+    expect([0, 1, 2].map((column) => dropEdge(3, column, 3))).toEqual([null, null, 'right'])
+  })
+
+  test('入れる位置がなければ引かない', () => {
+    expect([0, 1, 2].map((column) => dropEdge(null, column, 3))).toEqual([null, null, null])
   })
 })
