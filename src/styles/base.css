@@ -11,6 +11,14 @@ body {
   color: var(--sys-color-on-surface);
 }
 
+button {
+  font-style: normal;
+  border: none;
+  background: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
 /*
  * マウスのボタンのアイコンのフォント(tools/mouse-font)。私用領域の文字だけを持つ。
  * 当てるのはアイコンを包む .mouse-icon だけ(structure/mouse-icon.css)
