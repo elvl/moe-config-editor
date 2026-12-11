@@ -14,15 +14,15 @@ function code(text: string): CodeSpan {
 
 export const TEXT = {
   app: {
-    title: 'Master of Epic キー設定管理',
+    title: 'MoE Keymap Editor',
   },
 
   toolbar: {
     label: '操作',
-    undo: '元に戻す',
-    redo: 'やり直す',
-    duplicates: '重複キー',
-    emulator: 'エミュレーター',
+    undo: 'Undo',
+    redo: 'Redo',
+    duplicates: 'Check',
+    emulator: 'Key Test',
     aliases: 'エイリアス',
     editAliases: 'エイリアスを編集',
     // エイリアスの表を開いている間の、同じボタンの文字
@@ -32,33 +32,34 @@ export const TEXT = {
   },
 
   loadDialog: {
-    open: '読み込む…',
-    title: '読み込み',
+    open: 'Load',
+    title: 'Load userdata',
     dropZone: 'userdata の落とし先',
     loading: '読み込み中…',
     guide: [
       [
-        'ゲームの ',
         code('userdata'),
-        ' フォルダを、エクスプローラーからここにドラッグ&ドロップしてください。',
+        ' フォルダを、ここにドラッグ & ドロップしてください。MoE のフォルダごとドロップしても読み込めます。',
       ],
+      ['例: ', code('C:\\Program Files (x86)\\…\\Master of Epic\\userdata')],
       [
-        '例: ',
-        code('C:\\Program Files (x86)\\…\\Master of Epic\\userdata'),
-        '。ゲームのフォルダごと落としても読み込めます。',
+        code('keyconfig.ini'),
+        ', ',
+        code('user.dat'),
+        ' のみ読み込みます。読み込まれたデータはローカルのみで扱い、どこにも送信されません。',
       ],
     ] satisfies readonly RichText[],
-    notAFolder: 'フォルダではないものが落とされました。',
+    notAFolder: 'フォルダではないものがドロップされました。',
     noCharacters: 'キャラのフォルダが見つかりませんでした。',
-    close: '閉じる',
+    close: 'Close',
   },
 
   exportDialog: {
-    open: '書き出す…',
-    title: '書き出し',
+    open: 'Export',
+    title: 'Export userdata',
     summary: (count: number) =>
-      `変更した ${count} キャラの keyconfig.ini を、ZIP にしてダウンロードします。`,
-    characters: '変更したキャラ',
+      `変更があった ${count} キャラの keyconfig.ini を、ZIP にしてダウンロードします。`,
+    characters: '変更があったキャラ',
     includeBackup: 'バックアップを入れる(元のファイルを ZIP の backup フォルダに入れる)',
     stepsTitle: 'ダウンロードした後の手順',
     steps: [
@@ -198,15 +199,15 @@ export const TEXT = {
   },
 
   emulatorPane: {
-    title: '入力テスト',
+    title: 'Key Test',
     close: 'エミュレーターを終える',
     closeMark: '×',
-    clear: 'クリア',
-    showWindows: 'ショトカを全部出す',
+    clear: 'Clear',
+    showWindows: 'Show Shortcut',
     noTarget: '表でキャラを選んでください',
-    log: '入力のログ',
+    log: 'Test Histry',
     // 押したスロット。window は窓の名前
-    place: (window: string, page: number, slot: number) => `${window} ${page}ページ ${slot}番`,
+    place: (window: string, page: number, slot: number) => `${window} ${page}-${slot}`,
     count: (count: number) => `${count} 回`,
   },
 } as const
