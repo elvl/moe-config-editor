@@ -25,8 +25,8 @@ describe('キーの表示', () => {
   test('名前の長いキーは短くする', () => {
     expect(describeKey('NPADADD').label).toBe('N+')
     expect(describeKey('NPAD7').label).toBe('N7')
-    expect(describeKey('MSBTNS1').label).toBe('M戻')
-    expect(describeKey('NOCONVERT').label).toBe('無変換')
+    expect(describeKey('MSBTNS1').label).toBe('≪')
+    expect(describeKey('NOCONVERT').label).toBe('NCnv')
   })
 
   test('日本語キーボードの記号のキーは、記号で表示する', () => {
@@ -44,7 +44,7 @@ describe('キーの表示', () => {
       modifiers: ['SHIFT', 'CTRL', 'ALT'],
       label: 'A',
     })
-    expect(describeKey('CTRL+MSBTNS1')).toEqual({ modifiers: ['CTRL'], label: 'M戻' })
+    expect(describeKey('CTRL+MSBTNS1')).toEqual({ modifiers: ['CTRL'], label: '≪' })
   })
 
   test('記号のキーは、そのまま表示する', () => {

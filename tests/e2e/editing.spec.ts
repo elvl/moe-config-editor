@@ -124,7 +124,7 @@ test('マウスの中ボタンを記録する', async ({ page }) => {
   await slotOf(page, '4').click()
   await page.mouse.down({ button: 'middle' })
   await page.mouse.up({ button: 'middle' })
-  await expect(llewellynTargetAction(page)).toHaveText('M中5')
+  await expect(llewellynTargetAction(page)).toHaveText('中5')
 })
 
 test('入力待ちの間も、ホイールとスクロールバーで表をスクロールでき、入力待ちは続く', async ({
