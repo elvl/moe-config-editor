@@ -39,8 +39,8 @@
 
 ## アプリでの使い方
 
-`src/styles/base.css` の `@font-face` で読み込み、アイコンの文字を包む `.mouse-icon` の要素だけにこのフォントを当てる(`src/styles/structure/mouse-icon.css`)。
-body のフォントを theme で差し替えても、アイコンは消えない。色は文字色(`color`)に従う。
+`src/styles/base.css` の `@font-face` で読み込み、アイコンの文字を包む `.mouse-icon` の要素だけにこのフォントを当てる(`src/styles/parts/mouse-icon.css`)。
+本文のフォントを差し替えても、アイコンは消えない。色は文字色(`color`)に従う。
 
 JS の文字列なら `'\uE00B'`、HTML なら `&#xE00B;`、CSS の content なら `'\E00B'` で出る。
 

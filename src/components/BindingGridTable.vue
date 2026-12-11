@@ -83,7 +83,7 @@ const duplicates = computed(() => (props.active ? props.grid.duplicates.value : 
 <template>
   <!-- 右クリックは選択に使うので、表の上ではブラウザのメニューを出さない(D-021) -->
   <table
-    class="binding-grid__table"
+    class="binding-grid__table sheet"
     role="grid"
     :aria-label="TEXT.grid.label"
     aria-multiselectable="true"

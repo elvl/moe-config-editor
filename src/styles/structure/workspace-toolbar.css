@@ -1,6 +1,0 @@
-/* WorkspaceToolbar.vue。操作のボタンを横に並べる。アイコンにするかどうかは theme で決める */
-.workspace-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-}

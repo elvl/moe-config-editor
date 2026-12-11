@@ -5,7 +5,7 @@
   flex-shrink: 0;
   max-height: 5lh;
   overflow-y: auto;
-  border-top: 1px solid var(--status-log-border);
+  border-top: 1px solid var(--sys-color-outline);
 }
 
 .status-log__entry {
@@ -13,5 +13,5 @@
 }
 
 .status-log__entry[data-level='error'] {
-  color: var(--status-log-error);
+  color: var(--sys-color-error);
 }

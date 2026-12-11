@@ -9,7 +9,7 @@ import { useEmulatorStore } from '@/stores/emulator'
 import { useWorkspaceStore } from '@/stores/workspace'
 import { TEXT } from '@/text/text'
 
-// 画面の上の操作の並び。ボタンだけを並べ、アイコンにするかどうかは CSS(theme)に任せる。
+// 画面の上の操作の並び。ボタンだけを並べ、アイコンにするかどうかは CSS に任せる。
 // できない操作は disabled にして、できるかどうかを見た目に出せるようにする
 const props = defineProps<{ grid: GridInteraction }>()
 

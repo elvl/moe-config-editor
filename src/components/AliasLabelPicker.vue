@@ -95,7 +95,7 @@ onUnmounted(close)
     <button
       ref="button"
       type="button"
-      class="alias-label-picker__button"
+      class="alias-label-picker__button inline-button"
       aria-haspopup="listbox"
       :aria-expanded="openAt !== null"
       @click="toggle"
@@ -122,7 +122,7 @@ onUnmounted(close)
       <div
         v-if="openAt"
         ref="list"
-        class="alias-label-picker__list"
+        class="alias-label-picker__list popup popup-menu"
         role="listbox"
         :aria-label="TEXT.keyAlias.labelColumn"
         :style="{ left: `${openAt.x}px`, top: `${openAt.y}px` }"
@@ -132,7 +132,7 @@ onUnmounted(close)
           v-for="icon in MOUSE_ICONS"
           :key="icon"
           type="button"
-          class="alias-label-picker__option"
+          class="alias-label-picker__option popup-menu__item"
           role="option"
           :aria-selected="label?.kind === 'icon' && label.icon === icon"
           @click="choose({ kind: 'icon', icon })"
@@ -143,7 +143,7 @@ onUnmounted(close)
         </button>
         <button
           type="button"
-          class="alias-label-picker__option"
+          class="alias-label-picker__option popup-menu__item"
           role="option"
           data-custom
           :aria-selected="label?.kind === 'text'"

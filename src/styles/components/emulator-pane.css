@@ -6,7 +6,7 @@
   width: 20rem;
   min-height: 0;
   padding: 4px;
-  border-left: 1px solid var(--emulator-pane-border);
+  border-left: 1px solid var(--sys-color-outline);
 }
 
 .emulator-pane__header {
@@ -16,7 +16,7 @@
 }
 
 .emulator-pane__title {
-  margin: 0;
+  margin: 0.3em 0;
   font-size: 1rem;
 }
 
@@ -29,8 +29,9 @@
   margin: 0;
 }
 
+/* キャラを選んでいないときの知らせ */
 .emulator-pane__target[data-empty='true'] {
-  color: var(--emulator-pane-muted);
+  color: var(--sys-color-outline);
 }
 
 /* 新しいものを DOM の先頭に置き、column-reverse で下に出す。スクロールが下端に張り付く(StatusLog.vue と同じ) */
@@ -42,13 +43,13 @@
   margin: 0;
   padding: 0;
   overflow-y: auto;
-  border-top: 1px solid var(--emulator-pane-border);
+  border-top: 1px solid var(--sys-color-outline);
   list-style: none;
 }
 
 .emulator-pane__entry {
   padding: 2px 0;
-  border-bottom: 1px solid var(--emulator-pane-border);
+  border-bottom: 1px solid var(--sys-color-outline);
 }
 
 .emulator-pane__heading {
@@ -57,8 +58,9 @@
   margin: 0;
 }
 
+/* マクロのないスロットの行 */
 .emulator-pane__entry[data-kind='empty-slot'] .emulator-pane__heading {
-  color: var(--emulator-pane-muted);
+  color: var(--sys-color-outline);
 }
 
 /* 同じものが続いた回数のバッジ。ブラウザの開発ツールのエラーの回数のように、行の右に出す */
@@ -66,8 +68,8 @@
   margin-left: auto;
   padding: 0 0.5em;
   border-radius: 1em;
-  background-color: var(--emulator-pane-count-bg);
-  color: var(--emulator-pane-count-fg);
+  background-color: var(--sys-color-primary);
+  color: var(--sys-color-on-primary);
 }
 
 .emulator-pane__lines {
@@ -78,11 +80,11 @@
   white-space: pre-wrap;
 }
 
-/* マクロの本文の色分け。コマンドと引数だけに色を付ける */
+/* マクロの本文の色分け。コマンド(/cmd など)と引数([ ] で囲んだところ)だけに色を付ける */
 .emulator-pane__token[data-token='command'] {
-  color: var(--emulator-pane-command);
+  color: var(--sys-color-primary);
 }
 
 .emulator-pane__token[data-token='argument'] {
-  color: var(--emulator-pane-argument);
+  color: var(--sys-color-new);
 }

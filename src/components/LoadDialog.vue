@@ -70,7 +70,7 @@ onUnmounted(() => {
   <button type="button" class="load-dialog__open" :disabled="disabled" @click="open">
     {{ TEXT.loadDialog.open }}
   </button>
-  <dialog ref="dialog" class="load-dialog" aria-labelledby="load-dialog-title">
+  <dialog ref="dialog" class="load-dialog popup" aria-labelledby="load-dialog-title">
     <h2 id="load-dialog-title" class="load-dialog__title">{{ TEXT.loadDialog.title }}</h2>
     <!-- 読み込む場所をここだけにして、どこに落とせばよいかを分かりやすくする(D-030) -->
     <section

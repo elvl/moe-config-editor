@@ -1,0 +1,19 @@
+/*
+ * 表(.sheet)。キャラの表(BindingGridTable.vue)とエイリアスの表(KeyAliasTable.vue)で同じ見た目にする。
+ * 罫線の引き方は表ごとに違うので、それぞれの画面の CSS に書く
+ */
+.sheet :where(th) {
+  font-weight: 400;
+  vertical-align: middle;
+  padding-inline: 0.5rem 0.8rem;
+  color: var(--sys-color-on-header);
+  background-color: var(--sys-color-header);
+}
+
+.sheet :where(thead th) {
+  height: 3.4rem;
+}
+
+.sheet :where(td) {
+  padding: 0.5rem;
+}

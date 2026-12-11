@@ -1,0 +1,72 @@
+/*
+ * KeyAliasTable.vue。キャラの表と同じマス(.binding-grid__sheets)に出し、その中でスクロールする。
+ * 表の見た目は .sheet(parts/sheet.css)、キーの枠は .key-slot(parts/key-cap.css)
+ */
+.key-alias-editor {
+  z-index: 1;
+  grid-area: 1 / 1;
+  overflow: auto;
+  padding: 8px;
+}
+
+.key-alias-editor__guide {
+  margin: 0 0 8px;
+}
+
+.key-alias-table {
+  border-collapse: collapse;
+}
+
+.key-alias-table th,
+.key-alias-table td {
+  border: 1px solid var(--sys-color-outline);
+  text-align: left;
+}
+
+.key-alias-table th {
+  padding-block: 2px;
+}
+
+/* 消すボタンの列の見出しは、ボタンの印で分かるので見せず、読み上げにだけ残す */
+.key-alias-table__remove-header {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* AliasLabelPicker.vue。プルダウンのボタンと、任意の文字の入力欄を横に並べる。一覧は .popup-menu(parts/popup.css) */
+.alias-label-picker {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.alias-label-picker__button,
+.alias-label-picker__option {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+/* プルダウンのボタンは、押せる場所だと分かるよう、いつも面を付ける */
+.alias-label-picker__button {
+  background-color: rgb(from var(--sys-color-sunken) r g b / 20%);
+}
+
+.alias-label-picker__option {
+  padding: 2px 8px;
+}
+
+.alias-label-picker__option[aria-selected='true'] {
+  font-weight: bold;
+}
+
+/* 一番下の任意の文字は、アイコンの並びと分けて置く */
+.alias-label-picker__option[data-custom] {
+  margin-top: var(--popup-gap);
+  padding-top: var(--popup-gap);
+  border-top: 1px solid var(--sys-color-outline);
+}

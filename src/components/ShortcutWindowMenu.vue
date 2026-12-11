@@ -117,7 +117,7 @@ onUnmounted(() => {
   <Teleport to="body">
     <div
       ref="menu"
-      class="shortcut-window-menu"
+      class="shortcut-window-menu popup popup-menu"
       data-keeps-selection
       :style="{ left: `${x}px`, top: `${y}px` }"
       @keydown="onKeydown"
@@ -139,7 +139,7 @@ onUnmounted(() => {
             v-for="choice in group.choices"
             :key="choice.label"
             type="button"
-            class="shortcut-window-menu__item"
+            class="shortcut-window-menu__item popup-menu__item"
             role="menuitemradio"
             :aria-checked="choice.checked"
             @click="choose(choice.change)"
@@ -149,7 +149,7 @@ onUnmounted(() => {
         </div>
         <button
           type="button"
-          class="shortcut-window-menu__item"
+          class="shortcut-window-menu__item popup-menu__item"
           role="menuitem"
           @click="choose({ visible: false })"
         >

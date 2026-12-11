@@ -1,0 +1,86 @@
+/*
+ * KeyCap.vue。キャラの表、エイリアスの表、ショトカの窓で使う。
+ * キーキャップ1つが1つの枠のクリック先になるので、文字だけでなく枠で当たり判定を持たせる
+ */
+.key-cap {
+  --key-size: 1.8rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--key-size);
+  height: var(--key-size);
+  padding-inline: 0.3rem;
+  border: 1px solid var(--sys-color-outline);
+  border-radius: var(--sunken-border-radius);
+  background-color: var(--sys-color-surface);
+  font-family: 'Fira Code', monospace;
+  font-optical-sizing: auto;
+  font-size: 0.95rem;
+  font-weight: 400;
+  font-style: normal;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+/* 修飾キーは、キー本体と見分けられるよう小さく色を変える */
+.key-cap__modifier {
+  font-size: 0.7em;
+  color: var(--sys-color-primary);
+}
+
+/* 空きの枠。文字を出さないので、高さを文字1行分に保つ。点線で Space キーと見分ける */
+.key-cap[data-state='empty'] {
+  min-height: 1lh;
+  border-style: dashed;
+}
+
+/*
+ * 押すと入力待ちになる枠(.key-slot)。キャラの表のセルの枠と、エイリアスの表のキーの枠。
+ * ボタンの見た目は持たせず、中のキーキャップを沈んだ面にする
+ */
+.key-slot {
+  padding: 0;
+  background: none;
+  font: inherit;
+}
+
+.key-slot .key-cap {
+  transition: background-color 0.15s ease;
+  color: var(--sys-color-on-sunken);
+  background-color: var(--sys-color-sunken);
+  border-color: var(--sys-color-sunken);
+  text-shadow: 0 0 6px rgb(from var(--sys-color-sunken) r g b / 80%);
+}
+
+/* 選択中のセルのキーキャップは、選択の塗りが透けるよう薄くする */
+.binding-grid__cell[aria-selected='true'] .key-cap {
+  background-color: rgb(from var(--sys-color-sunken) r g b / 50%);
+}
+
+/* キー入力待ちの枠は、その場で目立たせる(D-016)。周りのセルは隠さない。下に点滅するカーソルを出す */
+.key-slot[data-state='capturing'] .key-cap {
+  position: relative;
+  color: var(--sys-color-mute);
+  background-color: rgb(from var(--sys-color-sunken) r g b / 80%);
+}
+
+.key-slot[data-state='capturing'] .key-cap::before {
+  position: absolute;
+  content: '';
+  background-color: var(--sys-color-highlight);
+  height: 3px;
+  width: 1em;
+  bottom: 2px;
+  animation: cursor-blink 1s ease-in-out infinite;
+}
+
+@keyframes cursor-blink {
+  0% {
+    opacity: 1;
+    box-shadow: 0 -10px 10px -2px var(--sys-color-highlight);
+  }
+  100% {
+    opacity: 0;
+    box-shadow: 0 -10px 0 -2px var(--sys-color-highlight);
+  }
+}

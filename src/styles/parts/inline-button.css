@@ -1,0 +1,28 @@
+/*
+ * 表やタブの並びの中に置くボタン(.inline-button)。ツールバーのボタンより控えめにする。
+ * タブ、タブを足す・消すボタン、エイリアスの表示を選ぶボタン、エイリアスの行を消すボタン
+ */
+.inline-button {
+  background-color: inherit;
+  color: rgb(from var(--sys-color-on-header) r g b / 70%);
+  transition:
+    color 0.2s ease,
+    background-color 0.2s ease-out;
+}
+
+.inline-button:hover {
+  color: var(--sys-color-on-header);
+}
+
+/* 文字ではなく記号(+、×)を出す、丸いボタン(.mark-button) */
+.mark-button {
+  min-width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  font-size: 1.2rem;
+  align-self: center;
+}
+
+.mark-button:hover {
+  background-color: rgb(from var(--sys-color-sunken) r g b / 20%);
+}

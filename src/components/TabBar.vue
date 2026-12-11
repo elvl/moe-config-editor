@@ -59,7 +59,7 @@ function cancelRename() {
           v-else
           type="button"
           role="tab"
-          class="tab-bar__tab"
+          class="tab-bar__tab inline-button"
           :aria-selected="workspace.activeTab?.id === tab.id"
           @click="workspace.selectTab(tab.id)"
           @dblclick="startRename(tab.id, tab.name)"
@@ -70,7 +70,7 @@ function cancelRename() {
         <button
           v-if="workspace.tabs.length > 1"
           type="button"
-          class="tab-bar__remove"
+          class="tab-bar__remove inline-button mark-button"
           :aria-label="TEXT.tabBar.remove(tab.name)"
           @click="workspace.removeTab(tab.id)"
         >
@@ -88,7 +88,7 @@ function cancelRename() {
         <button
           type="button"
           role="tab"
-          class="tab-bar__tab"
+          class="tab-bar__tab inline-button"
           :aria-selected="workspace.activeTab?.id === workspace.sandboxTab.id"
           @click="workspace.selectTab(workspace.sandboxTab.id)"
         >
@@ -98,7 +98,7 @@ function cancelRename() {
     </div>
     <button
       type="button"
-      class="tab-bar__add"
+      class="tab-bar__add inline-button mark-button"
       :aria-label="TEXT.tabBar.add"
       @click="workspace.addTab()"
     >

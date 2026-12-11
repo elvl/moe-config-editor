@@ -103,16 +103,17 @@ domain、formats、io、text は `vue` と `pinia` に依存しない。
 - `switch` で判別共用体を処理するときは、`never` を使って網羅性をチェックする
 - **想定内の失敗**(ファイル形式が違う、権限がない、など)は、`{ ok: true; value } | { ok: false; error }` の形で返す。**バグ**は throw する。どちらも、例外を握りつぶさない
 
-## 6. マークアップと CSS の分担
+## 6. マークアップと CSS
 
-AI は、機能を再現して動作を確かめるのに必要な構造と CSS を書く。作業者はそれを土台に、別の CSS を足して見た目を仕上げる(D-010)。
+CSS は、作業者も AI もどこを触ってもよい。そのかわり、下の決まりを一貫して守る(D-037。D-010 の分担を改めた)。見た目を変えないクラス名や変数の整理は、AI が進めてよい。
 
 ### マークアップ
 
 - HTML はセマンティックな要素を使う。グリッドは `role="grid"` などの ARIA を正しく付ける
-- class 名は「それが何であるか」を表す名前にする(例: `binding-grid`、`binding-grid__cell`)。見た目を表す名前(`red`、`mt-2`、`big`)は禁止
+- class 名は「それが何であるか」を表す名前にする(例: `binding-grid`、`binding-grid__cell`、`popup`)。見た目を表す名前(`red`、`mt-2`、`big`)は禁止
 - **状態は class ではなく属性で表す**(例: `aria-selected="true"`、`data-state="capturing"`)
-  - 理由: 作業者は属性セレクタでスタイルを当てられる。テストも同じ属性で要素を探せる
+  - 理由: 属性セレクタでスタイルを当てられる。テストも同じ属性で要素を探せる
+- **同じ見た目の部品には、共通のクラスを付ける**(例: 右クリックのメニューとプルダウンの一覧に `popup popup-menu`)。CSS を部品ごとに書き分けたり、セレクタを並べて揃えたりしない。見た目を一緒に直せるように
 
 ### CSS のファイル構成
 
@@ -121,32 +122,30 @@ CSS はすべて `src/styles/` に置き、`main.ts` から `src/styles/main.css
 ```
 src/styles/
   main.css        レイヤーの順序の宣言と import だけ
-  tokens.css      @layer tokens     デザイントークン(CSS 変数)の定義
-  base.css        @layer base       最低限のリセット、ページの背景色と文字色
-  structure/      @layer structure  コンポーネントごとに1ファイル(例: binding-grid.css)
-  theme/          @layer theme      作業者の担当。AI は触らない
+  palette.css     @layer palette     使っている色と、形の値(角丸、影)。色の生の値はここにだけ書く
+  base.css        @layer base        リセット、フォント、body、見出し、code
+  parts/          @layer components  複数の画面で同じ見た目の部品(sheet、popup、inline-button、key-cap、mouse-icon)
+  components/     @layer components  画面ごとの配置と、その画面だけの状態。ファイル名はコンポーネントに揃える
 ```
 
-- **カスケードレイヤー**: `main.css` で `@layer tokens, base, structure, theme;` と順序を宣言する。後のレイヤーが詳細度に関係なく勝つので、作業者は AI のセレクタの強さと戦わずに上書きできる
-- **レイヤーへの割り当ては `main.css` の `@import './x.css' layer(名前)` で行う**。各ファイルの中には `@layer` を書かない。どのファイルがどのレイヤーかを1か所で見渡せ、作業者の theme 側も普通に書くだけで theme レイヤーに入る
-- **structure/ のファイル名はコンポーネントに揃える**: `BindingGrid.vue` の `.binding-grid__*` は `structure/binding-grid.css` に書く。どこに何があるかを、ファイル名だけで辿れるようにする
+- **レイヤーは、低くしておきたいもの(palette と base)を分けるのにだけ使う**。部品と画面の CSS はすべて同じ `components` レイヤーに入れ、普通の詳細度で勝ち負けを決める
+  - 理由: レイヤーは詳細度に関係なく後のものが勝つ。見た目を別のレイヤーで上書きすると、状態で色を変える規則の一部だけを上書きできず、ほかの状態も全部書き直すことになる
+- **parts を先に、components を後に読む**。同じ詳細度なら画面の CSS が勝ち、部品の見た目をその画面だけで変えられる。部品の CSS の、上書きされる前提の規則は `:where()` で詳細度を下げる(例: `.sheet :where(th)`)
+- **レイヤーへの割り当ては `main.css` の `@import './x.css' layer(名前)` で行う**。各ファイルの中には `@layer` を書かない。どのファイルがどのレイヤーかを1か所で見渡せる
+- **components/ のファイル名はコンポーネントに揃える**: `BindingGrid.vue` の `.binding-grid__*` は `components/binding-grid.css` に書く。どこに何があるかを、ファイル名だけで辿れるようにする
 - `.vue` ファイルに `<style>` ブロックを書かない(ESLint の `vue/no-restricted-block` で検査する)
-  - 理由: CSS がコンポーネントに散らばると、作業者が追いかけにくい。scoped CSS は属性セレクタで詳細度が上がり、上書きしにくい
+  - 理由: CSS がコンポーネントに散らばると追いかけにくい。scoped CSS は属性セレクタで詳細度が上がり、上書きしにくい
 
-### デザイントークン
+### 色の変数
 
-意味のある値は CSS 変数(デザイントークン)を経由させる。Material Design 3 の考え方を簡単にした2段構成にする。
+- **palette の変数を、部品の CSS から直接使う**。例: `--sys-color-surface`、`--sys-color-on-header`、`--sys-color-primary`、`--elevated-bg`
+- 部品ごとに palette の色を言い換えるだけの変数(`--binding-grid-header-bg: var(--sys-color-header)` のようなもの)は作らない。使っている色の一覧と変数の一覧が一致するように
+- 新しい意味の色が要るときは、palette に足す。部品の中だけで決まる値(寸法や、1か所でだけ使う計算した色)は、その部品の CSS に書いてよい
+- ライトのスキンは、`palette.css` を複製して値を変えて作る
 
-- **システムトークン**: 画面全体で使う意味の色。例: `--sys-color-surface`、`--sys-color-on-surface`、`--sys-color-primary`、`--sys-color-error`
-- **コンポーネントトークン**: コンポーネントの中の意味。システムトークンを参照する。例: `--binding-grid-cell-modified-bg: var(--sys-color-...)`
-- 色の生の値(`#fff`、`rgb()` など)は `tokens.css` にだけ書く。`structure/` には `var()` だけを書く
-- 作業者は、どちらの段のトークンも `theme/` で上書きできる
+### そのほか
 
-### AI が書く CSS の範囲
-
-- 書く: 配置(grid、sticky、overflow など)、タブの構造、状態の区別に必要な最低限の色(変更済み、選択中、キー入力待ち、エラー、サンドボックスなど)、ページの背景色と文字色
-- 書かない: フォント、細かい余白、装飾、アニメーション。これらは作業者が `theme/` で書く
-  - 例外: マウスのボタンのアイコンフォント(`base.css` の `@font-face` と `.mouse-icon`)。絵を出すのに要る機能なので AI が書く(D-036)
+- マウスのボタンのアイコンは、フォントの文字で描く(`base.css` の `@font-face` と `parts/mouse-icon.css`。D-036)
 - Tailwind などの CSS フレームワーク、UI ライブラリは使わない
 
 ## 7. ファイル形式

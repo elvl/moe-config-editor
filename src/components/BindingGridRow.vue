@@ -81,7 +81,7 @@ function isDuplicate(column: number, key: Key | null): boolean {
           v-for="{ slot, key } in cell.slots"
           :key="slot"
           type="button"
-          class="binding-grid__slot"
+          class="binding-grid__slot key-slot"
           :data-slot="slot"
           :data-state="
             capturingColumn === columnIndex && capturingSlot === slot ? 'capturing' : 'idle'

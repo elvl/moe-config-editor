@@ -26,7 +26,7 @@ function pressKey(index: number) {
 <template>
   <div class="key-alias-editor">
     <p class="key-alias-editor__guide">{{ TEXT.keyAlias.guide }}</p>
-    <table class="key-alias-table" :aria-label="TEXT.keyAlias.table">
+    <table class="key-alias-table sheet" :aria-label="TEXT.keyAlias.table">
       <thead>
         <tr>
           <th scope="col">{{ TEXT.keyAlias.keyColumn }}</th>
@@ -43,7 +43,7 @@ function pressKey(index: number) {
             <!-- キーはエイリアスを使わずに出す。何に別名を付けているかを見るための列なので -->
             <button
               type="button"
-              class="key-alias-table__key-button"
+              class="key-alias-table__key-button key-slot"
               data-alias-key
               :data-state="capture.capturing.value === index ? 'capturing' : 'idle'"
               @click="pressKey(index)"
@@ -58,7 +58,7 @@ function pressKey(index: number) {
             <button
               v-if="index < aliases.rows.length"
               type="button"
-              class="key-alias-table__remove-button"
+              class="key-alias-table__remove-button inline-button mark-button"
               :aria-label="TEXT.keyAlias.remove(index + 1)"
               @click="aliases.removeRow(index)"
             >

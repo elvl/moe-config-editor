@@ -1,9 +1,10 @@
 /*
  * MouseIcon.vue。アイコンの文字にだけフォントを当てる。
- * body のフォントを theme で差し替えても、アイコンが消えないように。色は文字色に従う
+ * 本文のフォントを差し替えても、アイコンが消えないように。色は文字色に従う
  */
 .mouse-icon {
   font-family: 'MoE Mouse';
+  font-size: 130%;
   font-style: normal;
   font-weight: normal;
   line-height: 1;

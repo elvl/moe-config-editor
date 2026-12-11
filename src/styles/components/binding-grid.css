@@ -72,9 +72,13 @@
 
 .binding-grid__table th,
 .binding-grid__table td {
-  border-right: 1px solid var(--binding-grid-border);
-  border-bottom: 1px solid var(--binding-grid-border);
+  border-right: 1px solid var(--sys-color-outline);
+  border-bottom: 1px solid var(--sys-color-outline);
   white-space: nowrap;
+}
+
+/* 見出しの縦の位置は .sheet(parts/sheet.css)に任せ、セルは上に揃える */
+.binding-grid__table td {
   vertical-align: top;
 }
 
@@ -83,24 +87,38 @@
   position: sticky;
   top: 0;
   z-index: 1;
-  background-color: var(--binding-grid-header-bg);
 }
 
 .binding-grid__action,
 .binding-grid__corner {
   position: sticky;
   left: 0;
-  background-color: var(--binding-grid-header-bg);
-  text-align: start;
 }
 
-/* 縦横の見出しが交わる角は、両方の見出しより手前に出す */
+.binding-grid__character,
+.binding-grid__action,
+.binding-grid__corner {
+  text-align: end;
+}
+
+/* 縦横の見出しが交わる角は、両方の見出しより手前に出す。文字は出さない(読み上げには残す) */
 .binding-grid__corner {
   z-index: 2;
+  color: transparent;
+}
+
+.binding-grid__character {
+  font-size: 1rem;
+}
+
+.binding-grid__action,
+.binding-grid__server {
+  font-size: 0.8rem;
 }
 
 .binding-grid__cell {
-  background-color: var(--binding-grid-cell-bg);
+  background-color: var(--sys-color-surface);
+  transition: box-shadow 0.1s ease;
 }
 
 .binding-grid__name,
@@ -109,16 +127,12 @@
 }
 
 .binding-grid__error {
-  color: var(--binding-grid-error);
+  color: var(--sys-color-error);
 }
 
+/* 古い形式のファイルなどで、機能の行がファイルにないセル */
 .binding-grid__cell[data-state='absent'] {
-  color: var(--binding-grid-absent);
-}
-
-.binding-grid__cell[data-changed='true'],
-.binding-grid__character[data-changed='true'] {
-  background-color: var(--binding-grid-changed-bg);
+  color: var(--sys-color-outline);
 }
 
 /*
@@ -128,18 +142,18 @@
  */
 .binding-grid__cell[aria-selected='true'] {
   background-image: linear-gradient(
-    var(--binding-grid-selected-overlay),
-    var(--binding-grid-selected-overlay)
+    var(--sys-color-primary-overlay),
+    var(--sys-color-primary-overlay)
   );
   /*
    * 範囲全体を1つの枠で囲む。外周に接する辺の太さを下の規則で変数に入れ、4辺をまとめて描く。
    * 既定値は単位付きの 0px にする。単位のない 0 だと calc() の結果が長さにならず、box-shadow ごと無効になる
    */
   box-shadow:
-    inset 0 var(--binding-grid-edge-top, 0px) 0 0 var(--binding-grid-selection-border),
-    inset calc(-1 * var(--binding-grid-edge-right, 0px)) 0 0 0 var(--binding-grid-selection-border),
-    inset 0 calc(-1 * var(--binding-grid-edge-bottom, 0px)) 0 0 var(--binding-grid-selection-border),
-    inset var(--binding-grid-edge-left, 0px) 0 0 0 var(--binding-grid-selection-border);
+    inset 0 var(--binding-grid-edge-top, 0px) 0 0 var(--sys-color-primary),
+    inset calc(-1 * var(--binding-grid-edge-right, 0px)) 0 0 0 var(--sys-color-primary),
+    inset 0 calc(-1 * var(--binding-grid-edge-bottom, 0px)) 0 0 var(--sys-color-primary),
+    inset var(--binding-grid-edge-left, 0px) 0 0 0 var(--sys-color-primary);
 }
 
 .binding-grid__cell[data-selection-edge~='top'] {
@@ -161,43 +175,32 @@
 /* 見出しは、選択が一部にかかっていれば薄く、丸ごと選ばれていれば濃く示す */
 .binding-grid__character[data-selection='partial'],
 .binding-grid__action[data-selection='partial'] {
-  background-color: var(--binding-grid-header-partial-bg);
+  background-color: var(--sys-color-primary-container);
 }
 
 .binding-grid__character[data-selection='full'],
 .binding-grid__action[data-selection='full'] {
-  background-color: var(--binding-grid-header-full-bg);
-  color: var(--binding-grid-header-full-fg);
+  background-color: var(--sys-color-primary);
+  color: var(--sys-color-on-primary);
 }
 
-/* 重複キーの表示をオンにしたとき、選択中のキャラで2つ以上の機能に割り当てたキー(D-022) */
-.binding-grid__slot[data-duplicate='true'] .key-cap {
-  background-color: var(--binding-grid-duplicate-bg);
-}
-
-/* キーキャップを包むボタン。見た目はキーキャップに任せる */
+/*
+ * セルの中のキーの枠(.key-slot、parts/key-cap.css)の並び。
+ * 重複キーの表示をオンにしたときの、2つ以上の機能に割り当てたキーは [data-duplicate='true'] で示す(D-022。見た目は作業者が付け直す)
+ */
 .binding-grid__slot {
-  padding: 0;
-  border: none;
-  background: none;
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
+  margin-right: 4px;
 }
 
-/* キー入力待ちの枠は、その場で色を変えて目立たせる(D-016)。周りのセルは隠さない。
-   点滅などの動きは、作業者が theme で同じセレクタに付ける */
-.binding-grid__slot[data-state='capturing'] .key-cap {
-  background-color: var(--binding-grid-capturing-bg);
-  color: var(--binding-grid-capturing-fg);
+.binding-grid__slot:last-child {
+  margin-right: 0;
 }
 
 /*
  * 新しいキャラの見出し(D-024)。背景は変更済みと選択の表示に使っているので、重ならないよう上端の内側の線で示す。
- * 目立たせ方(アニメーションなど)は theme で足す
  */
 .binding-grid__character[data-new='true'] {
-  box-shadow: inset 0 3px 0 var(--binding-grid-new-mark);
+  box-shadow: inset 0 3px 0 var(--sys-color-new);
 }
 
 /*
@@ -212,7 +215,7 @@
   top: 0;
   width: 3px;
   height: 100vh;
-  background-color: var(--binding-grid-drop-indicator);
+  background-color: var(--sys-color-primary);
   content: '';
   pointer-events: none;
 }
@@ -223,6 +226,24 @@
 
 .binding-grid__character[data-drop-edge='right']::after {
   right: 0;
+}
+
+/* 読み込んだときから変えたセルとキャラの見出しは、右上の角に三角の印を付ける */
+.binding-grid__cell[data-changed='true'] {
+  position: relative;
+}
+
+/* 入る位置の線と同じ ::after を使うので、両方が付いたときはこちらを勝たせる(後に書く) */
+.binding-grid__cell[data-changed='true']::after,
+.binding-grid__character[data-changed='true']::after {
+  content: '';
+  display: block;
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 8px;
+  height: 8px;
+  background: linear-gradient(45deg, transparent 50%, var(--sys-color-changed) 50%);
 }
 
 /* 丸ごと選んだ列の見出しは、つかんで動かせる */
@@ -243,7 +264,7 @@
 
 /* 架空のキャラの名前が空のときの見出し */
 .binding-grid__name[data-empty='true'] {
-  color: var(--binding-grid-empty-name);
+  color: var(--sys-color-outline);
 }
 
 /*
@@ -253,7 +274,7 @@
 .binding-grid__ghost {
   position: fixed;
   z-index: 3;
-  border: 1px solid var(--binding-grid-ghost-border);
-  background-color: var(--binding-grid-ghost-bg);
+  border: 1px solid var(--sys-color-outline);
+  background-color: var(--sys-color-ghost);
   pointer-events: none;
 }

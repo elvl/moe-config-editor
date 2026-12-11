@@ -1,0 +1,29 @@
+/* LoadDialog.vue。面は .popup(parts/popup.css)。落とし先は、落とせる場所だと一目で分かる大きな枠にする */
+.load-dialog {
+  padding: 1rem;
+  max-width: 40rem;
+  color: var(--sys-color-on-surface);
+}
+
+.load-dialog h2 {
+  margin-top: 0;
+}
+
+.load-dialog__drop-zone {
+  padding: 2em;
+  border: 2px dashed var(--sys-color-on-surface);
+  border-radius: 1rem;
+}
+
+.load-dialog__drop-zone[data-state='dragging'] {
+  border-color: var(--sys-color-primary);
+}
+
+.load-dialog__error {
+  color: var(--sys-color-error);
+}
+
+.load-dialog__actions {
+  text-align: center;
+  margin-top: 1rem;
+}

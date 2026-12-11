@@ -1,0 +1,7 @@
+/* WorkspaceToolbar.vue。操作のボタンを横に並べる */
+.workspace-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 0 0.5rem;
+}

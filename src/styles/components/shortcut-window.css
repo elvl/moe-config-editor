@@ -9,11 +9,57 @@
   align-items: center;
   gap: 2px;
   padding: 4px;
-  border: 1px solid var(--shortcut-window-frame-border);
-  background-color: var(--shortcut-window-frame-bg);
+  border: 1px solid var(--sys-color-outline);
+  border-radius: var(--elevated-border-radius);
+  background-color: var(--sys-color-surface-variant);
   cursor: move;
   pointer-events: auto;
   user-select: none;
+}
+
+/*
+ * 窓の下のぼかしと影。ゲームの窓の形の画像で、ぼかす範囲を切り抜く。
+ * 横向きのときは、縦向きの画像を回して使う
+ */
+.shortcut-window::before,
+.shortcut-window::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  top: 50%;
+  left: 50%;
+  width: 161px;
+  height: 415px;
+}
+
+.shortcut-window::before {
+  z-index: -1;
+  backdrop-filter: blur(5px);
+  mask-image: url('@/assets/images/shortcut-mask.png');
+}
+
+.shortcut-window::after {
+  z-index: -2;
+  opacity: 0.3;
+  background-image: url('@/assets/images/shortcut-mask.png');
+}
+
+.shortcut-window[data-orientation='vertical']::before {
+  transform: translate(-35%, -50%);
+}
+
+.shortcut-window[data-orientation='vertical']::after {
+  transform: translate(-46%, -49%) scale(0.6, 0.94);
+}
+
+.shortcut-window[data-orientation='horizontal']::before {
+  transform-origin: center;
+  transform: translate(-50%, -56%) rotate(-90deg);
+}
+
+.shortcut-window[data-orientation='horizontal']::after {
+  transform-origin: center;
+  transform: translate(-49%, -52%) rotate(-90deg) scale(0.6, 0.92);
 }
 
 /*
@@ -56,17 +102,17 @@
   height: 32px;
   padding: 0;
   overflow: hidden;
-  border: 1px solid var(--shortcut-window-slot-border);
-  background-color: var(--shortcut-window-slot-bg);
-  color: var(--shortcut-window-slot-fg);
+  border: 1px solid var(--sys-color-outline);
+  background-color: rgb(from var(--sys-color-sunken) r g b / 100%);
+  color: var(--sys-color-on-slot);
   font-size: 9px;
   line-height: 1.1;
   cursor: pointer;
 }
 
 .shortcut-window__slot[data-pressed='true'] {
-  background-color: var(--shortcut-window-pressed-bg);
-  color: var(--shortcut-window-pressed-fg);
+  background-color: var(--sys-color-primary);
+  color: var(--sys-color-on-primary);
 }
 
 /* ゲームと同じく、スロットの番号を左上に小さく出す */
@@ -77,18 +123,34 @@
   font-size: 8px;
 }
 
+.shortcut-window__number,
+.shortcut-window__pager {
+  color: var(--sys-color-on-surface);
+}
+
 .shortcut-window__inside {
   display: block;
-  padding-top: 8px;
+  padding-top: 1px;
   overflow-wrap: anywhere;
 }
 
 /* 枠の外に出すもの。窓の外にはみ出してよく、クリックは下の表に通す */
 .shortcut-window__outside {
   position: absolute;
-  font-size: 11px;
+  font-size: 0.75rem;
   white-space: nowrap;
   pointer-events: none;
+  text-shadow: 0 0 8px var(--sys-color-primary-overlay);
+}
+
+/* 枠の中と外のキーは、キーキャップの枠を付けず文字だけにする */
+.shortcut-window__inside .key-cap,
+.shortcut-window__outside .key-cap {
+  min-width: 0;
+  padding: 0;
+  background-color: transparent;
+  border: none;
+  font-size: 0.95rem;
 }
 
 .shortcut-window[data-orientation='vertical'] .shortcut-window__outside {
@@ -112,48 +174,29 @@
   font-size: 11px;
 }
 
-/* ShortcutWindowMenu.vue。右クリックした位置に出す */
-.shortcut-window-menu {
-  position: fixed;
-  z-index: 10;
-  min-width: 10rem;
-  border: 1px solid var(--shortcut-window-menu-border);
-  background-color: var(--shortcut-window-menu-bg);
-}
-
+/* ShortcutWindowMenu.vue。右クリックした位置に出す。面と項目は .popup と .popup-menu(parts/popup.css) */
 .shortcut-window-menu__header {
   margin: 0;
-  padding: 2px 8px;
-  border-bottom: 1px solid var(--shortcut-window-menu-border);
+  padding: 0 8px var(--popup-gap);
+  font-size: var(--popup-item-font-size);
   font-weight: bold;
+  color: var(--sys-color-on-header);
 }
 
 /* 組と組の間を空ける */
 .shortcut-window-menu__group {
-  padding: 4px 0;
-  border-bottom: 1px solid var(--shortcut-window-menu-border);
+  margin-bottom: calc(var(--popup-gap) * 1.7);
 }
 
 .shortcut-window-menu__item {
   display: block;
-  width: 100%;
   padding: 2px 8px 2px 1.5em;
-  border: none;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.shortcut-window-menu__item:hover,
-.shortcut-window-menu__item:focus-visible {
-  background-color: var(--shortcut-window-menu-hover-bg);
 }
 
 /* 選んでいるほうに印を付ける。両方を文で並べて、どちらを選んでいるかを示す(作業者) */
 .shortcut-window-menu__item[aria-checked='true']::before {
-  content: '▶';
+  content: '✦';
   position: absolute;
   margin-left: -1.2em;
+  color: var(--sys-color-primary);
 }

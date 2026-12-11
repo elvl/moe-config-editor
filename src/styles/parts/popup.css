@@ -1,0 +1,38 @@
+/*
+ * 浮いた面(.popup)。読み込みの画面、ショトカの窓の右クリックのメニュー、エイリアスの表示を選ぶプルダウン
+ */
+.popup {
+  --popup-gap: 0.3rem;
+  --popup-item-font-size: 0.8rem;
+  padding: var(--popup-gap);
+  border: 1px solid var(--sys-color-outline);
+  border-radius: var(--elevated-border-radius);
+  background-color: var(--elevated-bg);
+  box-shadow: var(--elevated-shadow);
+  backdrop-filter: blur(5px);
+}
+
+/* 押した位置やボタンの下に出す、項目の並び(.popup-menu)。ShortcutWindowMenu.vue と AliasLabelPicker.vue */
+.popup-menu {
+  position: fixed;
+  z-index: 10;
+  min-width: 10rem;
+}
+
+.popup-menu__item {
+  width: 100%;
+  background: none;
+  font: inherit;
+  font-size: var(--popup-item-font-size);
+  text-align: left;
+  transition: background-color 0.2s ease-out;
+}
+
+/* キーボードで移ったときの印。マウスを乗せているときは、下の hover が勝つ */
+.popup-menu__item:focus-visible {
+  background-color: var(--sys-color-primary-container);
+}
+
+.popup-menu__item:hover {
+  background-color: var(--sys-color-hover);
+}
