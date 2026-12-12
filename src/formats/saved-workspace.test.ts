@@ -41,6 +41,16 @@ describe('ブラウザに記憶する内容', () => {
     })
   })
 
+  test('パッドのキーを含む架空のキャラも読み戻せる', () => {
+    const pad: SandboxCharacter = {
+      name: 'パッド',
+      bindings: new Map([['moveforward', ['JS1_UP', 'JS1_BTN9', 'w']]]),
+    }
+    const characters = sandboxCharacters([['sandbox/1', pad]])
+    const parsed = parseSavedWorkspace(formatSavedWorkspace(layout, characters))
+    expect(parsed.ok && parsed.value.sandbox?.characters).toEqual(characters)
+  })
+
   test('前の形式(version 1)は、サンドボックスを記憶していないものとして読む', () => {
     const text = JSON.stringify({ version: 1, tabs: layout.tabs })
     expect(parseSavedWorkspace(text)).toEqual({

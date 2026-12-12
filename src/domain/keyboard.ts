@@ -163,9 +163,14 @@ const BASE_KEYS: ReadonlySet<Key> = new Set([
 ])
 const UNNAMED_KEY = /^x[0-9A-F]{2}$/
 
+// パッドのボタンと、スティック・十字キーの向き(docs/file-formats.md)。このツールでは押して記録できないが、
+// ファイルにあるものは表示し、コピーや貼り付けでも壊さない。名前の全部はまだ分からないので、一覧ではなく形で見る(D-038)
+const GAMEPAD_KEY = /^JS[1-9]_(BTN[1-9]\d?|(UP|DOWN|LEFT|RIGHT)[1-3]?)$/
+
 // ゲームのファイルに書いてよい表記か。外から貼られた文字を、そのままゲームのファイルに書かないために使う。
 // 修飾キーは、ゲームと同じ順で、重ならずに並んでいる必要がある
 export function isGameKey(key: Key): boolean {
   const { modifiers, base } = splitModifiers(key)
-  return (BASE_KEYS.has(base) || UNNAMED_KEY.test(base)) && joinModifiers(modifiers, base) === key
+  const known = BASE_KEYS.has(base) || UNNAMED_KEY.test(base) || GAMEPAD_KEY.test(base)
+  return known && joinModifiers(modifiers, base) === key
 }

@@ -57,6 +57,22 @@ describe('keyconfig.ini の解析と書き出し', () => {
     expect(readBindings(keyconfig).get('targetaction')).toEqual(['DOWN', 'DOWN', null])
   })
 
+  test('パッドのキーも読み、書き出すと元のバイト列に戻る', () => {
+    const original = bytesOf(
+      '[GameKeyMap]\r\nmoveforward=JS1_BTN9|JS1_UP|w\r\nmoveright=JS1_RIGHT2|JS1_LEFT2|JS1_BTN1\r\n',
+    )
+    const keyconfig = parsed(original)
+    expect(readBindings(keyconfig).get('moveforward')).toEqual(['JS1_BTN9', 'JS1_UP', 'w'])
+    expect(serializeKeyconfig(keyconfig)).toEqual(original)
+  })
+
+  test('パッドのキーの枠も、キーボードのキーで上書きできる', () => {
+    const keyconfig = parsed(bytesOf('[GameKeyMap]\r\nmoveforward=JS1_BTN9|JS1_UP|w\r\n'))
+    expect(text(assignSlot(keyconfig, 'moveforward', 0, 'e'))).toBe(
+      '[GameKeyMap]\r\nmoveforward=e|JS1_UP|w\r\n',
+    )
+  })
+
   test('= のキーを含む行は、最初の = で機能IDと値に分ける', () => {
     const keyconfig = parsed(bytesOf('[GameKeyMap]\r\nmacropage4==|SCROLL|NUMLOCK\r\n'))
     expect(readBindings(keyconfig).get('macropage4')).toEqual(['=', 'SCROLL', 'NUMLOCK'])

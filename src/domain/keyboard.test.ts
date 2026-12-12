@@ -144,8 +144,37 @@ describe('ゲームの表記として正しいキーかの判定', () => {
     }
   })
 
+  test('パッドのボタンと、スティックや十字キーの向きの表記は正しい', () => {
+    for (const key of [
+      'JS1_BTN1',
+      'JS1_BTN16',
+      'JS1_UP',
+      'JS1_RIGHT2',
+      'JS1_DOWN1',
+      'JS1_LEFT3',
+      'JS2_BTN3',
+      'SHIFT+JS1_BTN4',
+    ]) {
+      expect({ key, valid: isGameKey(key) }).toEqual({ key, valid: true })
+    }
+  })
+
   test('知らない名前、修飾キーの順番や重なりがおかしいものは正しくない', () => {
     for (const key of ['A', 'ESC', 'NONE', 'CTRL+SHIFT+a', 'SHIFT+SHIFT+a', 'SHIFT+', 'x6a', '']) {
+      expect({ key, valid: isGameKey(key) }).toEqual({ key, valid: false })
+    }
+  })
+
+  test('パッドの表記に似ていても、形が違うものは正しくない', () => {
+    for (const key of [
+      'JS_BTN1',
+      'JS1_BTN',
+      'JS1_BTN0',
+      'js1_btn1',
+      'JS1_UP4',
+      'JS1_FORWARD',
+      'JS1',
+    ]) {
       expect({ key, valid: isGameKey(key) }).toEqual({ key, valid: false })
     }
   })

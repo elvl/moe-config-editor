@@ -41,6 +41,13 @@ describe('クリップボードの文字', () => {
     }
   })
 
+  test('パッドのキーも貼り付けられる', () => {
+    expect(parseClipboard('JS1_BTN9|JS1_RIGHT2|NONE')).toEqual({
+      ok: true,
+      value: [[['JS1_BTN9', 'JS1_RIGHT2', null]]],
+    })
+  })
+
   test('ゲームの表記にないキーがあれば読まず、そのキーを知らせる', () => {
     expect(parseClipboard('a|ESC|NONE')).toEqual({
       ok: false,
