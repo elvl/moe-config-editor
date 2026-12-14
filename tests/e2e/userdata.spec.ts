@@ -10,7 +10,11 @@ test.beforeEach(async ({ page }) => {
 test('起動したときから、キャラのいない表とサンドボックスのタブを出す', async ({ page }) => {
   await expect(page.getByRole('grid')).toBeVisible()
   await expect(page.getByRole('columnheader')).toHaveText([TEXT.grid.corner])
-  await expect(page.getByRole('tab')).toHaveText([TEXT.tabBar.defaultName(1), TEXT.tabBar.sandbox])
+  await expect(page.getByRole('tab')).toHaveText([
+    TEXT.tabBar.defaultName(1),
+    TEXT.tabBar.sandbox,
+    TEXT.tabBar.aliases,
+  ])
 })
 
 test('読み込むボタンを押すと、userdata フォルダを落とす場所と、その案内を出す', async ({

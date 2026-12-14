@@ -23,7 +23,8 @@ export const useAliasesStore = defineStore('aliases', () => {
   const rows = shallowRef<readonly AliasRow[]>([])
   const enabled = ref(false)
 
-  // 画面の主な場所に、キャラの表とエイリアスの表のどちらを出すか。記憶はしない
+  // 画面の主な場所に、キャラの表とエイリアスの表のどちらを出すか。エイリアスのタブを開いている間も、
+  // どの表のタブを選んでいるかは workspace が覚えている(表の操作はそのタブを前提に動くので)。記憶はしない
   const view = ref<'grid' | 'aliases'>('grid')
 
   // キーの表示に使う対応表。オフなら null で、エイリアスを使わない
@@ -58,8 +59,14 @@ export const useAliasesStore = defineStore('aliases', () => {
     enabled.value = !enabled.value
   }
 
-  function toggleEditor() {
-    view.value = view.value === 'grid' ? 'aliases' : 'grid'
+  // エイリアスのタブを押したとき
+  function openEditor() {
+    view.value = 'aliases'
+  }
+
+  // 表のタブを押したとき
+  function closeEditor() {
+    view.value = 'grid'
   }
 
   // index が行の数と同じなら、一番下の空いた行
@@ -85,7 +92,8 @@ export const useAliasesStore = defineStore('aliases', () => {
     shown,
     connectStorage,
     toggle,
-    toggleEditor,
+    openEditor,
+    closeEditor,
     setKey,
     setLabel,
     removeRow,

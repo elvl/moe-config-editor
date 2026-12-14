@@ -23,10 +23,9 @@ export const TEXT = {
     redo: 'Redo',
     duplicates: 'Check',
     emulator: 'Key Test',
-    aliases: 'エイリアス',
-    editAliases: 'エイリアスを編集',
-    // エイリアスの表を開いている間の、同じボタンの文字
-    backToGrid: 'キャラ表に戻る',
+    // キーをエイリアスで出すかの切り替え。押すたびに、今の状態を表す文字が入れ替わる
+    showingAliases: 'エイリアス表示',
+    showingKeyNames: 'キー名表示',
     addColumn: '列を足す',
     removeColumns: '選んだ列を消す',
   },
@@ -94,6 +93,7 @@ export const TEXT = {
     // 足したタブの名前。number は何番目のタブか
     defaultName: (number: number) => `タブ ${number}`,
     sandbox: 'サンドボックス',
+    aliases: 'エイリアス',
     nameInput: 'タブの名前',
     remove: (name: string) => `${name} を消す`,
     removeMark: '×',
@@ -169,7 +169,7 @@ export const TEXT = {
   keyAlias: {
     table: 'キーのエイリアス',
     guide:
-      'キーの枠を押してからキーやマウスのボタンを押すと、そのキーを記録します。ツールバーの「エイリアス」を押している間、表とショートカットの窓でキーをここで選んだ表示で出します。',
+      'キーの枠を押してからキーやマウスのボタンを押すと、そのキーを記録します。ツールバーを「エイリアス表示」にしている間、表とショートカットの窓でキーをここで選んだ表示で出します。',
     keyColumn: 'キー',
     labelColumn: '表示',
     removeColumn: '消す',

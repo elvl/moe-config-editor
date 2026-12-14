@@ -25,8 +25,8 @@ function toggleEmulator() {
   else emulator.start()
 }
 
-// エイリアスの表を開いている間は、表に戻るボタンのほかは押せなくする。
-// 表が見えないのに表に働く操作を押せると、何が起きたか分からないので(作業者)
+// エイリアスのタブを開いている間は、表に働く操作(重複キー、エミュレーター)を押せなくする。
+// 表が見えないのに表に働く操作を押せると、何が起きたか分からないので(作業者、D-039)
 const editingAliases = computed(() => aliases.view === 'aliases')
 
 // 列を足したり消したりするのは、サンドボックスの表が見えているときだけ
@@ -37,8 +37,8 @@ const inSandbox = computed(
 
 <template>
   <div class="workspace-toolbar" role="toolbar" :aria-label="TEXT.toolbar.label">
-    <LoadDialog :disabled="editingAliases" />
-    <ExportDialog :disabled="editingAliases" />
+    <LoadDialog />
+    <ExportDialog />
     <button
       type="button"
       class="workspace-toolbar__undo"
@@ -75,28 +75,17 @@ const inSandbox = computed(
     >
       {{ TEXT.toolbar.emulator }}
     </button>
-    <!-- キーをエイリアスで表示するか。表とショートカットの窓の両方に効く(spec の M6) -->
-    <button
-      type="button"
-      class="workspace-toolbar__aliases"
-      :aria-pressed="aliases.enabled"
-      :disabled="editingAliases"
-      @click="aliases.toggle()"
-    >
-      {{ TEXT.toolbar.aliases }}
-    </button>
     <!--
-      表の代わりにエイリアスの表を出す。開いている間は、表に戻るボタンになる(作業者)。
-      文字で今の状態が分かるので、aria-pressed は付けない(名前と押した状態の両方で示すと意味が二重になる)
+      キーをエイリアスで表示するか。表とショートカットの窓の両方に効く(spec の M6)。
+      文字が今の状態を表すので、aria-pressed は付けない(名前と押した状態の両方で示すと意味が二重になる。D-039)
     -->
     <button
       type="button"
-      class="workspace-toolbar__edit-aliases"
-      :data-editing="editingAliases"
-      :disabled="emulator.mode === 'on'"
-      @click="aliases.toggleEditor()"
+      class="workspace-toolbar__aliases"
+      :data-enabled="aliases.enabled"
+      @click="aliases.toggle()"
     >
-      {{ editingAliases ? TEXT.toolbar.backToGrid : TEXT.toolbar.editAliases }}
+      {{ aliases.enabled ? TEXT.toolbar.showingAliases : TEXT.toolbar.showingKeyNames }}
     </button>
     <!-- 開いているタブによって増える操作。サンドボックスの列は足したり消したりできる(D-025) -->
     <template v-if="inSandbox">

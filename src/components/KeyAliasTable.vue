@@ -24,7 +24,7 @@ function pressKey(index: number) {
 </script>
 
 <template>
-  <div class="key-alias-editor">
+  <div class="key-alias-editor" role="tabpanel" :aria-label="TEXT.tabBar.aliases">
     <p class="key-alias-editor__guide">{{ TEXT.keyAlias.guide }}</p>
     <table class="key-alias-table sheet" :aria-label="TEXT.keyAlias.table">
       <thead>

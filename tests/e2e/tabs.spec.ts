@@ -69,7 +69,11 @@ test('タブを足すと空のタブを開き、消すと元のタブに戻る',
   await expect(characterHeaders(page)).toHaveCount(2)
 
   await page.getByRole('button', { name: TEXT.tabBar.remove(TEXT.tabBar.defaultName(2)) }).click()
-  await expect(page.getByRole('tab')).toHaveText([TEXT.tabBar.defaultName(1), TEXT.tabBar.sandbox])
+  await expect(page.getByRole('tab')).toHaveText([
+    TEXT.tabBar.defaultName(1),
+    TEXT.tabBar.sandbox,
+    TEXT.tabBar.aliases,
+  ])
   // 最後の1つは消せない
   await expect(
     page.getByRole('button', { name: TEXT.tabBar.remove(TEXT.tabBar.defaultName(1)) }),
@@ -100,19 +104,28 @@ test('表の外にフォーカスがあっても、undo と redo が効く。タ
   await drop(page, twoCharacters)
   await page.getByRole('button', { name: TEXT.tabBar.add }).click()
   await page.getByRole('button', { name: TEXT.tabBar.remove(TEXT.tabBar.defaultName(2)) }).click()
-  await expect(page.getByRole('tab')).toHaveText([TEXT.tabBar.defaultName(1), TEXT.tabBar.sandbox])
+  await expect(page.getByRole('tab')).toHaveText([
+    TEXT.tabBar.defaultName(1),
+    TEXT.tabBar.sandbox,
+    TEXT.tabBar.aliases,
+  ])
 
   await page.keyboard.press('Control+z')
   await expect(page.getByRole('tab')).toHaveText([
     TEXT.tabBar.defaultName(1),
     TEXT.tabBar.defaultName(2),
     TEXT.tabBar.sandbox,
+    TEXT.tabBar.aliases,
   ])
   await page.keyboard.press('Control+y')
-  await expect(page.getByRole('tab')).toHaveText([TEXT.tabBar.defaultName(1), TEXT.tabBar.sandbox])
+  await expect(page.getByRole('tab')).toHaveText([
+    TEXT.tabBar.defaultName(1),
+    TEXT.tabBar.sandbox,
+    TEXT.tabBar.aliases,
+  ])
 
   await page.getByRole('tab', { name: TEXT.tabBar.defaultName(1) }).dblclick()
   await page.keyboard.press('Control+z')
-  await expect(page.getByRole('tab')).toHaveText([TEXT.tabBar.sandbox])
+  await expect(page.getByRole('tab')).toHaveText([TEXT.tabBar.sandbox, TEXT.tabBar.aliases])
   await expect(page.getByRole('textbox', { name: TEXT.tabBar.nameInput })).toBeVisible()
 })

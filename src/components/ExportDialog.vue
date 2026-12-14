@@ -5,9 +5,6 @@ import RichText from '@/components/RichText.vue'
 import { useWorkspaceStore } from '@/stores/workspace'
 import { TEXT } from '@/text/text'
 
-// disabled はエイリアスの表を開いている間。表に戻ってから書き出す(spec の M6)
-defineProps<{ disabled: boolean }>()
-
 const workspace = useWorkspaceStore()
 const dialog = useTemplateRef('dialog')
 // 元に戻せることを優先して、開くたびにオンから始める(D-009)
@@ -23,7 +20,7 @@ function open() {
   <button
     type="button"
     class="export-dialog__open"
-    :disabled="disabled || workspace.changedCharacters.length === 0"
+    :disabled="workspace.changedCharacters.length === 0"
     @click="open"
   >
     {{ TEXT.exportDialog.open }}

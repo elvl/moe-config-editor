@@ -57,12 +57,13 @@ describe('キーのエイリアス', () => {
     expect(useStatusLogStore().entries.at(-1)?.message).toBe(TEXT.statusLog.savedAliasesMalformed)
   })
 
-  test('編集の画面を開いて閉じる', () => {
+  test('エイリアスのタブを開いて閉じる。開いているときに開いても、開いたまま', () => {
     const aliases = useAliasesStore()
     expect(aliases.view).toBe('grid')
-    aliases.toggleEditor()
+    aliases.openEditor()
+    aliases.openEditor()
     expect(aliases.view).toBe('aliases')
-    aliases.toggleEditor()
+    aliases.closeEditor()
     expect(aliases.view).toBe('grid')
   })
 })

@@ -309,7 +309,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   const sandboxOrder = computed(() => state.value.document.layout.sandbox)
   const sandbox = computed(() => sandboxTab(sandboxOrder.value))
 
-  // 画面に並べるすべてのタブ。サンドボックスは最後に固定する(D-025)
+  // 画面に並べるすべての表のタブ。サンドボックスは最後に固定する(D-025)。エイリアスのタブは表のタブではないので入れない
   const allTabs = computed(() => [...tabs.value, sandbox.value])
 
   // 開いているタブ。消されたなどで見つからなければ、最初のタブ

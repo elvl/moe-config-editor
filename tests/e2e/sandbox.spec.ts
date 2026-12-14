@@ -42,10 +42,14 @@ test.beforeEach(async ({ page }) => {
   await drop(page)
 })
 
-test('サンドボックスは最後のタブで、名前のない空の列が10列並び、キーを割り当てられる', async ({
+test('サンドボックスは表のタブの最後(エイリアスのタブの前)で、名前のない空の列が10列並び、キーを割り当てられる', async ({
   page,
 }) => {
-  await expect(page.getByRole('tab').last()).toHaveText(TEXT.tabBar.sandbox)
+  await expect(page.getByRole('tab')).toHaveText([
+    TEXT.tabBar.defaultName(1),
+    TEXT.tabBar.sandbox,
+    TEXT.tabBar.aliases,
+  ])
   await sandboxTab(page).click()
   await expect(characterHeaders(page)).toHaveCount(10)
   await expect(characterHeaders(page).first()).toHaveText(TEXT.grid.unnamed)

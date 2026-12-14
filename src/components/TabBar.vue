@@ -2,6 +2,8 @@
 import { nextTick, ref } from 'vue'
 import type { TabId } from '@/domain/layout'
 import type { GridInteraction } from '@/components/useGridInteraction'
+import { useAliasesStore } from '@/stores/aliases'
+import { useEmulatorStore } from '@/stores/emulator'
 import { useWorkspaceStore } from '@/stores/workspace'
 import { TEXT } from '@/text/text'
 
@@ -9,6 +11,18 @@ import { TEXT } from '@/text/text'
 defineProps<{ grid: GridInteraction }>()
 
 const workspace = useWorkspaceStore()
+const aliases = useAliasesStore()
+const emulator = useEmulatorStore()
+
+// エイリアスのタブを開いている間も、どの表のタブを選んでいたかは残る。選ばれて見えているのは、表を出しているときだけ
+function isSelected(id: TabId): boolean {
+  return aliases.view === 'grid' && workspace.activeTab?.id === id
+}
+
+function selectGridTab(id: TabId) {
+  workspace.selectTab(id)
+  aliases.closeEditor()
+}
 
 // 名前を書き換えている最中のタブ。書き換えは画面だけの一時的な状態なのでストアには置かない
 const renaming = ref<{ id: TabId; name: string } | null>(null)
@@ -60,8 +74,8 @@ function cancelRename() {
           type="button"
           role="tab"
           class="tab-bar__tab inline-button"
-          :aria-selected="workspace.activeTab?.id === tab.id"
-          @click="workspace.selectTab(tab.id)"
+          :aria-selected="isSelected(tab.id)"
+          @click="selectGridTab(tab.id)"
           @dblclick="startRename(tab.id, tab.name)"
         >
           {{ tab.name }}
@@ -77,7 +91,7 @@ function cancelRename() {
           {{ TEXT.tabBar.removeMark }}
         </button>
       </div>
-      <!-- サンドボックスは1つだけで、消せず、最後に固定する。名前も変えない(D-025) -->
+      <!-- サンドボックスは1つだけで、消せず、表のタブの最後に固定する。名前も変えない(D-025) -->
       <div
         class="tab-bar__item"
         data-sandbox="true"
@@ -89,10 +103,26 @@ function cancelRename() {
           type="button"
           role="tab"
           class="tab-bar__tab inline-button"
-          :aria-selected="workspace.activeTab?.id === workspace.sandboxTab.id"
-          @click="workspace.selectTab(workspace.sandboxTab.id)"
+          :aria-selected="isSelected(workspace.sandboxTab.id)"
+          @click="selectGridTab(workspace.sandboxTab.id)"
         >
           {{ workspace.sandboxTab.name }}
+        </button>
+      </div>
+      <!--
+        エイリアスの表のタブ。サンドボックスの後ろに固定し、消せず、名前も変えず、列を落とす先にもならない(D-039)。
+        エミュレーターの間は、ショートカットの窓が表を前提にしているので開けない
+      -->
+      <div class="tab-bar__item" data-aliases="true">
+        <button
+          type="button"
+          role="tab"
+          class="tab-bar__tab inline-button"
+          :aria-selected="aliases.view === 'aliases'"
+          :disabled="emulator.mode === 'on'"
+          @click="aliases.openEditor()"
+        >
+          {{ TEXT.tabBar.aliases }}
         </button>
       </div>
     </div>
