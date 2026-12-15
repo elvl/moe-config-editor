@@ -105,7 +105,7 @@ export const TEXT = {
     label: 'キー設定',
     corner: '機能',
     // 名前が空の架空のキャラの見出し
-    unnamed: '名前なし',
+    unnamed: '設定',
     nameInput: '架空のキャラの名前',
     // 古い形式のファイルなどで、機能の行がファイルにないセル
     absent: '—',
@@ -168,13 +168,20 @@ export const TEXT = {
 
   keyAlias: {
     table: 'キーのエイリアス',
-    guide:
-      'キーの枠を押してからキーやマウスのボタンを押すと、そのキーを記録します。ツールバーを「エイリアス表示」にしている間、表とショートカットの窓でキーをここで選んだ表示で出します。',
+    guide: [
+      [
+        'キーのエイリアスを設定すると、ツールバーで [エイリアス表示] を ON にしているとき、キーを異なる名前・アイコンで表示できます。',
+      ],
+      ['キーの枠をクリックしてキーボードやマウスで入力すると、そのキーを記録します。'],
+      [
+        'この機能は多ボタンマウスを使っている場合に特におすすめです。設定前にマウスのプロファイルの自動切り替えを一時的に停止して、手動で MoE 用のプロファイルを選択しておくと良いでしょう。',
+      ],
+    ] satisfies readonly RichText[],
     keyColumn: 'キー',
     labelColumn: '表示',
-    removeColumn: '消す',
+    removeColumn: '消去',
     // まだ表示を選んでいない行のプルダウン
-    choose: '選ぶ',
+    choose: '選択 …',
     // プルダウンの一番下。選ぶと、好きな文字を入れる欄を出す
     custom: '任意の文字',
     customInput: 'エイリアスの文字',
@@ -200,11 +207,11 @@ export const TEXT = {
 
   emulatorPane: {
     title: 'Key Test',
-    close: 'エミュレーターを終える',
+    close: 'テストを閉じる',
     closeMark: '×',
     clear: 'Clear',
     showWindows: 'Show Shortcut',
-    noTarget: '表でキャラを選んでください',
+    noTarget: '表からキャラを選んでください',
     log: 'Test Histry',
     // 押したスロット。window は窓の名前
     place: (window: string, page: number, slot: number) => `${window} ${page}-${slot}`,

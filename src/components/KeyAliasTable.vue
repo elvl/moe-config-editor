@@ -5,6 +5,7 @@ import AliasLabelPicker from '@/components/AliasLabelPicker.vue'
 import KeyCap from '@/components/KeyCap.vue'
 import { useAliasCapture } from '@/components/useAliasCapture'
 import { useAliasesStore } from '@/stores/aliases'
+import RichText from '@/components/RichText.vue'
 import { TEXT } from '@/text/text'
 
 // キーのエイリアスの表(spec の M6)。キーと表示の2列だけの表で、キャラの表の代わりに出す。
@@ -25,7 +26,6 @@ function pressKey(index: number) {
 
 <template>
   <div class="key-alias-editor" role="tabpanel" :aria-label="TEXT.tabBar.aliases">
-    <p class="key-alias-editor__guide">{{ TEXT.keyAlias.guide }}</p>
     <table class="key-alias-table sheet" :aria-label="TEXT.keyAlias.table">
       <thead>
         <tr>
@@ -68,5 +68,11 @@ function pressKey(index: number) {
         </tr>
       </tbody>
     </table>
+
+    <div class="prose">
+      <p v-for="(paragraph, index) in TEXT.keyAlias.guide" :key="index">
+        <RichText :text="paragraph" />
+      </p>
+    </div>
   </div>
 </template>
