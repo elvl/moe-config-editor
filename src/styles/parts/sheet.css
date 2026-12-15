@@ -17,3 +17,20 @@
 .sheet :where(td) {
   padding: 0.5rem;
 }
+
+.sheet {
+  /* collapse だと sticky のセルの罫線が一緒に動かないので separate にする */
+  position: relative;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.sheet::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 100%;
+  width: calc(100vw - 100%);
+  height: 3.4rem;
+  background-image: linear-gradient(to right, var(--sys-color-header) 0, var(--sys-color-surface));
+}

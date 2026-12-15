@@ -17,6 +17,7 @@
   align-items: center;
   padding: 0 0.5rem;
   white-space: nowrap;
+  transition: background-color 0.2s ease;
 }
 
 /* 表の列を動かしているときに、落とすと列を移す先のタブ */
@@ -37,6 +38,10 @@
 .tab-bar__add,
 .tab-bar__remove {
   margin-left: 0.5rem;
+}
+
+.tab-bar__item:has([aria-selected='false']):hover {
+  background-color: var(--sys-color-sunken);
 }
 
 .tab-bar__item:has([aria-selected='true']) .tab-bar__remove:hover {

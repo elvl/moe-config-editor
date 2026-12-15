@@ -63,9 +63,6 @@
 }
 
 .binding-grid__table {
-  /* collapse だと sticky のセルの罫線が一緒に動かないので separate にする */
-  border-collapse: separate;
-  border-spacing: 0;
   /* ドラッグで範囲を選ぶときに、文字が選択されないようにする */
   user-select: none;
 }
@@ -109,6 +106,7 @@
 
 .binding-grid__character {
   font-size: 1rem;
+  min-width: 5rem;
 }
 
 .binding-grid__action,
@@ -233,9 +231,8 @@
   position: relative;
 }
 
-/* 入る位置の線と同じ ::after を使うので、両方が付いたときはこちらを勝たせる(後に書く) */
-.binding-grid__cell[data-changed='true']::after,
-.binding-grid__character[data-changed='true']::after {
+.binding-grid__cell[data-changed='true']::before,
+.binding-grid__character[data-changed='true']::before {
   content: '';
   display: block;
   position: absolute;
@@ -260,11 +257,6 @@
 .binding-grid[data-moving='copy'],
 .binding-grid[data-moving='copy'] * {
   cursor: copy;
-}
-
-/* 架空のキャラの名前が空のときの見出し */
-.binding-grid__name[data-empty='true'] {
-  color: var(--sys-color-outline);
 }
 
 /*

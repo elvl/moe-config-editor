@@ -55,4 +55,5 @@
     0.3rem 0.5rem 1rem -0.7rem rgb(0 5 20 / 30%);
   --elevated-border-radius: 2px;
   --sunken-border-radius: 6px;
+  --key-size: 1.8rem;
 }

@@ -1,0 +1,15 @@
+/*
+* 表以外の文書要素の共通スタイル
+* のちのちヘルプとか書くかもしれないので
+*/
+
+.prose {
+  padding-inline: 1rem;
+  line-break: strict;
+  max-width: 60rem;
+}
+
+.prose p {
+  margin: 1em 0;
+  line-height: 1.8;
+}

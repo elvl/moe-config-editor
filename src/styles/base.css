@@ -32,7 +32,7 @@ body {
 button {
   font-style: normal;
   border: none;
-  background: inherit;
+  background: transparent;
   color: inherit;
   cursor: pointer;
 }

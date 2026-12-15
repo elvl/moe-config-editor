@@ -18,6 +18,7 @@
 @import './parts/inline-button.css' layer(components);
 @import './parts/key-cap.css' layer(components);
 @import './parts/mouse-icon.css' layer(components);
+@import './parts/prose.css' layer(components);
 
 /* 画面ごとの配置と、その画面だけの状態 */
 @import './components/app.css' layer(components);

@@ -6,7 +6,6 @@
   z-index: 1;
   grid-area: 1 / 1;
   overflow: auto;
-  padding: 8px;
 }
 
 .key-alias-editor__guide {
@@ -14,7 +13,7 @@
 }
 
 .key-alias-table {
-  border-collapse: collapse;
+  min-width: 30rem;
 }
 
 .key-alias-table th,
@@ -49,11 +48,6 @@
   display: flex;
   gap: 4px;
   align-items: center;
-}
-
-/* プルダウンのボタンは、押せる場所だと分かるよう、いつも面を付ける */
-.alias-label-picker__button {
-  background-color: rgb(from var(--sys-color-sunken) r g b / 20%);
 }
 
 .alias-label-picker__option {

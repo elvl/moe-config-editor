@@ -3,7 +3,6 @@
  * キーキャップ1つが1つの枠のクリック先になるので、文字だけでなく枠で当たり判定を持たせる
  */
 .key-cap {
-  --key-size: 1.8rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
