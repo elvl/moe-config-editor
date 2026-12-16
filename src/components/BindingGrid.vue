@@ -60,6 +60,8 @@ const emulatorTarget = computed<EmulatorTarget | null>(() => {
 
 <template>
   <section ref="root" class="binding-grid" :data-moving="grid.movingEffect.value ?? undefined">
+    <!-- タイトルの行(App.vue が渡す)。キーテストの欄の左に置くため、表の部品の格子に入れる -->
+    <slot name="header" />
     <!-- ツールバーも表の部品の中に置く。外に置くと、押した瞬間に「表の外のクリック」として選択が解け、
          選んだ列を消すなどの、選択に対する操作ができない(D-030) -->
     <!--
