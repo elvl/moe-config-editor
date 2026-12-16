@@ -128,9 +128,12 @@ const duplicates = computed(() => (props.active ? props.grid.duplicates.value : 
               @cut.stop
               @paste.stop
             />
-            <!-- 名前は空でもよいが、見出しが空だと列を見分けにくいので、空であることを示す -->
+            <!--
+              名前は空でもよいが、見出しが空だと列を見分けにくいので、左から何番目かで呼ぶ。
+              記憶する名前ではなく、出すときだけの呼び名なので、列を並べ替えると番号も変わる
+            -->
             <span v-else class="binding-grid__name" :data-empty="column.name === ''">{{
-              column.name === '' ? TEXT.grid.unnamed : column.name
+              column.name === '' ? TEXT.grid.unnamed(columnIndex + 1) : column.name
             }}</span>
           </template>
           <template v-else>

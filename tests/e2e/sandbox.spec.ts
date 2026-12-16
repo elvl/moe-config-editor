@@ -52,7 +52,9 @@ test('サンドボックスは表のタブの最後(エイリアスのタブの�
   ])
   await sandboxTab(page).click()
   await expect(characterHeaders(page)).toHaveCount(10)
-  await expect(characterHeaders(page).first()).toHaveText(TEXT.grid.unnamed)
+  // 名前のない列は、左から何番目かで呼ぶ
+  await expect(characterHeaders(page).first()).toHaveText(TEXT.grid.unnamed(1))
+  await expect(characterHeaders(page).nth(1)).toHaveText(TEXT.grid.unnamed(2))
 
   await cellOf(page, 'ジャンプ', 0).getByRole('button', { name: TEXT.grid.emptySlot }).click()
   await page.keyboard.press('KeyX')

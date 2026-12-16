@@ -107,8 +107,8 @@ export const TEXT = {
   grid: {
     label: 'キー設定',
     corner: '機能',
-    // 名前が空の架空のキャラの見出し
-    unnamed: '設定',
+    // 名前が空の架空のキャラの見出し。number はサンドボックスの左から何番目の列か
+    unnamed: (number: number) => `設定${number}`,
     nameInput: '架空のキャラの名前',
     // 古い形式のファイルなどで、機能の行がファイルにないセル
     absent: '—',

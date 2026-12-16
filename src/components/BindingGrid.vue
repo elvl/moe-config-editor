@@ -35,7 +35,8 @@ const grid = useGridInteraction(useTemplateRef('root'), activeScroller)
 // 読み込めなかったキャラはキーの割り当てがないので、動かさない
 const emulatorTarget = computed<EmulatorTarget | null>(() => {
   const column = grid.focusColumn.value
-  const target = column === null ? undefined : workspace.columns[column]
+  if (column === null) return null
+  const target = workspace.columns[column]
   switch (target?.kind) {
     case 'ok':
       return {
@@ -45,7 +46,7 @@ const emulatorTarget = computed<EmulatorTarget | null>(() => {
       }
     case 'sandbox':
       return {
-        name: target.name === '' ? TEXT.grid.unnamed : target.name,
+        name: target.name === '' ? TEXT.grid.unnamed(column + 1) : target.name,
         bindings: target.bindings,
         macros: null,
       }
