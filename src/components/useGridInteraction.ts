@@ -658,12 +658,17 @@ export function useGridInteraction(
   // 重複キーの表示は、選択の終点のセルのキャラについて出す。選択が別のキャラに移れば追いかける(D-022)。
   // 列の番号だけに依存させ、同じキャラの中で選択を動かしても作り直さない
   const focusColumn = computed(() => selection.value?.focus.column ?? null)
-  const duplicates = computed(() => {
+  const focusDuplicates = computed(() => {
     const column = focusColumn.value
     const target = column === null ? undefined : columnAt(column)
-    if (!showDuplicates.value || column === null || !target || target.kind === 'error') return null
+    if (column === null || !target || target.kind === 'error') return null
     return { column, keys: duplicateKeys(target.bindings.values()) }
   })
+  // 表に出す重複キー。表示をオンにしているときだけ
+  const duplicates = computed(() => (showDuplicates.value ? focusDuplicates.value : null))
+  // 選んでいるキャラの重複キーの数。押す前に重複があるか分かるよう、表示がオフでも数える(D-042)。
+  // キャラを選んでいなければ null
+  const duplicateCount = computed(() => focusDuplicates.value?.keys.size ?? null)
 
   return {
     editable,
@@ -690,6 +695,7 @@ export function useGridInteraction(
     ghost,
     capturing,
     duplicates,
+    duplicateCount,
   }
 }
 

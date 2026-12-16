@@ -25,15 +25,6 @@
   gap: 4px;
 }
 
-.emulator-pane__target {
-  margin: 0;
-}
-
-/* キャラを選んでいないときの知らせ */
-.emulator-pane__target[data-empty='true'] {
-  color: var(--sys-color-outline);
-}
-
 /* 新しいものを DOM の先頭に置き、column-reverse で下に出す。スクロールが下端に張り付く(StatusLog.vue と同じ) */
 .emulator-pane__log {
   display: flex;

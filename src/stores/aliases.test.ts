@@ -19,8 +19,13 @@ describe('キーのエイリアス', () => {
     aliases.setKey(0, 'NPAD1')
     aliases.setLabel(0, SIDE_FRONT)
     expect(aliases.shown).toBeNull()
-    aliases.toggle()
+    aliases.show(true)
     expect(aliases.shown?.get('NPAD1')).toEqual(SIDE_FRONT)
+    // 選んでいるほうをもう一度選んでも変わらない
+    aliases.show(true)
+    expect(aliases.enabled).toBe(true)
+    aliases.show(false)
+    expect(aliases.shown).toBeNull()
   })
 
   test('別の行にあるキーは入れず、何行目にあるかをステータスログで知らせる', () => {
@@ -43,7 +48,7 @@ describe('キーのエイリアス', () => {
     aliases.connectStorage(storage)
     expect(aliases.shown?.get('NPAD1')).toEqual(SIDE_FRONT)
     aliases.removeRow(0)
-    aliases.toggle()
+    aliases.show(false)
     expect(parseSavedAliases(storage.saved() ?? '')).toEqual({
       ok: true,
       value: { enabled: false, rows: [] },

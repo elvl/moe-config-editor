@@ -1,0 +1,11 @@
+/* ViewToggles.vue。操作の帯と同じ行の右に、重複キーと、キー名 | エイリアスを並べる */
+.view-toggles {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0.5rem;
+}
+
+.view-toggles__key-display {
+  display: flex;
+}

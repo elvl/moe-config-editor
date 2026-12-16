@@ -1,7 +1,7 @@
 /*
- * BindingGrid.vue。上にツールバーとタブを置き、その下の表だけをスクロールさせる。
- * エイリアスの表を開いている間は、タブの並びを出さず、表の場所にエイリアスの表を出す。
- * エミュレーターの間は、右の列に専用の欄を、ツールバーから表の下端までの高さで出す
+ * BindingGrid.vue。上に操作の帯の行とタブを置き、その下の表だけをスクロールさせる。
+ * エイリアスのタブを開いている間は、表の場所にエイリアスの表を出す。
+ * エミュレーターの間は、右の列に専用の欄を、操作の帯の行から表の下端までの高さで出す
  */
 .binding-grid {
   display: grid;
@@ -18,6 +18,19 @@
 .binding-grid > .emulator-pane {
   grid-row: 1 / -1;
   grid-column: 2;
+}
+
+/* 操作の帯(テストの間はテスト中の知らせ)を左に、表示の切り替えを右に寄せる(D-042) */
+.binding-grid__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.binding-grid__test-status {
+  margin: 0 0.5rem;
 }
 
 /*

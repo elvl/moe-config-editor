@@ -28,14 +28,6 @@ function placeOf(window: ShortcutWindowId, page: PageNumber, slot: SlotNumber): 
   <aside class="emulator-pane" :aria-label="TEXT.emulatorPane.title" data-keeps-selection>
     <header class="emulator-pane__header">
       <h2 class="emulator-pane__title">{{ TEXT.emulatorPane.title }}</h2>
-      <button
-        type="button"
-        class="emulator-pane__close"
-        :aria-label="TEXT.emulatorPane.close"
-        @click="emulator.stop()"
-      >
-        {{ TEXT.emulatorPane.closeMark }}
-      </button>
     </header>
     <div class="emulator-pane__actions">
       <button type="button" class="emulator-pane__clear" @click="emulator.clearLog()">
@@ -45,9 +37,6 @@ function placeOf(window: ShortcutWindowId, page: PageNumber, slot: SlotNumber): 
         {{ TEXT.emulatorPane.showWindows }}
       </button>
     </div>
-    <p class="emulator-pane__target" :data-empty="target === null">
-      {{ target ? target.name : TEXT.emulatorPane.noTarget }}
-    </p>
     <ol class="emulator-pane__log" role="log" :aria-label="TEXT.emulatorPane.log">
       <li
         v-for="{ id, count, event } in newestFirst"

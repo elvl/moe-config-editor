@@ -22,3 +22,20 @@ export function cellOf(page: Page, actionLabel: string, characterIndex: number) 
     .getByRole('gridcell')
     .nth(characterIndex)
 }
+
+// 表示の切り替えの、重複キーのボタン。文字に件数が入るので、並びの最初のボタンとして探す
+export function duplicatesButton(page: Page) {
+  return page.getByRole('toolbar', { name: TEXT.viewToggles.label }).getByRole('button').first()
+}
+
+// 右上のテストのボタン。文字が今の状態を表すので、並びの最初のボタンとして探す
+export function testButton(page: Page) {
+  return page.getByRole('toolbar', { name: TEXT.modeSwitches.label }).getByRole('button').first()
+}
+
+// キー名 | エイリアス のどちらかのボタン
+export function keyDisplayButton(page: Page, name: string) {
+  return page
+    .getByRole('toolbar', { name: TEXT.viewToggles.label })
+    .getByRole('button', { name, exact: true })
+}

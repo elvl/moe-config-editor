@@ -17,20 +17,40 @@ export const TEXT = {
     title: 'MoE Keymap Editor',
   },
 
+  // 押すとすぐ終わる操作の帯。キーテストの間は、この帯の代わりにテスト中の知らせを出す
   toolbar: {
     label: '操作',
     undo: 'Undo',
     redo: 'Redo',
-    duplicates: 'Check',
-    emulator: 'Key Test',
-    // キーをエイリアスで出すかの切り替え。押すたびに、今の状態を表す文字が入れ替わる
-    showingAliases: 'エイリアス表示',
-    showingKeyNames: 'キー名表示',
-    // 画面の色の切り替え。押すたびに、今の色を表す文字が入れ替わる
-    lightTheme: 'ライト',
-    darkTheme: 'ダーク',
     addColumn: '列を足す',
     removeColumns: '選んだ列を消す',
+  },
+
+  // 操作の帯と同じ行の右に置く、表の見せ方の切り替え
+  viewToggles: {
+    label: '表示',
+    // 選んでいるキャラの重複キーの数。キャラを選んでいなければ null
+    duplicates: (count: number | null) => `重複 ${count ?? '–'}件`,
+    // キーをどちらで出すか。2つを並べ、選んでいるほうを目立たせる
+    keyNames: 'キー名',
+    aliases: 'エイリアス',
+  },
+
+  // 画面の右上の、モードの切り替え
+  modeSwitches: {
+    label: 'モード',
+    startTest: '▶ テスト',
+    // テスト中の同じボタン。押すと終える
+    stopTest: '● テスト',
+    // 画面の色。押すたびに、今の色を表す文字が入れ替わる
+    lightTheme: 'ライト',
+    darkTheme: 'ダーク',
+  },
+
+  // キーテストの間、操作の帯の代わりに出す知らせ
+  testStatus: {
+    testing: (name: string) => `${name}のテスト中：入力はシミュレーションに送られます。Esc で終了`,
+    noTarget: '表からキャラを選んでください',
   },
 
   loadDialog: {
@@ -175,7 +195,7 @@ export const TEXT = {
     table: 'キーのエイリアス',
     guide: [
       [
-        'キーのエイリアスを設定すると、ツールバーで [エイリアス表示] を ON にしているとき、キーを異なる名前・アイコンで表示できます。',
+        'キーのエイリアスを設定すると、ツールバーの右の [キー名 | エイリアス] で [エイリアス] を選んでいるとき、キーを異なる名前・アイコンで表示できます。',
       ],
       ['キーの枠をクリックしてキーボードやマウスで入力すると、そのキーを記録します。'],
       [
@@ -212,11 +232,8 @@ export const TEXT = {
 
   emulatorPane: {
     title: 'Key Test',
-    close: 'テストを閉じる',
-    closeMark: '×',
     clear: 'Clear',
     showWindows: 'Show Shortcut',
-    noTarget: '表からキャラを選んでください',
     log: 'Test Histry',
     // 押したスロット。window は窓の名前
     place: (window: string, page: number, slot: number) => `${window} ${page}-${slot}`,

@@ -21,6 +21,11 @@ export function useEmulatorInput(target: () => EmulatorTarget | null) {
     if (isTypingTarget(event.target) || inMenu) return
     event.preventDefault()
     event.stopPropagation()
+    // Esc はゲームのキー設定に割り当てられないので、テストを終えるのに使う(D-042)
+    if (event.key === 'Escape') {
+      emulator.stop()
+      return
+    }
     // 押しっぱなしの繰り返しは、もう一度押したことにしない
     if (event.repeat) return
     const outcome = interpretKeyboard(event, workspace.keyboardLayout)

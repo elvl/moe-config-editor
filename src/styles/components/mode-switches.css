@@ -1,0 +1,6 @@
+/* ModeSwitches.vue。画面の右上に、テストと画面の色を並べる */
+.mode-switches {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}

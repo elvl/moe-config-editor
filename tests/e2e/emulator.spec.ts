@@ -1,17 +1,11 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
-import { cellOf, openLoader } from './binding-grid'
+import { cellOf, openLoader, testButton } from './binding-grid'
 import { dropFolder, fixtureFile, fixtureUserdata } from './drop-folder'
 import { TEXT } from '../../src/text/text'
 
 // Llewellyn は3番目のキャラ。keyconfig は macroscut1=s、jump=SPACE、scpage2=x。
 // user.dat の1ページ目の1番目のマクロは「ロックターゲット」
 const LLEWELLYN = 2
-
-function toolbarButton(page: Page) {
-  return page
-    .getByRole('toolbar', { name: TEXT.toolbar.label })
-    .getByRole('button', { name: TEXT.toolbar.emulator })
-}
 
 function pane(page: Page) {
   return page.getByRole('complementary', { name: TEXT.emulatorPane.title })
@@ -42,16 +36,20 @@ async function startWithLlewellyn(page: Page) {
   })
   // 左クリックはキーキャップを押して入力待ちにするので、右クリックでセルを選ぶ
   await cellOf(page, '前進', LLEWELLYN).click({ button: 'right' })
-  await toolbarButton(page).click()
+  await testButton(page).click()
 }
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
 })
 
-test('始めると右に欄と3つの窓を出し、閉じるボタンかツールバーで終える', async ({ page }) => {
-  await toolbarButton(page).click()
-  await expect(toolbarButton(page)).toHaveAttribute('aria-pressed', 'true')
+test('始めると右に欄と3つの窓を出し、操作の帯の代わりに知らせを出す。Esc かボタンで終える', async ({
+  page,
+}) => {
+  await testButton(page).click()
+  await expect(testButton(page)).toHaveText(TEXT.modeSwitches.stopTest)
+  await expect(page.getByRole('toolbar', { name: TEXT.toolbar.label })).toBeHidden()
+  await expect(page.getByText(TEXT.testStatus.noTarget)).toBeVisible()
   await expect(pane(page)).toBeVisible()
   for (const name of [
     TEXT.shortcutWindow.names.menu,
@@ -60,17 +58,19 @@ test('始めると右に欄と3つの窓を出し、閉じるボタンかツー�
   ]) {
     await expect(shortcutWindow(page, name)).toBeVisible()
   }
-  await pane(page).getByRole('button', { name: TEXT.emulatorPane.close }).click()
+  await page.keyboard.press('Escape')
   await expect(pane(page)).toBeHidden()
+  await expect(testButton(page)).toHaveText(TEXT.modeSwitches.startTest)
+  await expect(page.getByRole('toolbar', { name: TEXT.toolbar.label })).toBeVisible()
   await expect(shortcutWindow(page, TEXT.shortcutWindow.names.menu)).toBeHidden()
-  await toolbarButton(page).click()
-  await toolbarButton(page).click()
+  await testButton(page).click()
+  await testButton(page).click()
   await expect(pane(page)).toBeHidden()
 })
 
 test('選んだキャラの名前を出し、スロットにマクロの名前と、枠の外にキーを出す', async ({ page }) => {
   await startWithLlewellyn(page)
-  await expect(pane(page)).toContainText('Llewellyn')
+  await expect(page.getByText(TEXT.testStatus.testing('Llewellyn'))).toBeVisible()
   const first = slot(page, TEXT.shortcutWindow.names.menu, 0)
   await expect(first).toContainText('ロックターゲット')
   // キーは表と同じく略称で出す。キーキャップの名前はファイル上の表記
@@ -142,7 +142,7 @@ test('スロットをクリックで押せ、ページのボタンで送ると�
 })
 
 test('窓の外枠をつかんで動かすと、位置とページを記憶する', async ({ page }) => {
-  await toolbarButton(page).click()
+  await testButton(page).click()
   const menu = shortcutWindow(page, TEXT.shortcutWindow.names.menu)
   await menu.getByRole('button', { name: TEXT.shortcutWindow.nextPage }).click()
   const before = await boxOf(menu)
@@ -153,7 +153,7 @@ test('窓の外枠をつかんで動かすと、位置とページを記憶す�
   await page.mouse.up()
   await expect.poll(async () => (await menu.boundingBox())?.x).toBeCloseTo(before.x + 200, 0)
   await page.reload()
-  await toolbarButton(page).click()
+  await testButton(page).click()
   await expect.poll(async () => (await menu.boundingBox())?.x).toBeCloseTo(before.x + 200, 0)
   await expect(menu.getByLabel(TEXT.shortcutWindow.page, { exact: true })).toHaveText('2')
 })
@@ -161,7 +161,7 @@ test('窓の外枠をつかんで動かすと、位置とページを記憶す�
 test('窓は、表の領域を越えて右の欄の上にも動かせるが、ブラウザの画面からは出ない', async ({
   page,
 }) => {
-  await toolbarButton(page).click()
+  await testButton(page).click()
   const menu = shortcutWindow(page, TEXT.shortcutWindow.names.menu)
   const before = await boxOf(menu)
   const paneBox = await boxOf(pane(page))
@@ -183,9 +183,10 @@ test('エミュレーターの間は、キー設定を編集できず、欄を�
   await startWithLlewellyn(page)
   await cellOf(page, '前進', LLEWELLYN).dblclick()
   await expect(page.locator('[data-state="capturing"]')).toHaveCount(0)
-  await expect(page.getByRole('button', { name: TEXT.toolbar.undo })).toBeDisabled()
+  // 元に戻すなどの操作の帯ごと出さない
+  await expect(page.getByRole('button', { name: TEXT.toolbar.undo })).toBeHidden()
   await pane(page).getByRole('log').click()
-  await expect(pane(page)).toContainText('Llewellyn')
+  await expect(page.getByText(TEXT.testStatus.testing('Llewellyn'))).toBeVisible()
 })
 
 test('エミュレーターの間は、セルを押すとその列を丸ごと選び、機能名を押しても選択を変えない', async ({
@@ -197,14 +198,14 @@ test('エミュレーターの間は、セルを押すとその列を丸ごと�
   await expect(llewellyn).toHaveAttribute('aria-selected', 'true')
   await page.getByRole('rowheader', { name: '自動前進', exact: true }).click()
   await expect(llewellyn).toHaveAttribute('aria-selected', 'true')
-  await expect(pane(page)).toContainText('Llewellyn')
+  await expect(page.getByText(TEXT.testStatus.testing('Llewellyn'))).toBeVisible()
 
   // Shift を押していても、ドラッグしても、選ぶのは押した1列だけ
   const torikoboshi = page.getByRole('columnheader', { name: /とりこぼし/ })
   await cellOf(page, '後退', 3).click({ button: 'right', modifiers: ['Shift'] })
   await expect(torikoboshi).toHaveAttribute('aria-selected', 'true')
   await expect(llewellyn).toHaveAttribute('aria-selected', 'false')
-  await expect(pane(page)).toContainText('とりこぼし')
+  await expect(page.getByText(TEXT.testStatus.testing('とりこぼし'))).toBeVisible()
 
   // キーキャップを左クリックしても、入力待ちにせず、その列を丸ごと選ぶ
   await cellOf(page, '前進', LLEWELLYN).getByRole('button').first().click()
@@ -225,7 +226,7 @@ test.describe('窓の右クリックのメニュー', () => {
   }
 
   test('見出しに窓の名前を出し、組ごとに選んでいるほうに印を付ける', async ({ page }) => {
-    await toolbarButton(page).click()
+    await testButton(page).click()
     const menu = await openMenu(page)
     await expect(page.getByText(TEXT.shortcutWindow.names.shortcut1, { exact: true })).toBeVisible()
     // Shortcut 1 は、初めは横向き
@@ -262,14 +263,14 @@ test.describe('窓の右クリックのメニュー', () => {
       .click()
     await expect(window.getByRole('listitem').first()).toHaveText(/^1\s*N1$/)
     await page.reload()
-    await toolbarButton(page).click()
+    await testButton(page).click()
     await expect(window).toHaveAttribute('data-orientation', 'vertical')
     await expect(window).toHaveAttribute('data-label', 'key')
     await expect(window).toHaveAttribute('data-outside', 'false')
   })
 
   test('表示を消した窓は、欄のボタンで全部出し直せる', async ({ page }) => {
-    await toolbarButton(page).click()
+    await testButton(page).click()
     await (await openMenu(page)).getByRole('menuitem', { name: TEXT.shortcutMenu.hide }).click()
     await expect(shortcutWindow(page, TEXT.shortcutWindow.names.shortcut1)).toBeHidden()
     await pane(page).getByRole('button', { name: TEXT.emulatorPane.showWindows }).click()
@@ -277,10 +278,12 @@ test.describe('窓の右クリックのメニュー', () => {
   })
 
   test('Esc か、メニューの外を押すと閉じる', async ({ page }) => {
-    await toolbarButton(page).click()
+    await testButton(page).click()
     await openMenu(page)
     await page.keyboard.press('Escape')
     await expect(menuOf(page)).toBeHidden()
+    // メニューを閉じる Esc では、テストを終えない
+    await expect(pane(page)).toBeVisible()
     await openMenu(page)
     await page.getByRole('heading', { level: 1 }).click()
     await expect(menuOf(page)).toBeHidden()

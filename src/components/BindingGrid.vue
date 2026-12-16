@@ -7,6 +7,7 @@ import EmulatorPane from '@/components/EmulatorPane.vue'
 import KeyAliasTable from '@/components/KeyAliasTable.vue'
 import ShortcutWindow from '@/components/ShortcutWindow.vue'
 import TabBar from '@/components/TabBar.vue'
+import ViewToggles from '@/components/ViewToggles.vue'
 import WorkspaceToolbar from '@/components/WorkspaceToolbar.vue'
 import { useGridInteraction } from '@/components/useGridInteraction'
 import { useAliasesStore } from '@/stores/aliases'
@@ -61,7 +62,18 @@ const emulatorTarget = computed<EmulatorTarget | null>(() => {
   <section ref="root" class="binding-grid" :data-moving="grid.movingEffect.value ?? undefined">
     <!-- ツールバーも表の部品の中に置く。外に置くと、押した瞬間に「表の外のクリック」として選択が解け、
          選んだ列を消すなどの、選択に対する操作ができない(D-030) -->
-    <WorkspaceToolbar :grid="grid" />
+    <!--
+      左に操作の帯、右に表示の切り替え。キーテストの間は編集できないので、帯の代わりにテスト中の知らせを出す(D-042)
+    -->
+    <div class="binding-grid__bar">
+      <WorkspaceToolbar v-if="emulator.mode === 'off'" :grid="grid" />
+      <p v-else class="binding-grid__test-status" role="status">
+        {{
+          emulatorTarget ? TEXT.testStatus.testing(emulatorTarget.name) : TEXT.testStatus.noTarget
+        }}
+      </p>
+      <ViewToggles :grid="grid" />
+    </div>
     <TabBar :grid="grid" />
     <!--
       開いていないタブの表も消さずに隠しておく。作り直すと、50キャラを超える表では切り替えに1秒以上かかる(D-027)。

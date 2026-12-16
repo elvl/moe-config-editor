@@ -5,10 +5,10 @@ function html(page: Page) {
   return page.locator('html')
 }
 
-// 画面の色の切り替えボタン。文字が今の色を表すので、どちらの文字でも探す
+// 右上の、画面の色の切り替えボタン。文字が今の色を表すので、どちらの文字でも探す
 function themeButton(page: Page) {
-  return page.getByRole('toolbar', { name: TEXT.toolbar.label }).getByRole('button', {
-    name: new RegExp(`^(${TEXT.toolbar.lightTheme}|${TEXT.toolbar.darkTheme})$`),
+  return page.getByRole('toolbar', { name: TEXT.modeSwitches.label }).getByRole('button', {
+    name: new RegExp(`^(${TEXT.modeSwitches.lightTheme}|${TEXT.modeSwitches.darkTheme})$`),
   })
 }
 
@@ -18,10 +18,10 @@ test.describe('OS がダークのとき', () => {
   test('初めはダークで、押すとライトになり、読み込み直しても残る', async ({ page }) => {
     await page.goto('/')
     await expect(html(page)).toHaveAttribute('data-theme', 'dark')
-    await expect(themeButton(page)).toHaveText(TEXT.toolbar.darkTheme)
+    await expect(themeButton(page)).toHaveText(TEXT.modeSwitches.darkTheme)
     await themeButton(page).click()
     await expect(html(page)).toHaveAttribute('data-theme', 'light')
-    await expect(themeButton(page)).toHaveText(TEXT.toolbar.lightTheme)
+    await expect(themeButton(page)).toHaveText(TEXT.modeSwitches.lightTheme)
     await page.reload()
     await expect(html(page)).toHaveAttribute('data-theme', 'light')
   })

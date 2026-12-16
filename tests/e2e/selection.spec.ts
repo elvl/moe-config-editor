@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
-import { cellOf, openLoader } from './binding-grid'
+import { cellOf, duplicatesButton, openLoader } from './binding-grid'
 import { dropFolder, textBytes } from './drop-folder'
 import { TEXT } from '../../src/text/text'
 
@@ -127,7 +127,7 @@ test.describe('マウスでの選択', () => {
 
   test('表の上の重複キーのボタンを押しても、選択は解除しない', async ({ page }) => {
     await clickBlank(page, cellOf(page, '前進', 0))
-    await page.getByRole('button', { name: TEXT.toolbar.duplicates }).click()
+    await duplicatesButton(page).click()
     await expect(selectedCells(page)).toHaveCount(1)
   })
 
@@ -296,13 +296,19 @@ test.describe('コピーと貼り付け', () => {
 })
 
 test.describe('重複キーの表示', () => {
-  function duplicatesButton(page: Page) {
-    return page.getByRole('button', { name: TEXT.toolbar.duplicates })
-  }
-
   function duplicateSlots(page: Page) {
     return page.locator('[data-duplicate="true"]')
   }
+
+  test('ボタンに、選んでいるキャラの重複キーの数を出す。選んでいなければ数を出さない', async ({
+    page,
+  }) => {
+    await expect(duplicatesButton(page)).toHaveText(TEXT.viewToggles.duplicates(null))
+    // B は「後退」と「ジャンプ」が同じ b
+    await clickBlank(page, cellOf(page, '前進', 1))
+    await expect(duplicatesButton(page)).toHaveText(TEXT.viewToggles.duplicates(1))
+    await expect(duplicatesButton(page)).toHaveAttribute('aria-pressed', 'false')
+  })
 
   test('ボタンを押すたびに、表示のオンとオフが切り替わる', async ({ page }) => {
     await clickBlank(page, cellOf(page, '前進', 1))

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { cellOf, openLoader } from './binding-grid'
+import { cellOf, duplicatesButton, keyDisplayButton, openLoader, testButton } from './binding-grid'
 import { dropFolder, fixtureUserdata } from './drop-folder'
 import { TEXT } from '../../src/text/text'
 
@@ -22,11 +22,13 @@ function firstGridTab(page: Page) {
   return page.getByRole('tab', { name: TEXT.tabBar.defaultName(1) })
 }
 
-// エイリアスの表示を切り替えるボタン。文字が今の状態を表すので、どちらの文字でも探す
-function aliasToggle(page: Page) {
-  return page.getByRole('toolbar', { name: TEXT.toolbar.label }).getByRole('button', {
-    name: new RegExp(`^(${TEXT.toolbar.showingAliases}|${TEXT.toolbar.showingKeyNames})$`),
-  })
+// キー名 | エイリアス の、エイリアスのほう
+function showAliases(page: Page) {
+  return keyDisplayButton(page, TEXT.viewToggles.aliases)
+}
+
+function showKeyNames(page: Page) {
+  return keyDisplayButton(page, TEXT.viewToggles.keyNames)
 }
 
 function aliasTable(page: Page) {
@@ -65,16 +67,13 @@ test('エイリアスのタブを押すと、表の代わりにエイリアス�
   await expect(firstGridTab(page)).toHaveAttribute('aria-selected', 'false')
   await expect(aliasTable(page)).toBeVisible()
   await expect(page.getByRole('grid')).toBeHidden()
-  for (const name of [
-    TEXT.toolbar.undo,
-    TEXT.toolbar.redo,
-    TEXT.toolbar.duplicates,
-    TEXT.toolbar.emulator,
-  ]) {
+  for (const name of [TEXT.toolbar.undo, TEXT.toolbar.redo]) {
     await expect(toolbarButton(page, name)).toBeDisabled()
   }
+  await expect(duplicatesButton(page)).toBeDisabled()
+  await expect(testButton(page)).toBeDisabled()
   await expect(toolbarButton(page, TEXT.loadDialog.open)).toBeEnabled()
-  await expect(aliasToggle(page)).toBeEnabled()
+  await expect(showAliases(page)).toBeEnabled()
   // 最初は空いた行が1つだけ
   await expect(aliasTable(page).getByRole('row')).toHaveCount(2)
   await firstGridTab(page).click()
@@ -111,18 +110,19 @@ test('キーを記録してアイコンを選ぶと、エイリアスをオン�
   await firstGridTab(page).click()
   const key = cellOf(page, PC_NEXT, TORIKOBOSHI).getByLabel('SHIFT+NPADMUL')
   await expect(key).toHaveText('SN*')
-  await aliasToggle(page).click()
-  await expect(aliasToggle(page)).toHaveText(TEXT.toolbar.showingAliases)
+  await showAliases(page).click()
+  await expect(showAliases(page)).toHaveAttribute('aria-pressed', 'true')
+  await expect(showKeyNames(page)).toHaveAttribute('aria-pressed', 'false')
   // 修飾キーは添えたまま、キー本体をアイコンにする
   await expect(key.locator('.mouse-icon[data-icon="side-front"]')).toBeVisible()
   await expect(key.locator('[data-modifier="SHIFT"]')).toBeVisible()
-  await aliasToggle(page).click()
-  await expect(aliasToggle(page)).toHaveText(TEXT.toolbar.showingKeyNames)
+  await showKeyNames(page).click()
+  await expect(showKeyNames(page)).toHaveAttribute('aria-pressed', 'true')
   await expect(key).toHaveText('SN*')
 })
 
 test('任意の文字を選ぶと、好きな名前を付けられる', async ({ page }) => {
-  await aliasToggle(page).click()
+  await showAliases(page).click()
   await aliasTab(page).click()
   await captureInBlankRow(page)
   await page.keyboard.press('NumpadMultiply')
@@ -166,14 +166,14 @@ test('行を消せる。一番下の空いた行は消せない', async ({ page 
 })
 
 test('エイリアスとオンかオフかを記憶する', async ({ page }) => {
-  await aliasToggle(page).click()
+  await showAliases(page).click()
   await aliasTab(page).click()
   await captureInBlankRow(page)
   await page.keyboard.press('NumpadMultiply')
   await chooseIcon(page, 0, TEXT.keyAlias.icons['wheel-up'])
   await page.reload()
   await dropFolder(await openLoader(page), 'userdata', fixtureUserdata())
-  await expect(aliasToggle(page)).toHaveText(TEXT.toolbar.showingAliases)
+  await expect(showAliases(page)).toHaveAttribute('aria-pressed', 'true')
   await expect(
     cellOf(page, PC_NEXT, TORIKOBOSHI).getByLabel('SHIFT+NPADMUL').locator('.mouse-icon'),
   ).toHaveAttribute('data-icon', 'wheel-up')
@@ -181,7 +181,7 @@ test('エイリアスとオンかオフかを記憶する', async ({ page }) => 
 
 test('ショートカットの窓のキーにも、エイリアスを使う', async ({ page }) => {
   // Llewellyn は3番目のキャラで、macroscut1=s
-  await aliasToggle(page).click()
+  await showAliases(page).click()
   await aliasTab(page).click()
   await captureInBlankRow(page)
   await page.keyboard.press('s')
@@ -189,7 +189,7 @@ test('ショートカットの窓のキーにも、エイリアスを使う', as
   await page.keyboard.type('親指')
   await firstGridTab(page).click()
   await cellOf(page, '前進', 2).click({ button: 'right' })
-  await toolbarButton(page, TEXT.toolbar.emulator).click()
+  await testButton(page).click()
   await expect(aliasTab(page)).toBeDisabled()
   const menu = page.getByRole('region', { name: TEXT.shortcutWindow.names.menu, exact: true })
   await expect(menu.getByRole('listitem').first().getByLabel('s', { exact: true })).toHaveText(

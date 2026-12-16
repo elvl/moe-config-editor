@@ -55,8 +55,9 @@ export const useAliasesStore = defineStore('aliases', () => {
     { flush: 'sync' },
   )
 
-  function toggle() {
-    enabled.value = !enabled.value
+  // キーをエイリアスで出すか、キーの名前のまま出すか。ツールバーの「キー名 | エイリアス」で選ぶ(D-042)
+  function show(next: boolean) {
+    enabled.value = next
   }
 
   // エイリアスのタブを押したとき
@@ -91,7 +92,7 @@ export const useAliasesStore = defineStore('aliases', () => {
     view,
     shown,
     connectStorage,
-    toggle,
+    show,
     openEditor,
     closeEditor,
     setKey,

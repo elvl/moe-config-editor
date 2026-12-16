@@ -10,6 +10,10 @@
   font-size: 14px;
 }
 
+/* タイトルを左に、モードの切り替え(テスト、画面の色)を右上に置く(D-042) */
 .app__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   margin: 0 0.5rem;
 }
