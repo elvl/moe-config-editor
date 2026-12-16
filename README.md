@@ -24,7 +24,7 @@ Master of Epic のキー設定を、全キャラぶん1つの表で見て、ま�
 1. ツールを開き、左上の **Load** を押します
 2. 開いた画面に、ゲームの `userdata` フォルダをドラッグ&ドロップします
    - 例: `C:\Program Files (x86)\…\Master of Epic\userdata`
-   - Master of Epic のフォルダごと落としても読み込めます
+   - Master of Epic のフォルダではなく、その中の `userdata` を落としてください
 3. 全サーバーのキャラが表に並びます
 
 フォルダの場所はブラウザが覚えられないので、使うたびに落とします。

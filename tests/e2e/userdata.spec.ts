@@ -79,15 +79,18 @@ test('キーは短く表示し、修飾キーを添える', async ({ page }) => 
   )
 })
 
-test('ゲームのフォルダごと落としても、中の userdata を読み込む', async ({ page }) => {
+// userdata を別のドライブへのリンクにしている人がいて、ブラウザはドロップされたフォルダの中のリンクをたどれない。
+// 中の userdata が読めても読めなくても同じ案内にして、人によって結果が変わらないようにする(D-044)
+test('ゲームのフォルダを落とすと、読み込まずに userdata を落とすよう案内する', async ({ page }) => {
   const contents = Object.fromEntries(
     Object.entries(fixtureUserdata()).map(([path, bytes]) => [`userdata/${path}`, bytes]),
   )
   await dropFolder(await openLoader(page), 'Master of Epic', {
     ...contents,
-    'readme.txt': textBytes('ゲームのフォルダにある別のファイル'),
+    'MasterOfEpic.exe': textBytes(''),
   })
-  await expect(page.getByRole('columnheader')).toHaveCount(15)
+  await expect(page.getByRole('alert')).toHaveText(TEXT.loadDialog.gameFolder)
+  await expect(page.getByRole('columnheader', { name: /Llewellyn/ })).toHaveCount(0)
 })
 
 test('命名規則に合わないフォルダは、キャラとして扱わない', async ({ page }) => {

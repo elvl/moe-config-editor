@@ -28,6 +28,8 @@ function failureMessage(status: LoadStatus): string | null {
   switch (status.reason) {
     case 'not-a-folder':
       return TEXT.loadDialog.notAFolder
+    case 'game-folder':
+      return TEXT.loadDialog.gameFolder
     case 'no-characters':
       return TEXT.loadDialog.noCharacters
   }

@@ -3,7 +3,7 @@ import type { FileRead, UserdataSource } from '@/io/userdata-source'
 // ドロップされたフォルダを、古い FileSystem Entry API で読む。
 // File System Access API は .ini のファイルを扱えず、Program Files の下も選べないため(D-014)
 
-const USERDATA_FOLDER_NAME = 'userdata'
+const GAME_EXECUTABLE_NAME = 'masterofepic.exe'
 
 export function isDirectoryEntry(entry: FileSystemEntry): entry is FileSystemDirectoryEntry {
   return entry.isDirectory
@@ -46,21 +46,15 @@ async function readFile(directory: FileSystemDirectoryEntry, path: string): Prom
   }
 }
 
-// ゲームのフォルダ(userdata の親)が落とされたら、中の userdata を読む
-async function resolveUserdata(
-  dropped: FileSystemDirectoryEntry,
-): Promise<FileSystemDirectoryEntry> {
-  const children = await readAllEntries(dropped)
-  const userdata = children
-    .filter(isDirectoryEntry)
-    .find((child) => child.name.toLowerCase() === USERDATA_FOLDER_NAME)
-  return userdata ?? dropped
+// ゲームのフォルダ(userdata の親)は読まない。userdata を別のドライブへのリンクにしている人がいて、
+// ブラウザはドロップされたフォルダの中のリンクをたどれないため(D-044)。ゲームの実行ファイルがあれば、ゲームのフォルダとみなす
+export async function isGameFolder(dropped: FileSystemDirectoryEntry): Promise<boolean> {
+  return (await readAllEntries(dropped)).some(
+    (child) => isFileEntry(child) && child.name.toLowerCase() === GAME_EXECUTABLE_NAME,
+  )
 }
 
-export async function createDroppedUserdataSource(
-  dropped: FileSystemDirectoryEntry,
-): Promise<UserdataSource> {
-  const root = await resolveUserdata(dropped)
+export function createDroppedUserdataSource(root: FileSystemDirectoryEntry): UserdataSource {
   return {
     listFolders: async () =>
       (await readAllEntries(root)).filter(isDirectoryEntry).map((entry) => entry.name),

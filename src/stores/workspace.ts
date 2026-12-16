@@ -59,7 +59,11 @@ import {
   type KeyconfigParseError,
 } from '@/formats/keyconfig'
 import { parseUserDat, type UserDatParseError } from '@/formats/user-dat'
-import { createDroppedUserdataSource, isDirectoryEntry } from '@/io/dropped-userdata-source'
+import {
+  createDroppedUserdataSource,
+  isDirectoryEntry,
+  isGameFolder,
+} from '@/io/dropped-userdata-source'
 import { downloadFile } from '@/io/download'
 import { readKeyboardLayoutMap } from '@/io/keyboard-layout'
 import type { PreferenceStorage } from '@/io/preference-storage'
@@ -110,7 +114,7 @@ export type WorkspaceState = {
 export type LoadStatus =
   | { kind: 'idle' }
   | { kind: 'loading' }
-  | { kind: 'failed'; reason: 'not-a-folder' | 'no-characters' }
+  | { kind: 'failed'; reason: 'not-a-folder' | 'game-folder' | 'no-characters' }
 
 // undo/redo のための、今より前と後のドキュメント(D-008)。past の最後が直前、future の最後が直後
 export type History = {
@@ -664,10 +668,14 @@ export const useWorkspaceStore = defineStore('workspace', () => {
       loadStatus.value = { kind: 'failed', reason: 'not-a-folder' }
       return
     }
+    if (await isGameFolder(entry)) {
+      loadStatus.value = { kind: 'failed', reason: 'game-folder' }
+      return
+    }
     // 配列は Windows の設定で変えられるので、読み込むたびに調べ直す
     const layoutMap = await readKeyboardLayoutMap()
     if (layoutMap) keyboardLayout.value = layoutOf(layoutMap)
-    await load(await createDroppedUserdataSource(entry))
+    await load(createDroppedUserdataSource(entry))
   }
 
   return {

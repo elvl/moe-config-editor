@@ -59,10 +59,7 @@ export const TEXT = {
     dropZone: 'userdata の落とし先',
     loading: '読み込み中…',
     guide: [
-      [
-        code('userdata'),
-        ' フォルダを、ここにドラッグ & ドロップしてください。MoE のフォルダごとドロップしても読み込めます。',
-      ],
+      [code('userdata'), ' フォルダを、ここにドラッグ & ドロップしてください。'],
       ['例: ', code('C:\\Program Files (x86)\\…\\Master of Epic\\userdata')],
       [
         code('keyconfig.ini'),
@@ -72,6 +69,8 @@ export const TEXT = {
       ],
     ] satisfies readonly RichText[],
     notAFolder: 'フォルダではないものがドロップされました。',
+    gameFolder:
+      'MoE のフォルダがドロップされました。中にある userdata フォルダをドロップしてください。',
     noCharacters: 'キャラのフォルダが見つかりませんでした。',
     close: 'Close',
   },
