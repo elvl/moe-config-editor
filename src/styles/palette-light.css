@@ -1,0 +1,44 @@
+/*
+ * ライトの色(D-041)。<html data-theme="light"> のときに、palette.css(ダーク)の値を差し替える。
+ * palette.css と同じ変数だけを書き、ライトにしかない変数は作らない。
+ * primary などから計算している変数(hover、mute、ghost、影)は、元の色を変えれば palette.css の式のままついてくる。
+ * 色は、最初に作ったスプレッドシート風の色を元にしている
+ */
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  /* 面と文字 */
+  --sys-color-surface: #ffffff;
+  --sys-color-on-surface: #1f1f1f;
+  --sys-color-surface-variant: #eef0f3;
+  --sys-color-outline: #c4c7cc;
+
+  /* 見出し(表の見出し、開いているタブ、ページの見出し) */
+  --sys-color-header: var(--sys-color-surface-variant);
+  --sys-color-on-header: #3c4043;
+
+  /*
+   * 沈んだ面(キーキャップ、ショトカのスロット)。部品の CSS が透明度を付け替えて使い、
+   * スロットでは不透明で塗るので、元の色は明るい灰色にする
+   */
+  --sys-color-sunken: rgb(200 205 215 / 60%);
+  --sys-color-on-sunken: #1f1f1f;
+  /* ショトカのスロットの中の文字 */
+  --sys-color-on-slot: #3c4043;
+
+  --sys-color-primary: #2f6fde;
+  --sys-color-on-primary: #ffffff;
+  --sys-color-primary-container: #d6e3ff;
+  --sys-color-primary-overlay: rgb(47 111 222 / 12%);
+
+  /* 目立たせる色。白い面の上で見えるよう、ダークより暗くする */
+  --sys-color-highlight: #1e8e3e;
+  --sys-color-changed: #e8a600;
+  --sys-color-new: #2e9d4f;
+
+  --sys-color-warning-container: #ffd8cc;
+  --sys-color-error: #b3261e;
+
+  /* 浮いた面(メニュー、プルダウン、読み込みの画面、ショトカの窓) */
+  --elevated-bg: rgb(255 255 255 / 85%);
+}

@@ -1,9 +1,10 @@
-import { createApp } from 'vue'
+import { createApp, watchEffect } from 'vue'
 import { createPinia } from 'pinia'
 import App from './App.vue'
 import { STORAGE_KEYS, createLocalPreferenceStorage } from '@/io/preference-storage'
 import { useAliasesStore } from '@/stores/aliases'
 import { useEmulatorStore } from '@/stores/emulator'
+import { useThemeStore } from '@/stores/theme'
 import { useWorkspaceStore } from '@/stores/workspace'
 import { TEXT } from '@/text/text'
 import './styles/main.css'
@@ -21,5 +22,14 @@ useWorkspaceStore().connectStorage(createLocalPreferenceStorage(STORAGE_KEYS.wor
 useEmulatorStore().connectStorage(createLocalPreferenceStorage(STORAGE_KEYS.emulator))
 // キーのエイリアスも、使う人の機器に合わせた好みなので別に記憶する(D-036)
 useAliasesStore().connectStorage(createLocalPreferenceStorage(STORAGE_KEYS.aliases))
+
+// 画面の色は <html> の data-theme で palette を差し替える(D-041)。
+// 描く前に付けておく。でないと、開いた瞬間にもう一方の色が見える
+const theme = useThemeStore()
+const systemTheme = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
+theme.connectStorage(createLocalPreferenceStorage(STORAGE_KEYS.theme), systemTheme)
+watchEffect(() => {
+  document.documentElement.dataset.theme = theme.theme
+})
 
 app.mount('#app')

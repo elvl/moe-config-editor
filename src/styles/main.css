@@ -10,6 +10,7 @@
 @layer palette, base, components;
 
 @import './palette.css' layer(palette);
+@import './palette-light.css' layer(palette);
 @import './base.css' layer(base);
 
 /* 複数の画面で同じ見た目の部品 */

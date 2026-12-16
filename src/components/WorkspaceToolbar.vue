@@ -6,6 +6,7 @@ import LoadDialog from '@/components/LoadDialog.vue'
 import type { GridInteraction } from '@/components/useGridInteraction'
 import { useAliasesStore } from '@/stores/aliases'
 import { useEmulatorStore } from '@/stores/emulator'
+import { useThemeStore } from '@/stores/theme'
 import { useWorkspaceStore } from '@/stores/workspace'
 import { TEXT } from '@/text/text'
 
@@ -16,6 +17,7 @@ const props = defineProps<{ grid: GridInteraction }>()
 const workspace = useWorkspaceStore()
 const emulator = useEmulatorStore()
 const aliases = useAliasesStore()
+const theme = useThemeStore()
 
 // エミュレーターの間とエイリアスの表を開いている間は、キー設定を編集しないので、元に戻すこともしない
 const editable = computed(() => props.grid.editable.value)
@@ -86,6 +88,18 @@ const inSandbox = computed(
       @click="aliases.toggle()"
     >
       {{ aliases.enabled ? TEXT.toolbar.showingAliases : TEXT.toolbar.showingKeyNames }}
+    </button>
+    <!--
+      画面の色(ライトかダークか。D-041)。文字が今の色を表すので、aria-pressed は付けない。
+      data-theme は、スライドのスイッチの見た目にするときの手がかり
+    -->
+    <button
+      type="button"
+      class="workspace-toolbar__theme"
+      :data-theme="theme.theme"
+      @click="theme.toggle()"
+    >
+      {{ theme.theme === 'light' ? TEXT.toolbar.lightTheme : TEXT.toolbar.darkTheme }}
     </button>
     <!-- 開いているタブによって増える操作。サンドボックスの列は足したり消したりできる(D-025) -->
     <template v-if="inSandbox">

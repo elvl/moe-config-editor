@@ -26,6 +26,9 @@ export const TEXT = {
     // キーをエイリアスで出すかの切り替え。押すたびに、今の状態を表す文字が入れ替わる
     showingAliases: 'エイリアス表示',
     showingKeyNames: 'キー名表示',
+    // 画面の色の切り替え。押すたびに、今の色を表す文字が入れ替わる
+    lightTheme: 'ライト',
+    darkTheme: 'ダーク',
     addColumn: '列を足す',
     removeColumns: '選んだ列を消す',
   },
@@ -135,6 +138,8 @@ export const TEXT = {
       `ショートカットの窓の状態を記憶できませんでした: ${message}`,
     savedAliasesMalformed: '記憶していたキーのエイリアスが読めなかったので、空にしました。',
     aliasesNotSaved: (message: string) => `キーのエイリアスを記憶できませんでした: ${message}`,
+    savedThemeMalformed: '記憶していた画面の色が読めなかったので、OS の設定に合わせました。',
+    themeNotSaved: (message: string) => `画面の色を記憶できませんでした: ${message}`,
     // row は 1 から数えた行の番号
     aliasDuplicate: (key: string, row: number) =>
       `${key} はエイリアスの表の ${row} 行目にあるので、入れませんでした`,
