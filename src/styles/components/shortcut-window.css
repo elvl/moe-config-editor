@@ -63,13 +63,37 @@
 }
 
 /*
- * まだ動かしていない窓は、表の領域の左の上下中央に、窓の順に横に並べる(D-033)。
- * 間隔は、枠の外に出すキーの名前が隣の窓に重ならない幅にする
+ * まだ動かしていない窓の位置(D-033)。縦向きの Menu を機能名の列のすぐ右に立て、
+ * 横向きの Shortcut 1 と 2 をその右に、表の領域の下に揃えて並べる。機能名を隠さないため(作業者)。
+ * 機能名の列の幅は、機能名がゲームで決まっていて変わらないので、数字で持つ
  */
 .shortcut-window[data-placed='false'] {
-  top: 50%;
-  left: calc(16px + var(--shortcut-window-index) * 128px);
-  translate: 0 -50%;
+  --shortcut-window-row-header: 280px;
+  --shortcut-window-bottom: 2rem;
+}
+
+.shortcut-window[data-placed='false'][data-window='menu'] {
+  left: var(--shortcut-window-row-header);
+  /* 横向きの窓の上に、少し離して下端を置く */
+  bottom: calc(var(--shortcut-window-bottom) + 80px);
+}
+
+.shortcut-window[data-placed='false'][data-window='shortcut1'] {
+  left: calc(var(--shortcut-window-row-header) + 80px);
+  bottom: var(--shortcut-window-bottom);
+}
+
+.shortcut-window[data-placed='false'][data-window='shortcut2'] {
+  left: calc(var(--shortcut-window-row-header) + 464px);
+  bottom: var(--shortcut-window-bottom);
+}
+
+/* 表の領域に2つ横に並ばないときは、Shortcut 2 を Shortcut 1 の上に積む */
+@container shortcut-windows (width < 1120px) {
+  .shortcut-window[data-placed='false'][data-window='shortcut2'] {
+    left: calc(var(--shortcut-window-row-header) + 80px);
+    bottom: calc(var(--shortcut-window-bottom) + 80px);
+  }
 }
 
 .shortcut-window__slots {

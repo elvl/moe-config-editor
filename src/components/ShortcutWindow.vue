@@ -16,8 +16,7 @@ import { useEmulatorStore, type EmulatorTarget } from '@/stores/emulator'
 import { TEXT } from '@/text/text'
 
 // ショートカットの窓1つ。スロットを 32px 四方で並べ、下にページの表示と送りのボタンを置く(spec の M5)。
-// index は窓の並び。まだ動かしていない窓を、既定の位置に並べるのに使う
-const props = defineProps<{ id: ShortcutWindowId; index: number; target: EmulatorTarget | null }>()
+const props = defineProps<{ id: ShortcutWindowId; target: EmulatorTarget | null }>()
 
 const emulator = useEmulatorStore()
 const aliases = useAliasesStore()
@@ -82,7 +81,7 @@ const drag = ref<{ grab: WindowPosition; position: WindowPosition } | null>(null
 
 const position = computed(() => drag.value?.position ?? state.value.position)
 
-// 窓が動ける範囲(重ねている表の領域)。窓は、この範囲から出ないようにする
+// 位置を測る元(重ねている表の領域)。記憶する位置は、この左上からの距離
 function areaOf(element: HTMLElement) {
   const parent = element.offsetParent
   return parent instanceof HTMLElement ? parent.getBoundingClientRect() : null
@@ -93,12 +92,23 @@ function onDragMove(event: MouseEvent) {
   const current = drag.value
   const area = element ? areaOf(element) : null
   if (!element || !current || !area) return
-  const clamp = (value: number, max: number) => Math.min(Math.max(value, 0), Math.max(max, 0))
+  // 動ける範囲はブラウザの画面全体。表の領域に限ると、右のエミュレーターの欄に重ねられず、
+  // 画面を狭めた後なら越えられる、という食い違いが出る(作業者)
+  const clamp = (value: number, min: number, max: number) =>
+    Math.min(Math.max(value, min), Math.max(max, min))
   drag.value = {
     ...current,
     position: {
-      x: clamp(event.clientX - area.left - current.grab.x, area.width - element.offsetWidth),
-      y: clamp(event.clientY - area.top - current.grab.y, area.height - element.offsetHeight),
+      x: clamp(
+        event.clientX - area.left - current.grab.x,
+        -area.left,
+        window.innerWidth - area.left - element.offsetWidth,
+      ),
+      y: clamp(
+        event.clientY - area.top - current.grab.y,
+        -area.top,
+        window.innerHeight - area.top - element.offsetHeight,
+      ),
     },
   }
 }
@@ -133,11 +143,9 @@ function startDrag(event: MouseEvent) {
 
 onUnmounted(stopListening)
 
-// 動かした窓は位置を style で渡す。まだ動かしていない窓は、並びの番号だけを渡し、既定の位置は CSS で決める(D-033)
+// 動かした窓は位置を style で渡す。まだ動かしていない窓の既定の位置は、窓の名前(data-window)ごとに CSS で決める(D-033)
 const placement = computed(() =>
-  position.value
-    ? { left: `${position.value.x}px`, top: `${position.value.y}px` }
-    : { '--shortcut-window-index': props.index },
+  position.value ? { left: `${position.value.x}px`, top: `${position.value.y}px` } : undefined,
 )
 </script>
 
@@ -147,6 +155,7 @@ const placement = computed(() =>
     ref="root"
     class="shortcut-window"
     :aria-label="name"
+    :data-window="id"
     data-keeps-selection
     :data-orientation="state.orientation"
     :data-label="state.label"

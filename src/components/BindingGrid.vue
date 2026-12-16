@@ -84,13 +84,8 @@ const emulatorTarget = computed<EmulatorTarget | null>(() => {
       <KeyAliasTable v-if="aliases.view === 'aliases'" />
       <!-- ショートカットの窓は、表の上に重ねる。窓の外のクリックは下の表に届く -->
       <div v-if="emulator.mode === 'on'" class="binding-grid__shortcut-windows">
-        <template v-for="(id, index) in SHORTCUT_WINDOWS" :key="id">
-          <ShortcutWindow
-            v-if="emulator.windows[id].visible"
-            :id="id"
-            :index="index"
-            :target="emulatorTarget"
-          />
+        <template v-for="id in SHORTCUT_WINDOWS" :key="id">
+          <ShortcutWindow v-if="emulator.windows[id].visible" :id="id" :target="emulatorTarget" />
         </template>
       </div>
     </div>

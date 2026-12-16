@@ -102,7 +102,7 @@ export type SlotLabel = 'macro' | 'key'
 // 表の領域の左上からの位置(px)
 export type WindowPosition = { x: number; y: number }
 
-// position が null の窓は、まだ動かしていない。既定の位置(画面の左の上下中央に、窓の順に横に並べる)に置く。
+// position が null の窓は、まだ動かしていない。既定の位置(機能名の列の右の下寄りに、窓の順に並べる)に置く。
 // 既定の位置は窓の大きさで決まり、窓の大きさは見た目(CSS)で決まるので、ここでは数字を持たない
 export type ShortcutWindowState = {
   visible: boolean
@@ -125,10 +125,12 @@ export const INITIAL_WINDOW: ShortcutWindowState = {
   page: 1,
 }
 
+// Menu だけ縦向きにして機能名の列のすぐ右に立て、Shortcut 1 と 2 は横向きでその右に並べる。
+// 全部を縦に並べると、表の左の機能名が隠れるため(作業者)
 export const INITIAL_WINDOWS: ShortcutWindows = {
   menu: INITIAL_WINDOW,
-  shortcut1: INITIAL_WINDOW,
-  shortcut2: INITIAL_WINDOW,
+  shortcut1: { ...INITIAL_WINDOW, orientation: 'horizontal' },
+  shortcut2: { ...INITIAL_WINDOW, orientation: 'horizontal' },
 }
 
 // 1〜MACRO_PAGES の中で回す

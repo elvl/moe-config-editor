@@ -5,6 +5,7 @@ import {
   type ShortcutWindowId,
   type ShortcutWindowState,
 } from '@/domain/shortcut'
+import { usePopupPosition } from '@/components/usePopupPosition'
 import { useEmulatorStore } from '@/stores/emulator'
 import { TEXT } from '@/text/text'
 
@@ -73,6 +74,7 @@ function choose(change: Partial<ShortcutWindowState>) {
 }
 
 const menu = useTemplateRef<HTMLElement>('menu')
+const position = usePopupPosition(menu, () => ({ x: props.x, y: props.y }))
 
 function items(): HTMLElement[] {
   return [...(menu.value?.querySelectorAll<HTMLElement>('[role^="menuitem"]') ?? [])]
@@ -111,7 +113,7 @@ onUnmounted(() => {
 
 <template>
   <!--
-    窓は既定の位置で translate を使うので、その中に fixed で置くと窓を基準にずれる。body に出す。
+    窓の中に置くと、窓の重なりの順や変形の中に閉じ込められるので、body に出す。
     メニューを押しても、表の選択(エミュレーターで動かすキャラ)を解かない
   -->
   <Teleport to="body">
@@ -119,7 +121,7 @@ onUnmounted(() => {
       ref="menu"
       class="shortcut-window-menu popup popup-menu"
       data-keeps-selection
-      :style="{ left: `${x}px`, top: `${y}px` }"
+      :style="position && { left: `${position.x}px`, top: `${position.y}px` }"
       @keydown="onKeydown"
       @contextmenu.prevent
     >

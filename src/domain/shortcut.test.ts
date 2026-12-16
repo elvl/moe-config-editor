@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import {
   INITIAL_WINDOW,
+  INITIAL_WINDOWS,
   applyCommand,
   shortcutCommandOf,
   slotActionOf,
@@ -12,6 +13,15 @@ const windows: ShortcutWindows = {
   shortcut1: INITIAL_WINDOW,
   shortcut2: INITIAL_WINDOW,
 }
+
+describe('初めて出すときの窓', () => {
+  test('Menu は縦向き、Shortcut 1 と 2 は横向きで、どれもまだ動かしていない', () => {
+    expect(INITIAL_WINDOWS.menu.orientation).toBe('vertical')
+    expect(INITIAL_WINDOWS.shortcut1.orientation).toBe('horizontal')
+    expect(INITIAL_WINDOWS.shortcut2.orientation).toBe('horizontal')
+    for (const window of Object.values(INITIAL_WINDOWS)) expect(window.position).toBeNull()
+  })
+})
 
 describe('キー設定の機能から、ショートカットの窓への命令', () => {
   test('スロットの機能は、その窓のスロットを押す', () => {

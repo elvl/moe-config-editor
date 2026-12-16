@@ -2,6 +2,7 @@
 import { nextTick, onUnmounted, ref, useTemplateRef } from 'vue'
 import { MOUSE_ICONS, MOUSE_ICON_NAMES, type AliasLabel } from '@/domain/key-alias'
 import MouseIcon from '@/components/MouseIcon.vue'
+import { usePopupPosition } from '@/components/usePopupPosition'
 import { TEXT } from '@/text/text'
 
 // エイリアスの表の、表示の列のプルダウン(spec の M6)。上からマウスのアイコンを並べ、一番下で任意の文字を選ぶ。
@@ -15,6 +16,7 @@ const input = useTemplateRef<HTMLInputElement>('input')
 
 // 開いているときの、一覧を出す位置(ボタンの左下)。開いているかどうかは画面だけの状態なので、ストアには置かない
 const openAt = ref<{ x: number; y: number } | null>(null)
+const listAt = usePopupPosition(list, () => openAt.value)
 
 const options = { capture: true }
 
@@ -125,7 +127,7 @@ onUnmounted(close)
         class="alias-label-picker__list popup popup-menu"
         role="listbox"
         :aria-label="TEXT.keyAlias.labelColumn"
-        :style="{ left: `${openAt.x}px`, top: `${openAt.y}px` }"
+        :style="listAt && { left: `${listAt.x}px`, top: `${listAt.y}px` }"
         @keydown="onKeydown"
       >
         <button

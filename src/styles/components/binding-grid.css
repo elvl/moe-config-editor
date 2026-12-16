@@ -25,7 +25,7 @@
  * 開いているタブの枠を一番上にするので、クリックはいつも開いているタブに届く
  */
 .binding-grid__sheets {
-  /* エイリアスの表を開いている間はタブの並びがないので、行を決めておく */
+  /* ツールバーとタブの並びの下の行 */
   grid-row: 3;
   display: grid;
   flex: 1;
@@ -37,7 +37,9 @@
  * ショートカットの窓を置く層。表と同じマスに、表より手前に重ねる。
  * 層そのものはクリックを受けず、窓の外のクリックは下の表に届く
  */
+/* 窓の既定の位置を、表の領域の幅で変えるので、幅を測る元(container)にする */
 .binding-grid__shortcut-windows {
+  container: shortcut-windows / inline-size;
   position: relative;
   z-index: 2;
   grid-area: 1 / 1;

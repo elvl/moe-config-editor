@@ -158,6 +158,25 @@ test('窓の外枠をつかんで動かすと、位置とページを記憶す�
   await expect(menu.getByLabel(TEXT.shortcutWindow.page, { exact: true })).toHaveText('2')
 })
 
+test('窓は、表の領域を越えて右の欄の上にも動かせるが、ブラウザの画面からは出ない', async ({
+  page,
+}) => {
+  await toolbarButton(page).click()
+  const menu = shortcutWindow(page, TEXT.shortcutWindow.names.menu)
+  const before = await boxOf(menu)
+  const paneBox = await boxOf(pane(page))
+  await page.mouse.move(before.x + 2, before.y + 2)
+  await page.mouse.down()
+  await page.mouse.move(paneBox.x + 40, before.y + 2, { steps: 5 })
+  await expect.poll(async () => (await boxOf(menu)).x).toBeCloseTo(paneBox.x + 38, 0)
+  // 画面の右端より先には出ない
+  const width = await page.evaluate(() => window.innerWidth)
+  await page.mouse.move(width + 200, before.y + 2, { steps: 5 })
+  await page.mouse.up()
+  const after = await boxOf(menu)
+  expect(after.x + after.width).toBeCloseTo(width, 0)
+})
+
 test('エミュレーターの間は、キー設定を編集できず、欄を押しても選んだキャラはそのまま', async ({
   page,
 }) => {
@@ -167,6 +186,25 @@ test('エミュレーターの間は、キー設定を編集できず、欄を�
   await expect(page.getByRole('button', { name: TEXT.toolbar.undo })).toBeDisabled()
   await pane(page).getByRole('log').click()
   await expect(pane(page)).toContainText('Llewellyn')
+})
+
+test('エミュレーターの間は、セルを押すとその列を丸ごと選び、機能名を押しても選択を変えない', async ({
+  page,
+}) => {
+  await startWithLlewellyn(page)
+  const llewellyn = page.getByRole('columnheader', { name: /Llewellyn/ })
+  await cellOf(page, '後退', LLEWELLYN).click({ button: 'right' })
+  await expect(llewellyn).toHaveAttribute('aria-selected', 'true')
+  await page.getByRole('rowheader', { name: '自動前進', exact: true }).click()
+  await expect(llewellyn).toHaveAttribute('aria-selected', 'true')
+  await expect(pane(page)).toContainText('Llewellyn')
+
+  // Shift を押していても、ドラッグしても、選ぶのは押した1列だけ
+  const torikoboshi = page.getByRole('columnheader', { name: /とりこぼし/ })
+  await cellOf(page, '後退', 3).click({ button: 'right', modifiers: ['Shift'] })
+  await expect(torikoboshi).toHaveAttribute('aria-selected', 'true')
+  await expect(llewellyn).toHaveAttribute('aria-selected', 'false')
+  await expect(pane(page)).toContainText('とりこぼし')
 })
 
 test.describe('窓の右クリックのメニュー', () => {
@@ -185,8 +223,9 @@ test.describe('窓の右クリックのメニュー', () => {
     await toolbarButton(page).click()
     const menu = await openMenu(page)
     await expect(page.getByText(TEXT.shortcutWindow.names.shortcut1, { exact: true })).toBeVisible()
+    // Shortcut 1 は、初めは横向き
     await expect(menu.getByRole('menuitemradio', { checked: true })).toHaveText([
-      TEXT.shortcutMenu.vertical,
+      TEXT.shortcutMenu.horizontal,
       TEXT.shortcutMenu.showMacro,
       TEXT.shortcutMenu.showOutside,
     ])
@@ -198,10 +237,10 @@ test.describe('窓の右クリックのメニュー', () => {
     await (
       await openMenu(page)
     )
-      .getByRole('menuitemradio', { name: TEXT.shortcutMenu.horizontal })
+      .getByRole('menuitemradio', { name: TEXT.shortcutMenu.vertical })
       .click()
     await expect(menuOf(page)).toBeHidden()
-    await expect(window).toHaveAttribute('data-orientation', 'horizontal')
+    await expect(window).toHaveAttribute('data-orientation', 'vertical')
     await (
       await openMenu(page)
     )
@@ -219,7 +258,7 @@ test.describe('窓の右クリックのメニュー', () => {
     await expect(window.getByRole('listitem').first()).toHaveText(/^1\s*N1$/)
     await page.reload()
     await toolbarButton(page).click()
-    await expect(window).toHaveAttribute('data-orientation', 'horizontal')
+    await expect(window).toHaveAttribute('data-orientation', 'vertical')
     await expect(window).toHaveAttribute('data-label', 'key')
     await expect(window).toHaveAttribute('data-outside', 'false')
   })

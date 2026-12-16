@@ -292,21 +292,36 @@ export function useGridInteraction(
     mode.value = { kind: 'dragging', range, by }
   }
 
+  // エミュレーターの間の選択は、動かすキャラを選ぶためだけにある。押した列を丸ごと1列だけ選び、
+  // 広げたりドラッグしたりしない。範囲の終わりが画面の外のキャラになって、どのキャラか分からなくなるため(作業者)
+  function selectColumnForEmulator(column: number) {
+    mode.value = { kind: 'selected', range: wholeColumns(column, column, size.value) }
+  }
+
   function pressCell(event: MouseEvent, cell: CellAddress) {
     if (!isSelectButton(event)) return
+    if (emulator.mode === 'on') {
+      selectColumnForEmulator(cell.column)
+      return
+    }
     // Shift を押していれば、今の起点から広げる
     const anchor = event.shiftKey && selection.value ? selection.value.anchor : cell
     startDrag(cellRange(anchor, cell), 'cells')
   }
 
   function pressRowHeader(event: MouseEvent, row: number) {
-    if (!isSelectButton(event)) return
+    // エミュレーターの間は、行を選んでもキャラが決まらないので、選択を変えない
+    if (!isSelectButton(event) || emulator.mode === 'on') return
     const anchorRow = event.shiftKey && selection.value ? selection.value.anchor.row : row
     startDrag(wholeRows(anchorRow, row, size.value), 'rows')
   }
 
   function pressColumnHeader(event: MouseEvent, column: number) {
     if (!isSelectButton(event)) return
+    if (emulator.mode === 'on') {
+      selectColumnForEmulator(column)
+      return
+    }
     // 丸ごと選んだ列の見出しを左ボタンで押したら、選び直さずに列を動かし始める(表計算ソフトと同じ)
     const range = settled.value.kind === 'selected' ? settled.value.range : null
     if (event.button === 0 && !event.shiftKey && range && isWholeColumn(range, column)) {
