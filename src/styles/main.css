@@ -9,7 +9,7 @@
  */
 @layer palette, base, components;
 
-@import './palette.css' layer(palette);
+@import './palette-dark.css' layer(palette);
 @import './palette-light.css' layer(palette);
 @import './base.css' layer(base);
 

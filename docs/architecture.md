@@ -121,12 +121,12 @@ CSS はすべて `src/styles/` に置き、`main.ts` から `src/styles/main.css
 
 ```
 src/styles/
-  main.css        レイヤーの順序の宣言と import だけ
-  palette.css     @layer palette     使っている色と、形の値(角丸、影)。色の生の値はここと palette-light.css にだけ書く
-  palette-light.css  @layer palette  ライトのときに palette.css の値を差し替える(D-041)
-  base.css        @layer base        リセット、フォント、body、見出し、code
-  parts/          @layer components  複数の画面で同じ見た目の部品(sheet、popup、inline-button、key-cap、mouse-icon)
-  components/     @layer components  画面ごとの配置と、その画面だけの状態。ファイル名はコンポーネントに揃える
+  main.css           レイヤーの順序の宣言と import だけ
+  palette-dark.css   @layer palette     使っている色と、形の値(角丸、影)。ダーク。色の生の値はここと palette-light.css にだけ書く
+  palette-light.css  @layer palette     ライトのときに palette-dark.css の値を差し替える(D-041)
+  base.css           @layer base        リセット、フォント、body、見出し、code
+  parts/             @layer components  複数の画面で同じ見た目の部品(sheet、popup、inline-button、key-cap、mouse-icon)
+  components/        @layer components  画面ごとの配置と、その画面だけの状態。ファイル名はコンポーネントに揃える
 ```
 
 - **レイヤーは、低くしておきたいもの(palette と base)を分けるのにだけ使う**。部品と画面の CSS はすべて同じ `components` レイヤーに入れ、普通の詳細度で勝ち負けを決める
@@ -142,7 +142,7 @@ src/styles/
 - **palette の変数を、部品の CSS から直接使う**。例: `--sys-color-surface`、`--sys-color-on-header`、`--sys-color-primary`、`--elevated-bg`
 - 部品ごとに palette の色を言い換えるだけの変数(`--binding-grid-header-bg: var(--sys-color-header)` のようなもの)は作らない。使っている色の一覧と変数の一覧が一致するように
 - 新しい意味の色が要るときは、palette に足す。部品の中だけで決まる値(寸法や、1か所でだけ使う計算した色)は、その部品の CSS に書いてよい
-- 色はライトとダークの2組。`palette.css` がダーク(何も選んでいないとき)で、`palette-light.css` が `<html data-theme="light">` のときに同じ変数の値を差し替える(D-041)。変数を足すときは両方に書き、片方にしかない変数は作らない。ほかの色から計算する変数(`rgb(from var(--sys-color-primary) …)` など)は `palette.css` にだけ書けば、両方の色でついてくる
+- 色はライトとダークの2組。`palette-dark.css` がダーク(何も選んでいないとき)で、`palette-light.css` が `<html data-theme="light">` のときに同じ変数の値を差し替える(D-041)。変数を足すときは両方に書き、片方にしかない変数は作らない。ほかの色から計算する変数(`rgb(from var(--sys-color-primary) …)` など)は `palette-dark.css` にだけ書けば、両方の色でついてくる
 
 ### そのほか
 

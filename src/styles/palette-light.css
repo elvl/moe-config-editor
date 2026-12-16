@@ -1,7 +1,7 @@
 /*
- * ライトの色(D-041)。<html data-theme="light"> のときに、palette.css(ダーク)の値を差し替える。
- * palette.css と同じ変数だけを書き、ライトにしかない変数は作らない。
- * primary などから計算している変数(hover、mute、ghost、影)は、元の色を変えれば palette.css の式のままついてくる。
+ * ライトの色(D-041)。<html data-theme="light"> のときに、palette-dark.css(ダーク)の値を差し替える。
+ * palette-dark.css と同じ変数だけを書き、ライトにしかない変数は作らない。
+ * primary などから計算している変数(hover、mute、ghost、影)は、元の色を変えれば palette-dark.css の式のままついてくる。
  * 色は、最初に作ったスプレッドシート風の色を元にしている
  */
 :root[data-theme='light'] {

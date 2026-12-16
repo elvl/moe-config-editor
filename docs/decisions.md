@@ -328,7 +328,7 @@ ZIP をダウンロードした後、ユーザーが実際に userdata に展開
 
 ## D-041 ライトとダークは、<html> の data-theme で palette の値をまるごと差し替える
 
-- 部品の CSS は palette の変数しか使わない(D-037)ので、palette の値を差し替えるだけで、部品の CSS を1行も変えずに切り替わる。`palette.css`(ダーク)と `palette-light.css`(`:root[data-theme='light']`)に、同じ変数を書く。ほかの色から計算する変数(hover、mute、ghost、影)は、元の色が差し替わればついてくるので、ダークのほうにだけ書く
+- 部品の CSS は palette の変数しか使わない(D-037)ので、palette の値を差し替えるだけで、部品の CSS を1行も変えずに切り替わる。`palette-dark.css`(ダーク)と `palette-light.css`(`:root[data-theme='light']`)に、同じ変数を書く。ほかの色から計算する変数(hover、mute、ghost、影)は、元の色が差し替わればついてくるので、ダークのほうにだけ書く
 - 選んだ色はブラウザに記憶する。選んだことがなければ OS の設定(prefers-color-scheme)に合わせ、選ぶまでは記憶しない。OS の設定を変えた人が、次に開いたときにそれに合うように
 - 記憶した色は、アプリを描く前(main.ts)に `<html>` に付ける。描いた後に付けると、開いた瞬間にもう一方の色が見える
 - ボタンはエイリアス表示の切り替えと同じく、文字が今の状態を表し、aria-pressed は付けない(D-039)。スライドのスイッチの見た目は、作業者が data-theme を手がかりに CSS で作る
