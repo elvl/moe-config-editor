@@ -1,0 +1,53 @@
+# main に push したら、手元と同じ検証を全部流し、通ったときだけ GitHub Pages に公開する(D-043)。
+# 検証が1つでも落ちたら公開しない。壊れた版を使う人に届けないため
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  # GitHub の画面から手で動かすこともできる
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# 続けて push したときは、古い公開を待たずに新しいほうだけを公開する
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      # Playwright の設定が、開発サーバーではなく build したもの(preview)に対して e2e を流すようになる
+      CI: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run build
+      - run: npm run test:unit -- --run
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
