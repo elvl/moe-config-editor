@@ -148,8 +148,12 @@ export function useGridInteraction(
   // --- 入力待ち ---
 
   // 入力待ちのキーキャップをもう一度クリックしたら、取り消す。
-  // 編集できないときは、入力待ちにせずそのセルを選ぶだけにする
+  // 編集できないときは、入力待ちにせず、セルを押したときと同じ選び方をする
   function startCapture(address: SlotAddress, cell: CellAddress) {
+    if (emulator.mode === 'on') {
+      selectColumnForEmulator(cell.column)
+      return
+    }
     if (!editable.value) {
       mode.value = { kind: 'selected', range: singleCell(cell) }
       return
@@ -478,6 +482,11 @@ export function useGridInteraction(
   function pressSlot(event: MouseEvent, cell: CellAddress) {
     if (event.button !== 0) return
     event.stopPropagation()
+    // エミュレーターの間は入力しないので、押した時点でセルと同じく列を選ぶ。ドラッグで範囲を広げない
+    if (emulator.mode === 'on') {
+      selectColumnForEmulator(cell.column)
+      return
+    }
     const current = settled.value
     mode.value = {
       kind: 'pressing',

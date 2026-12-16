@@ -205,6 +205,11 @@ test('エミュレーターの間は、セルを押すとその列を丸ごと�
   await expect(torikoboshi).toHaveAttribute('aria-selected', 'true')
   await expect(llewellyn).toHaveAttribute('aria-selected', 'false')
   await expect(pane(page)).toContainText('とりこぼし')
+
+  // キーキャップを左クリックしても、入力待ちにせず、その列を丸ごと選ぶ
+  await cellOf(page, '前進', LLEWELLYN).getByRole('button').first().click()
+  await expect(llewellyn).toHaveAttribute('aria-selected', 'true')
+  await expect(torikoboshi).toHaveAttribute('aria-selected', 'false')
 })
 
 test.describe('窓の右クリックのメニュー', () => {
