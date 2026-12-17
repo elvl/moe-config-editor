@@ -20,8 +20,10 @@ type Screen = 'ask' | 'recheck' | 'ready'
 const screen = ref<Screen>('ready')
 // 経過時間の表示の基準。開いたときと、読み直したときに取り直す(表示中に刻々と変える必要はない)
 const now = ref(Date.now())
-// 元に戻せることを優先して、開くたびにバックアップがある状態から始める(D-009)。外すと全キャラを入れる
+// 開くたびに既定から始める。外すと全キャラを入れる
 const backupChangedOnly = ref(true)
+// 元に戻せることを優先して、開くたびに入れる状態から始める(D-009)
+const backupUserDat = ref(true)
 
 function minutesSince(time: number): number {
   return Math.floor((now.value - time) / (60 * 1000))
@@ -30,6 +32,7 @@ function minutesSince(time: number): number {
 function open() {
   workspace.dismissRecheck()
   backupChangedOnly.value = true
+  backupUserDat.value = true
   now.value = Date.now()
   const { loadedAt } = workspace
   screen.value = loadedAt !== null && now.value - loadedAt >= RECHECK_AFTER_MS ? 'ask' : 'ready'
@@ -155,6 +158,10 @@ function keysOf(binding: Binding | null): string {
         <input v-model="backupChangedOnly" type="checkbox" />
         {{ TEXT.exportDialog.backupChangedOnly }}
       </label>
+      <label class="export-dialog__backup">
+        <input v-model="backupUserDat" type="checkbox" />
+        {{ TEXT.exportDialog.backupUserDat }}
+      </label>
       <section class="export-dialog__steps" aria-labelledby="export-dialog-steps-title">
         <h3 id="export-dialog-steps-title">{{ TEXT.exportDialog.stepsTitle }}</h3>
         <ol>
@@ -171,7 +178,12 @@ function keysOf(binding: Binding | null): string {
         v-if="screen === 'ready'"
         type="button"
         :disabled="workspace.changedCharacters.length === 0"
-        @click="workspace.downloadExport(backupChangedOnly ? 'changed' : 'all')"
+        @click="
+          workspace.downloadExport({
+            characters: backupChangedOnly ? 'changed' : 'all',
+            userDat: backupUserDat,
+          })
+        "
       >
         {{ TEXT.exportDialog.download }}
       </button>

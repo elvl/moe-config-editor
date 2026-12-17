@@ -110,15 +110,20 @@ export const TEXT = {
     backupTime: (time: string, minutes: number) =>
       `バックアップは ${time}(${minutes} 分前)に読み込んだ時点のものです。`,
     nothingToExport: 'ゲームのファイルがすでにツールの内容と同じなので、書き出す変更はありません。',
-    backupChangedOnly:
-      'バックアップは編集したキャラのみ(外すと、全キャラの keyconfig.ini と user.dat を入れます)',
+    backupChangedOnly: 'バックアップは編集したキャラのみ(外すと、全キャラのファイルを入れます)',
+    backupUserDat: 'バックアップに user.dat(マクロ)も入れる',
     stepsTitle: 'ダウンロードした後の手順',
     steps: [
       ['ゲームを終了します。起動中のゲームが、展開したファイルを書き直すことがあるためです。'],
       [
-        'ZIP を右クリックして「すべて展開」を選び、展開先にゲームの ',
+        'ZIP を展開します。展開の仕方は、エクスプローラーの「すべて展開」でも 7-Zip などでもかまいません。',
+      ],
+      [
+        '展開してできた ',
         code('userdata'),
-        ' フォルダを指定します。同じ名前のファイルは置き換えます。',
+        ' フォルダを、ゲームのフォルダ(元の ',
+        code('userdata'),
+        ' フォルダがある場所)にコピーし、上書きします。同じ名前のファイルは置き換えます。',
       ],
       [
         '展開した後に ',
@@ -127,13 +132,11 @@ export const TEXT = {
       ],
     ] satisfies readonly RichText[],
     restoreStep: [
-      '元に戻すときは、',
-      code('userdata'),
-      ' の中にできる ',
+      '元に戻すときは、展開してできた ',
       code('backup\\<日時>'),
-      ' フォルダの中身を、',
+      ' フォルダの中の ',
       code('userdata'),
-      ' に置き換えでコピーします。',
+      ' フォルダで、同じように上書きします。',
     ] satisfies RichText,
     download: 'ダウンロード',
     close: '閉じる',

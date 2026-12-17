@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { test, expect, type Page } from '@playwright/test'
 import { unzipSync } from 'fflate'
 import { cellOf, openLoader, plainText } from './binding-grid'
-import { dropFolder, fixtureUserdata } from './drop-folder'
+import { dropFolder, fixtureFile, fixtureUserdata } from './drop-folder'
 import { TEXT } from '../../src/text/text'
 
 function openButton(page: Page) {
@@ -29,9 +29,18 @@ function text(bytes: Uint8Array | undefined): string {
   return String.fromCharCode(...(bytes ?? []))
 }
 
+// fixtureUserdata は keyconfig.ini だけなので、バックアップを確かめる2キャラには user.dat も置く
+function userdataWithMacros() {
+  return {
+    ...fixtureUserdata(),
+    ...fixtureFile('PEARL_L.lewellyn_/user.dat'),
+    ...fixtureFile('PEARL_L.ateefah_/user.dat'),
+  }
+}
+
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
-  await dropFolder(await openLoader(page), 'userdata', fixtureUserdata())
+  await dropFolder(await openLoader(page), 'userdata', userdataWithMacros())
 })
 
 test('何も変更していなければ、書き出せない', async ({ page }) => {
@@ -48,41 +57,61 @@ test('書き出しの確認画面に、変更したキャラと展開の手順�
   await expect(
     dialog.getByRole('checkbox', { name: TEXT.exportDialog.backupChangedOnly }),
   ).toBeChecked()
+  await expect(
+    dialog.getByRole('checkbox', { name: TEXT.exportDialog.backupUserDat }),
+  ).toBeChecked()
   await expect(dialog.getByRole('region', { name: TEXT.exportDialog.stepsTitle })).toContainText(
     plainText(TEXT.exportDialog.steps[1]),
   )
 })
 
-test('変更したキャラの keyconfig.ini と、元のファイルのバックアップを ZIP でダウンロードする', async ({
+test('変更したキャラの keyconfig.ini を userdata フォルダの下に、元のファイルのバックアップを backup の下に入れた ZIP をダウンロードする', async ({
   page,
 }) => {
   await editLlewellyn(page)
   await openButton(page).click()
   const entries = await downloadedEntries(page)
-  const original = fixtureUserdata()['PEARL_L.lewellyn_/keyconfig.ini']
+  const userdata = userdataWithMacros()
+  const original = userdata['PEARL_L.lewellyn_/keyconfig.ini']
   const paths = Object.keys(entries)
-  expect(paths).toHaveLength(2)
-  expect(paths).toContain('PEARL_L.lewellyn_/keyconfig.ini')
+  expect(paths).toHaveLength(3)
   // 変えた行のほかは、元のバイト列のまま
-  expect(text(entries['PEARL_L.lewellyn_/keyconfig.ini'])).toBe(
+  expect(text(entries['userdata/PEARL_L.lewellyn_/keyconfig.ini'])).toBe(
     text(original).replace('\r\ntargetaction=4|5|NONE\r\n', '\r\ntargetaction=4|5|F5\r\n'),
   )
-  const backup = paths.find((path) => path.startsWith('backup/'))
-  expect(backup).toMatch(/^backup\/\d{8}-\d{6}\/PEARL_L\.lewellyn_\/keyconfig\.ini$/)
-  expect(entries[backup ?? '']).toEqual(original)
+  const backupOf = (fileName: string) =>
+    paths.find((path) => path.startsWith('backup/') && path.endsWith(fileName)) ?? ''
+  expect(backupOf('keyconfig.ini')).toMatch(
+    /^backup\/\d{8}-\d{6}\/userdata\/PEARL_L\.lewellyn_\/keyconfig\.ini$/,
+  )
+  expect(entries[backupOf('keyconfig.ini')]).toEqual(original)
+  expect(backupOf('user.dat')).not.toBe('')
+  expect(entries[backupOf('user.dat')]).toEqual(userdata['PEARL_L.lewellyn_/user.dat'])
 })
 
-test('バックアップを編集したキャラだけにしなければ、全キャラの keyconfig.ini と user.dat を入れる', async ({
+test('user.dat を外すと、バックアップに keyconfig.ini だけを入れる', async ({ page }) => {
+  await editLlewellyn(page)
+  await openButton(page).click()
+  await page.getByRole('checkbox', { name: TEXT.exportDialog.backupUserDat }).uncheck()
+  const backups = Object.keys(await downloadedEntries(page)).filter((path) =>
+    path.startsWith('backup/'),
+  )
+  expect(backups).toEqual([expect.stringMatching(/\/PEARL_L\.lewellyn_\/keyconfig\.ini$/)])
+})
+
+test('バックアップを編集したキャラだけにしなければ、全キャラのファイルを入れる', async ({
   page,
 }) => {
   await editLlewellyn(page)
   await openButton(page).click()
   await page.getByRole('checkbox', { name: TEXT.exportDialog.backupChangedOnly }).uncheck()
   const entries = await downloadedEntries(page)
-  const userdata = fixtureUserdata()
+  const userdata = userdataWithMacros()
   const backups = Object.keys(entries).filter((path) => path.startsWith('backup/'))
+  // 全キャラの keyconfig.ini と、user.dat を置いた2キャラの user.dat
   expect(backups).toHaveLength(Object.keys(userdata).length)
   const ateefah = backups.find((path) => path.endsWith('/PEARL_L.ateefah_/user.dat'))
+  expect(ateefah).toBeDefined()
   expect(entries[ateefah ?? '']).toEqual(userdata['PEARL_L.ateefah_/user.dat'])
 })
 
@@ -134,7 +163,9 @@ test.describe('書き出しの前に、ゲームで変更されたか確かめ�
 
   test('確かめずに書き出すこともできる', async ({ page }) => {
     await exportDialog(page).getByRole('button', { name: TEXT.exportDialog.skipRecheck }).click()
-    expect(Object.keys(await downloadedEntries(page))).toContain('PEARL_L.lewellyn_/keyconfig.ini')
+    expect(Object.keys(await downloadedEntries(page))).toContain(
+      'userdata/PEARL_L.lewellyn_/keyconfig.ini',
+    )
   })
 
   test('ゲームで変わった内容を取り込み、ツールでの編集を残したまま書き出す', async ({ page }) => {
@@ -147,7 +178,7 @@ test.describe('書き出しの前に、ゲームで変更されたか確かめ�
       TEXT.exportDialog.updated('P Lateefah'),
     )
     const entries = await downloadedEntries(page)
-    expect(text(entries['PEARL_L.lewellyn_/keyconfig.ini'])).toContain(
+    expect(text(entries['userdata/PEARL_L.lewellyn_/keyconfig.ini'])).toContain(
       '\r\ntargetaction=4|5|F5\r\n',
     )
     await page.getByRole('dialog').getByRole('button', { name: TEXT.exportDialog.close }).click()

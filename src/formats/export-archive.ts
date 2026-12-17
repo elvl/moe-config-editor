@@ -1,7 +1,11 @@
 import { zipSync } from 'fflate'
 
-// 書き出しの ZIP(D-014)。ユーザーが userdata に上書きで展開するので、中は userdata からの相対パスで並べる。
+// 書き出しの ZIP(D-014)。書き換えたファイルは userdata フォルダの下に、元のファイルは backup/<日時>/userdata の下に入れる。
+// 展開ソフトや展開先が人によって違っても、展開してできた userdata フォルダでゲームの userdata を上書きすれば
+// 反映でき、バックアップの userdata フォルダで上書きすれば元に戻せるように(D-046)。
 // 日本語のキャラ名のパスは、fflate が UTF-8 で書き、UTF-8 だという印(ZIP の汎用フラグの bit 11)を付ける
+
+const USERDATA_FOLDER = 'userdata'
 
 // path は userdata からの相対パス(例: `PEARL_L.lewellyn_/keyconfig.ini`)
 export type ArchiveFile = { path: string; bytes: Uint8Array }
@@ -29,10 +33,13 @@ export function buildExportArchive(
   { edited, backup }: ExportContents,
   exportedAt: Date,
 ): Uint8Array {
-  const backupRoot = `backup/${timestampOf(exportedAt)}`
+  const backupRoot = `backup/${timestampOf(exportedAt)}/${USERDATA_FOLDER}`
   return zipSync(
     Object.fromEntries([
-      ...edited.map(({ path, bytes }) => [path, [bytes, { mtime: exportedAt }]] as const),
+      ...edited.map(
+        ({ path, bytes }) =>
+          [`${USERDATA_FOLDER}/${path}`, [bytes, { mtime: exportedAt }]] as const,
+      ),
       ...backup.map(
         ({ path, bytes, modifiedAt }) =>
           [`${backupRoot}/${path}`, [bytes, { mtime: modifiedAt }]] as const,

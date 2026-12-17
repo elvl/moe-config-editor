@@ -60,21 +60,24 @@ describe('書き出しの ZIP', () => {
     expect(exportArchiveName(exportedAt)).toBe('moe-keyconfig-20261209-153004.zip')
   })
 
-  test('書き換えたファイルを userdata からの相対パスで入れ、元のファイルを backup/<日時>/ の下に同じ相対パスで入れる', () => {
+  test('書き換えたファイルを userdata フォルダの下に、元のファイルを backup/<日時>/userdata の下に入れる', () => {
+    // 展開の仕方(展開ソフト、展開先)によらず、できた userdata フォルダでゲームの userdata を上書きすればよいように(D-046)
     const entries = unzipSync(buildExportArchive({ edited, backup }, exportedAt))
     expect(entries).toEqual({
-      'PEARL_L.lewellyn_/keyconfig.ini': bytesOf('edited-1'),
-      'EMERALD_しばかりき_/keyconfig.ini': bytesOf('edited-2'),
-      'backup/20261209-153004/PEARL_L.lewellyn_/keyconfig.ini': bytesOf('original-1'),
-      'backup/20261209-153004/PEARL_L.lewellyn_/user.dat': bytesOf('macros-1'),
+      'userdata/PEARL_L.lewellyn_/keyconfig.ini': bytesOf('edited-1'),
+      'userdata/EMERALD_しばかりき_/keyconfig.ini': bytesOf('edited-2'),
+      'backup/20261209-153004/userdata/PEARL_L.lewellyn_/keyconfig.ini': bytesOf('original-1'),
+      'backup/20261209-153004/userdata/PEARL_L.lewellyn_/user.dat': bytesOf('macros-1'),
     })
   })
 
   test('書き換えたファイルは書き出した日時、バックアップは元のファイルの更新日時にする', () => {
     // 展開するときにエクスプローラーが出す上書きの確認で、どちらが新しいかを日時で見分けられるように(D-045)
     const times = modifiedTimes(buildExportArchive({ edited, backup }, exportedAt))
-    expect(times['PEARL_L.lewellyn_/keyconfig.ini']).toEqual(exportedAt)
-    expect(times['backup/20261209-153004/PEARL_L.lewellyn_/keyconfig.ini']).toEqual(loggedOutAt)
-    expect(times['backup/20261209-153004/PEARL_L.lewellyn_/user.dat']).toEqual(loggedOutAt)
+    expect(times['userdata/PEARL_L.lewellyn_/keyconfig.ini']).toEqual(exportedAt)
+    expect(times['backup/20261209-153004/userdata/PEARL_L.lewellyn_/keyconfig.ini']).toEqual(
+      loggedOutAt,
+    )
+    expect(times['backup/20261209-153004/userdata/PEARL_L.lewellyn_/user.dat']).toEqual(loggedOutAt)
   })
 })

@@ -253,42 +253,67 @@ describe('書き出し', () => {
     expect(store.changedCharacters.map(({ name }) => name)).toEqual(['Llewellyn'])
   })
 
+  const keyconfigOnly = { characters: 'changed', userDat: false } as const
+
   test('変更したキャラの keyconfig.ini を、変えていない行は元のバイト列のまま入れ、読み込んだときのファイルをそのままバックアップに入れる', async () => {
     const original = fixtureFile(llewellyn, 'keyconfig.ini')
     const store = await loaded(fixtures())
     store.assignSlot({ columnId: llewellyn, actionId: 'targetaction', slot: 2 }, 'a')
-    const { fileName, bytes } = store.buildExport({ backup: 'changed', exportedAt })
+    const { fileName, bytes } = store.buildExport({ backup: keyconfigOnly, exportedAt })
     expect(fileName).toBe('moe-keyconfig-20261209-153004.zip')
     const entries = unzipSync(bytes)
     expect(Object.keys(entries)).toEqual([
-      `${llewellyn}/keyconfig.ini`,
-      `backup/20261209-153004/${llewellyn}/keyconfig.ini`,
+      `userdata/${llewellyn}/keyconfig.ini`,
+      `backup/20261209-153004/userdata/${llewellyn}/keyconfig.ini`,
     ])
     const text = (data: Uint8Array | undefined) => String.fromCharCode(...(data ?? []))
-    expect(text(entries[`${llewellyn}/keyconfig.ini`])).toBe(
+    expect(text(entries[`userdata/${llewellyn}/keyconfig.ini`])).toBe(
       text(original).replace('\r\ntargetaction=4|5|NONE\r\n', '\r\ntargetaction=4|5|a\r\n'),
     )
-    expect(entries[`backup/20261209-153004/${llewellyn}/keyconfig.ini`]).toEqual(original)
+    expect(entries[`backup/20261209-153004/userdata/${llewellyn}/keyconfig.ini`]).toEqual(original)
   })
 
-  test('バックアップを全キャラにすると、変更していないキャラの keyconfig.ini と user.dat も入れる', async () => {
+  test('user.dat も入れるなら、変更したキャラの user.dat もバックアップに入れる', async () => {
     const store = await loaded(fixtures())
     store.assignSlot({ columnId: llewellyn, actionId: 'targetaction', slot: 2 }, 'a')
-    const entries = unzipSync(store.buildExport({ backup: 'all', exportedAt }).bytes)
-    const backupRoot = 'backup/20261209-153004'
-    expect(entries[`${backupRoot}/${ateefah}/keyconfig.ini`]).toEqual(
+    const entries = unzipSync(
+      store.buildExport({ backup: { characters: 'changed', userDat: true }, exportedAt }).bytes,
+    )
+    expect(Object.keys(entries).filter((path) => path.startsWith('backup/'))).toEqual([
+      `backup/20261209-153004/userdata/${llewellyn}/keyconfig.ini`,
+      `backup/20261209-153004/userdata/${llewellyn}/user.dat`,
+    ])
+    expect(entries[`backup/20261209-153004/userdata/${llewellyn}/user.dat`]).toEqual(
+      fixtureFile(llewellyn, 'user.dat'),
+    )
+  })
+
+  test('バックアップを全キャラにすると、変更していないキャラのファイルも入れる', async () => {
+    const store = await loaded(fixtures())
+    store.assignSlot({ columnId: llewellyn, actionId: 'targetaction', slot: 2 }, 'a')
+    const backupRoot = 'backup/20261209-153004/userdata'
+    const backupsOf = (userDat: boolean) => {
+      const entries = unzipSync(
+        store.buildExport({ backup: { characters: 'all', userDat }, exportedAt }).bytes,
+      )
+      return { entries, paths: Object.keys(entries).filter((path) => path.startsWith(backupRoot)) }
+    }
+    const withUserDat = backupsOf(true)
+    expect(withUserDat.entries[`${backupRoot}/${ateefah}/keyconfig.ini`]).toEqual(
       fixtureFile(ateefah, 'keyconfig.ini'),
     )
-    expect(entries[`${backupRoot}/${ateefah}/user.dat`]).toEqual(fixtureFile(ateefah, 'user.dat'))
-    const backups = Object.keys(entries).filter((path) => path.startsWith(backupRoot))
-    expect(backups).toHaveLength(Object.keys(fixtures()).length * 2)
+    expect(withUserDat.entries[`${backupRoot}/${ateefah}/user.dat`]).toEqual(
+      fixtureFile(ateefah, 'user.dat'),
+    )
+    expect(withUserDat.paths).toHaveLength(Object.keys(fixtures()).length * 2)
+    expect(backupsOf(false).paths).toHaveLength(Object.keys(fixtures()).length)
   })
 
   test('書き出しても、変更したキャラは変更済みのまま残す', async () => {
     // 展開したかどうかはツールから分からない。展開した後に userdata を落とし直せば最新になる(D-020)
     const store = await loaded(fixtures())
     store.assignSlot({ columnId: llewellyn, actionId: 'targetaction', slot: 2 }, 'a')
-    store.buildExport({ backup: 'changed', exportedAt })
+    store.buildExport({ backup: keyconfigOnly, exportedAt })
     expect(store.changedCharacters.map(({ name }) => name)).toEqual(['Llewellyn'])
   })
 })
@@ -396,9 +421,12 @@ describe('書き出しの前の読み直し', () => {
     await store.recheck(createMemoryUserdataSource(latest))
     expect(store.loadedAt).toBe(new Date(2026, 11, 9, 15, 30, 0).getTime())
     const entries = unzipSync(
-      store.buildExport({ backup: 'changed', exportedAt: new Date(2026, 11, 9, 15, 31, 0) }).bytes,
+      store.buildExport({
+        backup: { characters: 'changed', userDat: false },
+        exportedAt: new Date(2026, 11, 9, 15, 31, 0),
+      }).bytes,
     )
-    expect(entries[`backup/20261209-153100/${llewellyn}/keyconfig.ini`]).toEqual(
+    expect(entries[`backup/20261209-153100/userdata/${llewellyn}/keyconfig.ini`]).toEqual(
       latest[llewellyn]?.['keyconfig.ini'],
     )
   })

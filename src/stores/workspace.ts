@@ -146,11 +146,12 @@ export type RecheckStatus =
 // ぶつかった機能に、どちらの割り当てを使うか
 export type ConflictChoice = 'tool' | 'game'
 
-// バックアップに入れる範囲。changed は書き換えるキャラの keyconfig.ini だけ。
-// all は全キャラの keyconfig.ini と user.dat(ログを抱えた userdata から、設定だけを控えたい人のため)
-export type BackupScope = 'changed' | 'all'
+// バックアップに入れるもの。characters は、書き換えるキャラだけか、全キャラか
+// (all は、ログを抱えた userdata から設定だけを控えたい人のため)。userDat は、keyconfig.ini に加えて
+// user.dat(マクロ)も入れるか。ツールは user.dat を書き換えないが、控えがあると助かる(作業者、D-046)
+export type BackupOptions = { characters: 'changed' | 'all'; userDat: boolean }
 
-export type ExportOptions = { backup: BackupScope; exportedAt: Date }
+export type ExportOptions = { backup: BackupOptions; exportedAt: Date }
 
 // undo/redo のための、今より前と後のドキュメント(D-008)。past の最後が直前、future の最後が直後
 export type History = {
@@ -579,15 +580,14 @@ export const useWorkspaceStore = defineStore('workspace', () => {
       if (!original || !edited) throw new Error(`書き出せないキャラ: ${folderName}`)
       return { original, edited }
     })
-    const backupFiles =
-      backup === 'changed'
-        ? changed.flatMap(({ original }) => backupOf(original, KEYCONFIG_FILE_NAME))
-        : baseline
-            .toSorted((a, b) => compareCharacters(a.character, b.character))
-            .flatMap((loaded) => [
-              ...backupOf(loaded, KEYCONFIG_FILE_NAME),
-              ...backupOf(loaded, USER_DAT_FILE_NAME),
-            ])
+    const backupCharacters =
+      backup.characters === 'changed'
+        ? changed.map(({ original }) => original)
+        : baseline.toSorted((a, b) => compareCharacters(a.character, b.character))
+    const backupFiles = backupCharacters.flatMap((loaded) => [
+      ...backupOf(loaded, KEYCONFIG_FILE_NAME),
+      ...(backup.userDat ? backupOf(loaded, USER_DAT_FILE_NAME) : []),
+    ])
     const editedFiles = changed.map(({ original, edited }) => ({
       path: `${original.character.folderName}/${KEYCONFIG_FILE_NAME}`,
       bytes: serializeKeyconfig(edited),
@@ -598,7 +598,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     }
   }
 
-  function downloadExport(backup: BackupScope) {
+  function downloadExport(backup: BackupOptions) {
     const { fileName, bytes } = buildExport({ backup, exportedAt: new Date() })
     downloadFile(fileName, bytes, 'application/zip')
   }
