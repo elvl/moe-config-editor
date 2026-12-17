@@ -1,14 +1,12 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
+import { onMounted, onUnmounted, useTemplateRef, watch } from 'vue'
 import RichText from '@/components/RichText.vue'
-import { useWorkspaceStore, type LoadStatus } from '@/stores/workspace'
+import UserdataDropZone from '@/components/UserdataDropZone.vue'
+import { useWorkspaceStore } from '@/stores/workspace'
 import { TEXT } from '@/text/text'
 
 const workspace = useWorkspaceStore()
 const dialog = useTemplateRef('dialog')
-
-// 見た目を切り替えるためだけの、このコンポーネントの中の状態
-const dragging = ref(false)
 
 function open() {
   workspace.dismissLoadFailure()
@@ -23,34 +21,8 @@ watch(
   },
 )
 
-function failureMessage(status: LoadStatus): string | null {
-  if (status.kind !== 'failed') return null
-  switch (status.reason) {
-    case 'not-a-folder':
-      return TEXT.loadDialog.notAFolder
-    case 'game-folder':
-      return TEXT.loadDialog.gameFolder
-    case 'no-characters':
-      return TEXT.loadDialog.noCharacters
-  }
-}
-
-function onDragLeave(event: DragEvent) {
-  // 子要素の上に移っただけでも dragleave が来るので、枠の外に出たときだけ戻す
-  const { currentTarget, relatedTarget } = event
-  if (currentTarget instanceof Node && relatedTarget instanceof Node) {
-    if (currentTarget.contains(relatedTarget)) return
-  }
-  dragging.value = false
-}
-
-function onDrop(event: DragEvent) {
-  dragging.value = false
-  const entry = event.dataTransfer?.items[0]?.webkitGetAsEntry() ?? null
-  void workspace.loadDropped(entry)
-}
-
-// 落とし先の外に落としたときに、ブラウザがファイルやフォルダを開いて、この画面から離れないようにする
+// 落とし先の外に落としたときに、ブラウザがファイルやフォルダを開いて、この画面から離れないようにする。
+// 書き出しの画面の落とし先の外もこれで守る(このボタンは常に画面にある)
 function preventNavigation(event: DragEvent) {
   event.preventDefault()
 }
@@ -72,25 +44,15 @@ onUnmounted(() => {
   <dialog ref="dialog" class="load-dialog popup" aria-labelledby="load-dialog-title">
     <h2 id="load-dialog-title" class="load-dialog__title">{{ TEXT.loadDialog.title }}</h2>
     <!-- 読み込む場所をここだけにして、どこに落とせばよいかを分かりやすくする(D-030) -->
-    <section
-      class="load-dialog__drop-zone"
-      :aria-label="TEXT.loadDialog.dropZone"
-      :data-state="dragging ? 'dragging' : workspace.loadStatus.kind"
-      @dragenter.prevent="dragging = true"
-      @dragover.prevent
-      @dragleave="onDragLeave"
-      @drop.prevent="onDrop"
+    <UserdataDropZone
+      :loading="workspace.loadStatus.kind === 'loading'"
+      :failure="workspace.loadStatus.kind === 'failed' ? workspace.loadStatus.reason : null"
+      @drop="workspace.loadDropped"
     >
-      <p v-if="workspace.loadStatus.kind === 'loading'">{{ TEXT.loadDialog.loading }}</p>
-      <template v-else>
-        <p v-for="(paragraph, index) in TEXT.loadDialog.guide" :key="index">
-          <RichText :text="paragraph" />
-        </p>
-      </template>
-    </section>
-    <p v-if="failureMessage(workspace.loadStatus)" class="load-dialog__error" role="alert">
-      {{ failureMessage(workspace.loadStatus) }}
-    </p>
+      <p v-for="(paragraph, index) in TEXT.loadDialog.guide" :key="index">
+        <RichText :text="paragraph" />
+      </p>
+    </UserdataDropZone>
     <form method="dialog" class="load-dialog__actions">
       <button>{{ TEXT.loadDialog.close }}</button>
     </form>

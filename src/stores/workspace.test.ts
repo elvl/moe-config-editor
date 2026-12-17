@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { unzipSync } from 'fflate'
 import { createPinia, setActivePinia } from 'pinia'
-import { beforeEach, describe, expect, test } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { ACTIONS, type ActionId } from '@/domain/actions'
 import { cellRange } from '@/domain/grid'
 import { createMemoryPreferenceStorage } from '@/io/memory-preference-storage'
@@ -208,48 +208,212 @@ describe('枠の編集', () => {
   })
 })
 
+// fixtures の keyconfig.ini の1行を書き換えた userdata。読み込んだ後にゲームで設定を変えたことにする
+function withKeyconfigLine(
+  folders: MemoryUserdata,
+  folder: string,
+  from: string,
+  to: string,
+): MemoryUserdata {
+  const original = folders[folder]?.['keyconfig.ini']
+  if (!original) throw new Error(`keyconfig.ini がない: ${folder}`)
+  const text = String.fromCharCode(...original)
+  if (!text.includes(`\r\n${from}\r\n`)) throw new Error(`行がない: ${from}`)
+  const changed = text.replace(`\r\n${from}\r\n`, `\r\n${to}\r\n`)
+  return {
+    ...folders,
+    [folder]: {
+      ...folders[folder],
+      'keyconfig.ini': Uint8Array.from(changed, (c) => c.charCodeAt(0)),
+    },
+  }
+}
+
+function bindingOf(store: ReturnType<typeof useWorkspaceStore>, name: string, actionId: ActionId) {
+  const column = store.columns.find(
+    (candidate) => candidate.kind === 'ok' && candidate.character.name === name,
+  )
+  return column?.kind === 'ok' ? column.bindings.get(actionId) : undefined
+}
+
+const llewellyn = 'PEARL_L.lewellyn_'
+const ateefah = 'PEARL_L.ateefah_'
+
 describe('書き出し', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
   })
 
-  const exportedAt = new Date(2026, 11, 9, 15, 30, 5)
+  const exportedAt = new Date(2026, 11, 9, 15, 30, 4)
 
   test('割り当てを変えたキャラだけを、変更したキャラとする', async () => {
     const store = await loaded(fixtures())
     expect(store.changedCharacters).toEqual([])
-    store.assignSlot({ columnId: 'PEARL_L.lewellyn_', actionId: 'targetaction', slot: 2 }, 'a')
+    store.assignSlot({ columnId: llewellyn, actionId: 'targetaction', slot: 2 }, 'a')
     expect(store.changedCharacters.map(({ name }) => name)).toEqual(['Llewellyn'])
   })
 
-  test('変更したキャラの keyconfig.ini だけを入れ、変えていない行は元のバイト列のまま', async () => {
-    const original = fixtureFile('PEARL_L.lewellyn_', 'keyconfig.ini')
+  test('変更したキャラの keyconfig.ini を、変えていない行は元のバイト列のまま入れ、読み込んだときのファイルをそのままバックアップに入れる', async () => {
+    const original = fixtureFile(llewellyn, 'keyconfig.ini')
     const store = await loaded(fixtures())
-    store.assignSlot({ columnId: 'PEARL_L.lewellyn_', actionId: 'targetaction', slot: 2 }, 'a')
-    const { fileName, bytes } = store.buildExport({ includeBackup: false, exportedAt })
-    expect(fileName).toBe('moe-keyconfig-20261209-153005.zip')
+    store.assignSlot({ columnId: llewellyn, actionId: 'targetaction', slot: 2 }, 'a')
+    const { fileName, bytes } = store.buildExport({ backup: 'changed', exportedAt })
+    expect(fileName).toBe('moe-keyconfig-20261209-153004.zip')
     const entries = unzipSync(bytes)
-    expect(Object.keys(entries)).toEqual(['PEARL_L.lewellyn_/keyconfig.ini'])
+    expect(Object.keys(entries)).toEqual([
+      `${llewellyn}/keyconfig.ini`,
+      `backup/20261209-153004/${llewellyn}/keyconfig.ini`,
+    ])
     const text = (data: Uint8Array | undefined) => String.fromCharCode(...(data ?? []))
-    expect(text(entries['PEARL_L.lewellyn_/keyconfig.ini'])).toBe(
+    expect(text(entries[`${llewellyn}/keyconfig.ini`])).toBe(
       text(original).replace('\r\ntargetaction=4|5|NONE\r\n', '\r\ntargetaction=4|5|a\r\n'),
     )
+    expect(entries[`backup/20261209-153004/${llewellyn}/keyconfig.ini`]).toEqual(original)
   })
 
-  test('バックアップを入れるなら、読み込んだときのファイルをそのまま入れる', async () => {
-    const original = fixtureFile('PEARL_L.lewellyn_', 'keyconfig.ini')
+  test('バックアップを全キャラにすると、変更していないキャラの keyconfig.ini と user.dat も入れる', async () => {
     const store = await loaded(fixtures())
-    store.assignSlot({ columnId: 'PEARL_L.lewellyn_', actionId: 'targetaction', slot: 2 }, 'a')
-    const entries = unzipSync(store.buildExport({ includeBackup: true, exportedAt }).bytes)
-    expect(entries['backup/20261209-153005/PEARL_L.lewellyn_/keyconfig.ini']).toEqual(original)
+    store.assignSlot({ columnId: llewellyn, actionId: 'targetaction', slot: 2 }, 'a')
+    const entries = unzipSync(store.buildExport({ backup: 'all', exportedAt }).bytes)
+    const backupRoot = 'backup/20261209-153004'
+    expect(entries[`${backupRoot}/${ateefah}/keyconfig.ini`]).toEqual(
+      fixtureFile(ateefah, 'keyconfig.ini'),
+    )
+    expect(entries[`${backupRoot}/${ateefah}/user.dat`]).toEqual(fixtureFile(ateefah, 'user.dat'))
+    const backups = Object.keys(entries).filter((path) => path.startsWith(backupRoot))
+    expect(backups).toHaveLength(Object.keys(fixtures()).length * 2)
   })
 
   test('書き出しても、変更したキャラは変更済みのまま残す', async () => {
     // 展開したかどうかはツールから分からない。展開した後に userdata を落とし直せば最新になる(D-020)
     const store = await loaded(fixtures())
-    store.assignSlot({ columnId: 'PEARL_L.lewellyn_', actionId: 'targetaction', slot: 2 }, 'a')
-    store.buildExport({ includeBackup: true, exportedAt })
+    store.assignSlot({ columnId: llewellyn, actionId: 'targetaction', slot: 2 }, 'a')
+    store.buildExport({ backup: 'changed', exportedAt })
     expect(store.changedCharacters.map(({ name }) => name)).toEqual(['Llewellyn'])
+  })
+})
+
+describe('書き出しの前の読み直し', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  async function editedLlewellyn() {
+    const store = await loaded(fixtures())
+    store.assignSlot({ columnId: llewellyn, actionId: 'targetaction', slot: 2 }, 'a')
+    return store
+  }
+
+  test('ゲームで変わった内容を取り込み、ツールでの編集は残す', async () => {
+    const store = await editedLlewellyn()
+    const latest = withKeyconfigLine(
+      withKeyconfigLine(fixtures(), llewellyn, 'jump=SPACE|NONE|NONE', 'jump=z|NONE|NONE'),
+      ateefah,
+      'jump=SPACE|NONE|NONE',
+      'jump=x|NONE|NONE',
+    )
+    await store.recheck(createMemoryUserdataSource(latest))
+    expect(store.recheckStatus).toMatchObject({ kind: 'done' })
+    if (store.recheckStatus.kind !== 'done') return
+    expect(store.recheckStatus.updated.map(({ name }) => name)).toEqual(['Lateefah', 'Llewellyn'])
+    expect(bindingOf(store, 'Llewellyn', 'jump')).toEqual(['z', null, null])
+    expect(bindingOf(store, 'Llewellyn', 'targetaction')).toEqual(['4', '5', 'a'])
+    expect(bindingOf(store, 'Lateefah', 'jump')).toEqual(['x', null, null])
+    // ゲームでの変更は、読み直した内容(ベースライン)に入るので、変更したキャラにはならない
+    expect(store.changedCharacters.map(({ name }) => name)).toEqual(['Llewellyn'])
+  })
+
+  test('ツールの編集と同じ内容がもうディスクにあれば、ぶつからず、変更したキャラでなくなる', async () => {
+    // 前に書き出した ZIP を展開してから、読み込み直さずに書き出そうとしたとき
+    const store = await editedLlewellyn()
+    const latest = withKeyconfigLine(
+      fixtures(),
+      llewellyn,
+      'targetaction=4|5|NONE',
+      'targetaction=4|5|a',
+    )
+    await store.recheck(createMemoryUserdataSource(latest))
+    expect(store.recheckStatus).toEqual({
+      kind: 'done',
+      updated: [expect.objectContaining({ name: 'Llewellyn' })],
+    })
+    expect(store.changedCharacters).toEqual([])
+  })
+
+  describe('ゲームとツールで同じ機能を違う割り当てにしていたら', () => {
+    const latest = () =>
+      withKeyconfigLine(fixtures(), llewellyn, 'targetaction=4|5|NONE', 'targetaction=4|5|b')
+
+    test('どちらを使うか選ばれるまで、表の内容を変えない', async () => {
+      const store = await editedLlewellyn()
+      await store.recheck(createMemoryUserdataSource(latest()))
+      expect(store.recheckStatus).toMatchObject({
+        kind: 'conflicts',
+        conflicts: [
+          {
+            character: { name: 'Llewellyn' },
+            conflict: { actionId: 'targetaction', game: ['4', '5', 'b'], tool: ['4', '5', 'a'] },
+          },
+        ],
+      })
+      expect(bindingOf(store, 'Llewellyn', 'targetaction')).toEqual(['4', '5', 'a'])
+    })
+
+    test('ツールを選ぶと、ツールの割り当てにする', async () => {
+      const store = await editedLlewellyn()
+      await store.recheck(createMemoryUserdataSource(latest()))
+      store.resolveConflicts('tool')
+      expect(store.recheckStatus).toMatchObject({ kind: 'done' })
+      expect(bindingOf(store, 'Llewellyn', 'targetaction')).toEqual(['4', '5', 'a'])
+      expect(store.changedCharacters.map(({ name }) => name)).toEqual(['Llewellyn'])
+    })
+
+    test('ゲームを選ぶと、ゲームの割り当てにする', async () => {
+      const store = await editedLlewellyn()
+      await store.recheck(createMemoryUserdataSource(latest()))
+      store.resolveConflicts('game')
+      expect(bindingOf(store, 'Llewellyn', 'targetaction')).toEqual(['4', '5', 'b'])
+      expect(store.changedCharacters).toEqual([])
+    })
+  })
+
+  test('読み直した時刻を読み込んだ時刻にし、バックアップは読み直したファイルにする', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date(2026, 11, 9, 15, 0, 0))
+    const store = await editedLlewellyn()
+    expect(store.loadedAt).toBe(new Date(2026, 11, 9, 15, 0, 0).getTime())
+    vi.setSystemTime(new Date(2026, 11, 9, 15, 30, 0))
+    const latest = withKeyconfigLine(
+      fixtures(),
+      llewellyn,
+      'jump=SPACE|NONE|NONE',
+      'jump=z|NONE|NONE',
+    )
+    await store.recheck(createMemoryUserdataSource(latest))
+    expect(store.loadedAt).toBe(new Date(2026, 11, 9, 15, 30, 0).getTime())
+    const entries = unzipSync(
+      store.buildExport({ backup: 'changed', exportedAt: new Date(2026, 11, 9, 15, 31, 0) }).bytes,
+    )
+    expect(entries[`backup/20261209-153100/${llewellyn}/keyconfig.ini`]).toEqual(
+      latest[llewellyn]?.['keyconfig.ini'],
+    )
+  })
+
+  test('キャラのフォルダが1つもなければ失敗とし、表示中の内容を残す', async () => {
+    const store = await editedLlewellyn()
+    await store.recheck(createMemoryUserdataSource({ 'not-a-character': {} }))
+    expect(store.recheckStatus).toEqual({ kind: 'failed', reason: 'no-characters' })
+    expect(bindingOf(store, 'Llewellyn', 'targetaction')).toEqual(['4', '5', 'a'])
+  })
+
+  test('フォルダではないものが落とされたら、読み直さずに断る', async () => {
+    const store = await editedLlewellyn()
+    await store.recheckDropped(null)
+    expect(store.recheckStatus).toEqual({ kind: 'failed', reason: 'not-a-folder' })
   })
 })
 
@@ -258,18 +422,6 @@ describe('範囲の書き換えと undo/redo', () => {
     setActivePinia(createPinia())
   })
 
-  function bindingOf(
-    store: ReturnType<typeof useWorkspaceStore>,
-    name: string,
-    actionId: ActionId,
-  ) {
-    const column = store.columns.find(
-      (candidate) => candidate.kind === 'ok' && candidate.character.name === name,
-    )
-    return column?.kind === 'ok' ? column.bindings.get(actionId) : undefined
-  }
-
-  const llewellyn = 'PEARL_L.lewellyn_'
   const quaternion = 'DIAMOND_Q.uaternion_'
 
   test('複数のセルを、1回の操作で書き換える', async () => {

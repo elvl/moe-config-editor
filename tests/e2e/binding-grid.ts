@@ -6,7 +6,7 @@ export async function openLoader(page: Page) {
   await page.getByRole('button', { name: TEXT.loadDialog.open }).click()
   return page
     .getByRole('dialog', { name: TEXT.loadDialog.title })
-    .getByRole('region', { name: TEXT.loadDialog.dropZone })
+    .getByRole('region', { name: TEXT.userdataDropZone.label })
 }
 
 // 文字とコードの切れ目の並びの文言(RichText)を、画面に出る文字にする

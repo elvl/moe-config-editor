@@ -33,7 +33,7 @@ test('キャラのフォルダが1つもなければ、読み込まずに知ら�
   await dropFolder(await openLoader(page), 'userdata', {
     'window_setting/keyconfig.ini': textBytes('[GameKeyMap]\r\n'),
   })
-  await expect(page.getByRole('alert')).toHaveText(TEXT.loadDialog.noCharacters)
+  await expect(page.getByRole('alert')).toHaveText(TEXT.userdataDropZone.noCharacters)
   await expect(page.getByRole('dialog', { name: TEXT.loadDialog.title })).toBeVisible()
 })
 
@@ -89,7 +89,7 @@ test('ゲームのフォルダを落とすと、読み込まずに userdata を�
     ...contents,
     'MasterOfEpic.exe': textBytes(''),
   })
-  await expect(page.getByRole('alert')).toHaveText(TEXT.loadDialog.gameFolder)
+  await expect(page.getByRole('alert')).toHaveText(TEXT.userdataDropZone.gameFolder)
   await expect(page.getByRole('columnheader', { name: /Llewellyn/ })).toHaveCount(0)
 })
 
@@ -127,7 +127,7 @@ test('古い形式のファイルで、行のない機能は空きと区別し�
 
 test('フォルダではないものを落とすと、読み込まずに案内する', async ({ page }) => {
   await dropFile(await openLoader(page), 'keyconfig.ini')
-  await expect(page.getByRole('alert')).toHaveText(TEXT.loadDialog.notAFolder)
+  await expect(page.getByRole('alert')).toHaveText(TEXT.userdataDropZone.notAFolder)
 })
 
 test('縦横どちらにスクロールしても、キャラ名と機能名の見出しは画面に残る', async ({ page }) => {

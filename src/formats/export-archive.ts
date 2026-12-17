@@ -4,9 +4,13 @@ import { zipSync } from 'fflate'
 // 日本語のキャラ名のパスは、fflate が UTF-8 で書き、UTF-8 だという印(ZIP の汎用フラグの bit 11)を付ける
 
 // path は userdata からの相対パス(例: `PEARL_L.lewellyn_/keyconfig.ini`)
-export type ExportedFile = { path: string; original: Uint8Array; edited: Uint8Array }
+export type ArchiveFile = { path: string; bytes: Uint8Array }
 
-export type ExportOptions = { includeBackup: boolean; exportedAt: Date }
+// バックアップは、元のファイルの更新日時(ミリ秒)のまま入れる。展開するときにエクスプローラーが出す
+// 上書きの確認で、ゲームがその後に書き直したファイルのほうが新しいと分かるように(D-045)
+export type BackupFile = ArchiveFile & { modifiedAt: number }
+
+export type ExportContents = { edited: readonly ArchiveFile[]; backup: readonly BackupFile[] }
 
 // ZIP の名前とバックアップのフォルダ名で同じ日時を使い、どの書き出しの控えか分かるようにする
 function timestampOf(date: Date): string {
@@ -22,16 +26,17 @@ export function exportArchiveName(exportedAt: Date): string {
 }
 
 export function buildExportArchive(
-  files: readonly ExportedFile[],
-  { includeBackup, exportedAt }: ExportOptions,
+  { edited, backup }: ExportContents,
+  exportedAt: Date,
 ): Uint8Array {
   const backupRoot = `backup/${timestampOf(exportedAt)}`
   return zipSync(
     Object.fromEntries([
-      ...files.map(({ path, edited }) => [path, edited] as const),
-      ...(includeBackup
-        ? files.map(({ path, original }) => [`${backupRoot}/${path}`, original] as const)
-        : []),
+      ...edited.map(({ path, bytes }) => [path, [bytes, { mtime: exportedAt }]] as const),
+      ...backup.map(
+        ({ path, bytes, modifiedAt }) =>
+          [`${backupRoot}/${path}`, [bytes, { mtime: modifiedAt }]] as const,
+      ),
     ]),
   )
 }

@@ -30,6 +30,7 @@ import {
   type TabId,
 } from '@/domain/layout'
 import type { MacroBook } from '@/domain/macro'
+import { planRebase, type EditConflict, type RebasePlan } from '@/domain/rebase'
 import type { Result } from '@/domain/result'
 import {
   BLANK_SANDBOX_CHARACTER,
@@ -41,7 +42,7 @@ import {
   type SandboxCharacter,
 } from '@/domain/sandbox'
 import { formatClipboard, parseClipboard, type ClipboardParseError } from '@/formats/clipboard'
-import { buildExportArchive, exportArchiveName, type ExportOptions } from '@/formats/export-archive'
+import { buildExportArchive, exportArchiveName, type BackupFile } from '@/formats/export-archive'
 import {
   formatSavedWorkspace,
   parseSavedWorkspace,
@@ -70,6 +71,7 @@ import type { PreferenceStorage } from '@/io/preference-storage'
 import {
   KEYCONFIG_FILE_NAME,
   USER_DAT_FILE_NAME,
+  type CharacterFileName,
   type FileRead,
   type UserdataSource,
 } from '@/io/userdata-source'
@@ -83,11 +85,16 @@ export type LoadError = KeyconfigParseError | FileReadError
 // マクロ(user.dat)を読めなかった理由。読めなくても、キー設定の編集はできる
 export type MacroLoadError = UserDatParseError | FileReadError
 
-// 読み込んだ時点の内容。変更済みかどうかを求めるために、編集しても変えない
+// 読み込んだときのファイルのバイト列と更新日時(ミリ秒)。バックアップにそのまま入れ、ディスクの最新と比べる(D-045)
+export type OriginalFile = { bytes: Uint8Array; modifiedAt: number }
+
+// 読み込んだ時点の内容。変更済みかどうかを求めるために、編集しても変えない。
+// originals は読めたファイルだけを持つ
 export type LoadedCharacter = {
   character: Character
   keyconfig: Result<Keyconfig, LoadError>
   macros: Result<MacroBook, MacroLoadError>
+  originals: Partial<Record<CharacterFileName, OriginalFile>>
 }
 
 // 編集中の内容。undo の対象になる(architecture.md の 3)。書き換えるときは新しい値を作る。
@@ -104,17 +111,46 @@ export type WorkspaceDocument = {
 // 列は baseline と document の両方から求めるので、食い違わないよう1つの値で持ち、丸ごと差し替える
 export type WorkspaceState = {
   baseline: readonly LoadedCharacter[]
+  // baseline を読んだ時刻(ミリ秒)。読み込む前は null
+  loadedAt: number | null
   // 前回記憶した並びになかったキャラ(D-024)。次に読み込むまで示す。undo の対象ではない
   newColumns: ReadonlySet<ColumnId>
   document: WorkspaceDocument
   history: History
 }
 
+// 落とされたものを読み込めなかった理由
+export type LoadFailure = 'not-a-folder' | 'game-folder' | 'no-characters'
+
 // 読み込みの画面(モーダル)に出す、読み込みの進み具合。失敗しても、表示中の内容はそのまま残す
 export type LoadStatus =
+  { kind: 'idle' } | { kind: 'loading' } | { kind: 'failed'; reason: LoadFailure }
+
+// ゲームとツールの両方で、同じキャラの同じ機能を違う割り当てに変えたもの
+export type CharacterConflict = { character: Character; conflict: EditConflict }
+
+// 書き出しの前に userdata を落とし直して、編集を残したまま最新にする(D-045)進み具合。
+// conflicts: 読み直した内容(latest)を、ぶつかりをどちらで解くか選ばれるまで持っておく。表示中の内容はまだ変えない
+// done: 最新にした。updated は、読み込んだ後にゲームでファイルの中身が変わっていたキャラ
+export type RecheckStatus =
   | { kind: 'idle' }
   | { kind: 'loading' }
-  | { kind: 'failed'; reason: 'not-a-folder' | 'game-folder' | 'no-characters' }
+  | { kind: 'failed'; reason: LoadFailure }
+  | {
+      kind: 'conflicts'
+      latest: readonly LoadedCharacter[]
+      conflicts: readonly CharacterConflict[]
+    }
+  | { kind: 'done'; updated: readonly Character[] }
+
+// ぶつかった機能に、どちらの割り当てを使うか
+export type ConflictChoice = 'tool' | 'game'
+
+// バックアップに入れる範囲。changed は書き換えるキャラの keyconfig.ini だけ。
+// all は全キャラの keyconfig.ini と user.dat(ログを抱えた userdata から、設定だけを控えたい人のため)
+export type BackupScope = 'changed' | 'all'
+
+export type ExportOptions = { backup: BackupScope; exportedAt: Date }
 
 // undo/redo のための、今より前と後のドキュメント(D-008)。past の最後が直前、future の最後が直後
 export type History = {
@@ -204,6 +240,7 @@ function initialState(saved: SavedWorkspace | null): WorkspaceState {
     : initialLayout(crypto.randomUUID(), [], sandbox.columns)
   return {
     baseline: [],
+    loadedAt: null,
     newColumns: new Set(),
     document: { keyconfigs: new Map(), layout, sandbox: sandbox.characters },
     history: EMPTY_HISTORY,
@@ -249,6 +286,22 @@ function savedLayoutError(error: SavedWorkspaceParseError): string {
   }
 }
 
+function originalOf({ bytes, modifiedAt }: OriginalFile): OriginalFile {
+  return { bytes, modifiedAt }
+}
+
+function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
+  return a.length === b.length && a.every((byte, index) => byte === b[index])
+}
+
+// 読み込んだ後に、ゲームが keyconfig.ini の中身を変えたか。日時ではなく中身で比べる。
+// ゲームは中身が同じでも書き直すことがあり、ツールの ZIP を展開しても日時は新しくなるため
+function changedOnDisk(before: LoadedCharacter, latest: LoadedCharacter): boolean {
+  const a = before.originals[KEYCONFIG_FILE_NAME]
+  const b = latest.originals[KEYCONFIG_FILE_NAME]
+  return a === undefined || b === undefined ? a !== b : !sameBytes(a.bytes, b.bytes)
+}
+
 async function readCharacters(source: UserdataSource): Promise<LoadedCharacter[]> {
   // 命名規則に合わないフォルダは、ユーザーが自分で作ったものかもしれないので中に入らない
   const characters = (await source.listFolders()).flatMap(
@@ -264,6 +317,10 @@ async function readCharacters(source: UserdataSource): Promise<LoadedCharacter[]
         character,
         keyconfig: parsedFile(keyconfig, parseKeyconfig),
         macros: parsedFile(userDat, parseUserDat),
+        originals: {
+          ...(keyconfig.kind === 'found' && { [KEYCONFIG_FILE_NAME]: originalOf(keyconfig) }),
+          ...(userDat.kind === 'found' && { [USER_DAT_FILE_NAME]: originalOf(userDat) }),
+        },
       }
     }),
   )
@@ -349,7 +406,29 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     return null
   }
 
-  // 読み込み直すと、実在のキャラの割り当ては落としたファイルの内容に置き換わるので、undo の履歴は捨てる。
+  // 読み込んだ内容を、表の元にする。新しいキャラは、最初のタブの先頭に既定の順で入る。
+  // 初回は最初のタブが空なので、既定の順に並ぶ。割り当ての元が変わるので、undo の履歴は捨てる
+  function replaceBaseline(
+    baseline: readonly LoadedCharacter[],
+    keyconfigs: ReadonlyMap<ColumnId, Keyconfig>,
+  ) {
+    const present = baseline
+      .toSorted((a, b) => compareCharacters(a.character, b.character))
+      .map(({ character }) => character.folderName)
+    const { document } = state.value
+    const firstLoad = isFirstLoad(document.layout)
+    const { layout, added } = placeNewColumns(document.layout, present)
+    state.value = {
+      baseline,
+      loadedAt: Date.now(),
+      newColumns: new Set(firstLoad ? [] : added),
+      document: { ...document, keyconfigs, layout },
+      history: EMPTY_HISTORY,
+    }
+    return { present, added, firstLoad }
+  }
+
+  // 読み込み直すと、実在のキャラの割り当ては落としたファイルの内容に置き換わる。
   // キャラが1人もいなければ、落とすフォルダを間違えたとみなし、表示中の内容は残す
   async function load(source: UserdataSource) {
     loadStatus.value = { kind: 'loading' }
@@ -358,19 +437,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
       loadStatus.value = { kind: 'failed', reason: 'no-characters' }
       return
     }
-    const present = baseline
-      .toSorted((a, b) => compareCharacters(a.character, b.character))
-      .map(({ character }) => character.folderName)
-    const { document } = state.value
-    const firstLoad = isFirstLoad(document.layout)
-    // 新しいキャラは、最初のタブの先頭に既定の順で入る。初回は最初のタブが空なので、既定の順に並ぶ
-    const { layout, added } = placeNewColumns(document.layout, present)
-    state.value = {
-      baseline,
-      newColumns: new Set(firstLoad ? [] : added),
-      document: { ...document, keyconfigs: keyconfigsOf(baseline), layout },
-      history: EMPTY_HISTORY,
-    }
+    const { present, added, firstLoad } = replaceBaseline(baseline, keyconfigsOf(baseline))
     loadStatus.value = { kind: 'idle' }
     activeTabId.value = null
     statusLog.post(
@@ -387,6 +454,87 @@ export const useWorkspaceStore = defineStore('workspace', () => {
       const names = withoutMacros.map(({ name }) => name).join('、')
       statusLog.post('error', TEXT.statusLog.macrosUnreadable(withoutMacros.length, names))
     }
+  }
+
+  const recheckStatus = ref<RecheckStatus>({ kind: 'idle' })
+
+  // 読み直したキャラごとに、ツールでの編集をどう乗せ直すか。今も前も読めたキャラだけが対象。
+  // 前に読めなかったキャラには編集がなく、今読めないキャラは、読み込みと同じく読めないキャラとして示す
+  function rebasePlans(latest: readonly LoadedCharacter[]) {
+    const { baseline, document } = state.value
+    return latest.flatMap(({ character, keyconfig }) => {
+      const before = baseline.find((each) => each.character.folderName === character.folderName)
+      const edited = document.keyconfigs.get(character.folderName)
+      if (!keyconfig.ok || !before?.keyconfig.ok || !edited) return []
+      const plan = planRebase(
+        readBindings(before.keyconfig.value),
+        readBindings(edited),
+        readBindings(keyconfig.value),
+      )
+      return [{ character, plan }]
+    })
+  }
+
+  function rebasedKeyconfig(latest: Keyconfig, plan: RebasePlan, choice: ConflictChoice) {
+    const chosen =
+      choice === 'tool' ? plan.conflicts.map(({ actionId, tool }) => [actionId, tool] as const) : []
+    return [...plan.kept, ...chosen].reduce(
+      (keyconfig, [actionId, binding]) => setBinding(keyconfig, actionId, binding),
+      latest,
+    )
+  }
+
+  function applyRecheck(latest: readonly LoadedCharacter[], choice: ConflictChoice) {
+    const { baseline } = state.value
+    const plans = new Map(
+      rebasePlans(latest).map(({ character, plan }) => [character.folderName, plan]),
+    )
+    const keyconfigs = new Map(
+      [...keyconfigsOf(latest)].map(([id, keyconfig]) => {
+        const plan = plans.get(id)
+        return [id, plan ? rebasedKeyconfig(keyconfig, plan, choice) : keyconfig] as const
+      }),
+    )
+    const updated = latest
+      .filter((each) => {
+        const before = baseline.find(
+          ({ character }) => character.folderName === each.character.folderName,
+        )
+        return before !== undefined && changedOnDisk(before, each)
+      })
+      .map(({ character }) => character)
+      .toSorted(compareCharacters)
+    replaceBaseline(latest, keyconfigs)
+    recheckStatus.value = { kind: 'done', updated }
+  }
+
+  // userdata を読み直し、ツールでの編集を残したまま最新にする(D-045)。ぶつかりがあれば、選ばれるまで待つ
+  async function recheck(source: UserdataSource) {
+    recheckStatus.value = { kind: 'loading' }
+    const latest = await readCharacters(source)
+    if (latest.length === 0) {
+      recheckStatus.value = { kind: 'failed', reason: 'no-characters' }
+      return
+    }
+    const conflicts = rebasePlans(latest)
+      .toSorted((a, b) => compareCharacters(a.character, b.character))
+      .flatMap(({ character, plan }) => plan.conflicts.map((conflict) => ({ character, conflict })))
+    if (conflicts.length > 0) {
+      recheckStatus.value = { kind: 'conflicts', latest, conflicts }
+      return
+    }
+    applyRecheck(latest, 'tool')
+  }
+
+  function resolveConflicts(choice: ConflictChoice) {
+    const status = recheckStatus.value
+    if (status.kind !== 'conflicts') return
+    applyRecheck(status.latest, choice)
+  }
+
+  // 書き出しの画面を開き直したときに、前の読み直しの結果を消す
+  function dismissRecheck() {
+    recheckStatus.value = { kind: 'idle' }
   }
 
   // 読み込みの画面を開き直したときに、前の失敗の知らせを消す
@@ -416,28 +564,42 @@ export const useWorkspaceStore = defineStore('workspace', () => {
       .toSorted(compareCharacters),
   )
 
+  function backupOf(loaded: LoadedCharacter, fileName: CharacterFileName): BackupFile[] {
+    const original = loaded.originals[fileName]
+    return original ? [{ path: `${loaded.character.folderName}/${fileName}`, ...original }] : []
+  }
+
   // 書き出しても、変更済みのまま残す。展開したかどうかはツールから分からないため(D-020)
-  function buildExport(options: ExportOptions) {
+  function buildExport({ backup, exportedAt }: ExportOptions) {
     const { baseline, document } = state.value
-    const files = changedCharacters.value.map(({ folderName }) => {
+    const changed = changedCharacters.value.map(({ folderName }) => {
       const original = baseline.find(({ character }) => character.folderName === folderName)
       const edited = document.keyconfigs.get(folderName)
       // 変更したキャラは、読み込めたキャラだけ
-      if (!original?.keyconfig.ok || !edited) throw new Error(`書き出せないキャラ: ${folderName}`)
-      return {
-        path: `${folderName}/${KEYCONFIG_FILE_NAME}`,
-        original: serializeKeyconfig(original.keyconfig.value),
-        edited: serializeKeyconfig(edited),
-      }
+      if (!original || !edited) throw new Error(`書き出せないキャラ: ${folderName}`)
+      return { original, edited }
     })
+    const backupFiles =
+      backup === 'changed'
+        ? changed.flatMap(({ original }) => backupOf(original, KEYCONFIG_FILE_NAME))
+        : baseline
+            .toSorted((a, b) => compareCharacters(a.character, b.character))
+            .flatMap((loaded) => [
+              ...backupOf(loaded, KEYCONFIG_FILE_NAME),
+              ...backupOf(loaded, USER_DAT_FILE_NAME),
+            ])
+    const editedFiles = changed.map(({ original, edited }) => ({
+      path: `${original.character.folderName}/${KEYCONFIG_FILE_NAME}`,
+      bytes: serializeKeyconfig(edited),
+    }))
     return {
-      fileName: exportArchiveName(options.exportedAt),
-      bytes: buildExportArchive(files, options),
+      fileName: exportArchiveName(exportedAt),
+      bytes: buildExportArchive({ edited: editedFiles, backup: backupFiles }, exportedAt),
     }
   }
 
-  function downloadExport(includeBackup: boolean) {
-    const { fileName, bytes } = buildExport({ includeBackup, exportedAt: new Date() })
+  function downloadExport(backup: BackupScope) {
+    const { fileName, bytes } = buildExport({ backup, exportedAt: new Date() })
     downloadFile(fileName, bytes, 'application/zip')
   }
 
@@ -663,20 +825,37 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     }
   }
 
+  // 落とされたものが userdata のフォルダなら、その読み出し口を返す
+  async function sourceOfDropped(
+    entry: FileSystemEntry | null,
+  ): Promise<Result<UserdataSource, LoadFailure>> {
+    if (!entry || !isDirectoryEntry(entry)) return { ok: false, error: 'not-a-folder' }
+    if (await isGameFolder(entry)) return { ok: false, error: 'game-folder' }
+    return { ok: true, value: createDroppedUserdataSource(entry) }
+  }
+
   async function loadDropped(entry: FileSystemEntry | null) {
-    if (!entry || !isDirectoryEntry(entry)) {
-      loadStatus.value = { kind: 'failed', reason: 'not-a-folder' }
-      return
-    }
-    if (await isGameFolder(entry)) {
-      loadStatus.value = { kind: 'failed', reason: 'game-folder' }
+    const source = await sourceOfDropped(entry)
+    if (!source.ok) {
+      loadStatus.value = { kind: 'failed', reason: source.error }
       return
     }
     // 配列は Windows の設定で変えられるので、読み込むたびに調べ直す
     const layoutMap = await readKeyboardLayoutMap()
     if (layoutMap) keyboardLayout.value = layoutOf(layoutMap)
-    await load(createDroppedUserdataSource(entry))
+    await load(source.value)
   }
+
+  async function recheckDropped(entry: FileSystemEntry | null) {
+    const source = await sourceOfDropped(entry)
+    if (!source.ok) {
+      recheckStatus.value = { kind: 'failed', reason: source.error }
+      return
+    }
+    await recheck(source.value)
+  }
+
+  const loadedAt = computed(() => state.value.loadedAt)
 
   return {
     state,
@@ -704,6 +883,12 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     changedCharacters,
     load,
     loadDropped,
+    loadedAt,
+    recheckStatus,
+    recheck,
+    recheckDropped,
+    resolveConflicts,
+    dismissRecheck,
     assignSlot,
     setBindings,
     copyRange,

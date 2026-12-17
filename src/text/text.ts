@@ -56,8 +56,6 @@ export const TEXT = {
   loadDialog: {
     open: 'Load',
     title: 'Load userdata',
-    dropZone: 'userdata の落とし先',
-    loading: '読み込み中…',
     guide: [
       [code('userdata'), ' フォルダを、ここにドラッグ & ドロップしてください。'],
       ['例: ', code('C:\\Program Files (x86)\\…\\Master of Epic\\userdata')],
@@ -68,11 +66,17 @@ export const TEXT = {
         ' のみ読み込みます。読み込まれたデータはローカルのみで扱い、どこにも送信されません。',
       ],
     ] satisfies readonly RichText[],
+    close: 'Close',
+  },
+
+  // 読み込みの画面と、書き出しの前の読み直しで共通の、userdata の落とし先
+  userdataDropZone: {
+    label: 'userdata の落とし先',
+    loading: '読み込み中…',
     notAFolder: 'フォルダではないものがドロップされました。',
     gameFolder:
       'MoE のフォルダがドロップされました。中にある userdata フォルダをドロップしてください。',
     noCharacters: 'キャラのフォルダが見つかりませんでした。',
-    close: 'Close',
   },
 
   exportDialog: {
@@ -81,7 +85,33 @@ export const TEXT = {
     summary: (count: number) =>
       `変更があった ${count} キャラの keyconfig.ini を、ZIP にしてダウンロードします。`,
     characters: '変更があったキャラ',
-    includeBackup: 'バックアップを入れる(元のファイルを ZIP の backup フォルダに入れる)',
+    // 最後の読み込みから時間がたっていたら、書き出す前に聞く(D-045)
+    askRecheck: (minutes: number) => `前回の userdata の読み込みは ${minutes} 分前です。`,
+    askRecheckHint:
+      '読み込んだ後にゲームで設定を変えていたら、このまま書き出すと、ゲームでの変更が消えます。',
+    recheck: '編集中にゲームで変更されたか確かめる',
+    skipRecheck: 'このまま書き出す',
+    recheckGuide: [
+      [code('userdata'), ' フォルダを、ここにドラッグ & ドロップしてください。'],
+      ['ツールでの編集は残したまま、ゲームでの変更を取り込みます。'],
+    ] satisfies readonly RichText[],
+    conflicts: 'ゲームとツールの両方で、違うキーに変えた機能があります。どちらを使いますか?',
+    conflictCharacter: 'キャラ',
+    conflictAction: '機能',
+    conflictGame: 'ゲーム',
+    conflictTool: 'ツール',
+    // 割り当てがない(枠がすべて空き、または行がない)ときの表示
+    noKeys: '—',
+    useTool: 'ツールの内容を使う',
+    useGame: 'ゲームの内容を使う',
+    updated: (names: string) => `ゲームでの変更を取り込みました(${names})。`,
+    noUpdates: '読み込んだ後のゲームでの変更は見つかりませんでした。',
+    // time は時:分
+    backupTime: (time: string, minutes: number) =>
+      `バックアップは ${time}(${minutes} 分前)に読み込んだ時点のものです。`,
+    nothingToExport: 'ゲームのファイルがすでにツールの内容と同じなので、書き出す変更はありません。',
+    backupChangedOnly:
+      'バックアップは編集したキャラのみ(外すと、全キャラの keyconfig.ini と user.dat を入れます)',
     stepsTitle: 'ダウンロードした後の手順',
     steps: [
       ['ゲームを終了します。起動中のゲームが、展開したファイルを書き直すことがあるためです。'],
@@ -96,7 +126,6 @@ export const TEXT = {
         ' フォルダをもう一度この画面に落とすと、表示が最新になります。それまでは、変更したキャラは変更済みのまま表示します。',
       ],
     ] satisfies readonly RichText[],
-    // バックアップを入れるときだけ出す手順
     restoreStep: [
       '元に戻すときは、',
       code('userdata'),

@@ -38,8 +38,12 @@ async function readFile(directory: FileSystemDirectoryEntry, path: string): Prom
   try {
     const entry = await getEntry(directory, path)
     if (!isFileEntry(entry)) return { kind: 'missing' }
-    const bytes = new Uint8Array(await (await fileOf(entry)).arrayBuffer())
-    return { kind: 'found', bytes }
+    const file = await fileOf(entry)
+    return {
+      kind: 'found',
+      bytes: new Uint8Array(await file.arrayBuffer()),
+      modifiedAt: file.lastModified,
+    }
   } catch (error) {
     if (error instanceof DOMException && error.name === 'NotFoundError') return { kind: 'missing' }
     return { kind: 'unreadable', message: error instanceof Error ? error.message : String(error) }

@@ -1,18 +1,76 @@
 <script setup lang="ts">
-import { ref, useTemplateRef } from 'vue'
-import { SERVER_ABBREVIATIONS } from '@/domain/character'
+import { computed, ref, useTemplateRef, watch } from 'vue'
+import { actionLabel } from '@/domain/actions'
+import { SERVER_ABBREVIATIONS, type Character } from '@/domain/character'
+import { assignedSlots, type Binding } from '@/domain/keys'
 import RichText from '@/components/RichText.vue'
+import UserdataDropZone from '@/components/UserdataDropZone.vue'
 import { useWorkspaceStore } from '@/stores/workspace'
 import { TEXT } from '@/text/text'
 
 const workspace = useWorkspaceStore()
 const dialog = useTemplateRef('dialog')
-// 元に戻せることを優先して、開くたびにオンから始める(D-009)
-const includeBackup = ref(true)
+
+// 最後の読み込みからこれだけたっていたら、書き出す前に、ゲームで変更されていないか確かめるかを聞く(D-045)。
+// 読み込んだ直後に毎回聞くと、読まずに押す癖がつくので
+const RECHECK_AFTER_MS = 60 * 1000
+
+// ask: 確かめるかを聞く。recheck: userdata を落としてもらい、ぶつかりがあれば選んでもらう。ready: 書き出す
+type Screen = 'ask' | 'recheck' | 'ready'
+const screen = ref<Screen>('ready')
+// 経過時間の表示の基準。開いたときと、読み直したときに取り直す(表示中に刻々と変える必要はない)
+const now = ref(Date.now())
+// 元に戻せることを優先して、開くたびにバックアップがある状態から始める(D-009)。外すと全キャラを入れる
+const backupChangedOnly = ref(true)
+
+function minutesSince(time: number): number {
+  return Math.floor((now.value - time) / (60 * 1000))
+}
 
 function open() {
-  includeBackup.value = true
+  workspace.dismissRecheck()
+  backupChangedOnly.value = true
+  now.value = Date.now()
+  const { loadedAt } = workspace
+  screen.value = loadedAt !== null && now.value - loadedAt >= RECHECK_AFTER_MS ? 'ask' : 'ready'
   dialog.value?.showModal()
+}
+
+// 最新にできたら、書き出しの画面に進む
+watch(
+  () => workspace.recheckStatus.kind,
+  (kind) => {
+    if (kind !== 'done') return
+    now.value = Date.now()
+    screen.value = 'ready'
+  },
+)
+
+const recheckSummary = computed(() => {
+  const status = workspace.recheckStatus
+  if (status.kind !== 'done') return null
+  return status.updated.length === 0
+    ? TEXT.exportDialog.noUpdates
+    : TEXT.exportDialog.updated(status.updated.map(characterLabel).join('、'))
+})
+
+const backupTime = computed(() => {
+  const { loadedAt } = workspace
+  if (loadedAt === null) return null
+  const time = new Date(loadedAt).toLocaleTimeString('ja-JP', {
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+  return TEXT.exportDialog.backupTime(time, minutesSince(loadedAt))
+})
+
+function characterLabel(character: Character): string {
+  return `${SERVER_ABBREVIATIONS[character.server]} ${character.name}`
+}
+
+function keysOf(binding: Binding | null): string {
+  const keys = binding ? assignedSlots(binding).map(({ key }) => key) : []
+  return keys.length === 0 ? TEXT.exportDialog.noKeys : keys.join(' ')
 }
 </script>
 
@@ -27,27 +85,94 @@ function open() {
   </button>
   <dialog ref="dialog" class="export-dialog" aria-labelledby="export-dialog-title">
     <h2 id="export-dialog-title" class="export-dialog__title">{{ TEXT.exportDialog.title }}</h2>
-    <p>{{ TEXT.exportDialog.summary(workspace.changedCharacters.length) }}</p>
-    <ul class="export-dialog__characters" :aria-label="TEXT.exportDialog.characters">
-      <li v-for="character in workspace.changedCharacters" :key="character.folderName">
-        {{ SERVER_ABBREVIATIONS[character.server] }} {{ character.name }}
-      </li>
-    </ul>
-    <label class="export-dialog__backup">
-      <input v-model="includeBackup" type="checkbox" />
-      {{ TEXT.exportDialog.includeBackup }}
-    </label>
-    <section class="export-dialog__steps" aria-labelledby="export-dialog-steps-title">
-      <h3 id="export-dialog-steps-title">{{ TEXT.exportDialog.stepsTitle }}</h3>
-      <ol>
-        <li v-for="(step, index) in TEXT.exportDialog.steps" :key="index">
-          <RichText :text="step" />
-        </li>
-        <li v-if="includeBackup"><RichText :text="TEXT.exportDialog.restoreStep" /></li>
-      </ol>
-    </section>
+
+    <template v-if="screen === 'ask' && workspace.loadedAt !== null">
+      <p>{{ TEXT.exportDialog.askRecheck(minutesSince(workspace.loadedAt)) }}</p>
+      <p>{{ TEXT.exportDialog.askRecheckHint }}</p>
+      <div class="export-dialog__choices">
+        <button type="button" @click="screen = 'recheck'">{{ TEXT.exportDialog.recheck }}</button>
+        <button type="button" @click="screen = 'ready'">{{ TEXT.exportDialog.skipRecheck }}</button>
+      </div>
+    </template>
+
+    <template v-else-if="screen === 'recheck' && workspace.recheckStatus.kind === 'conflicts'">
+      <p>{{ TEXT.exportDialog.conflicts }}</p>
+      <table class="export-dialog__conflicts">
+        <thead>
+          <tr>
+            <th scope="col">{{ TEXT.exportDialog.conflictCharacter }}</th>
+            <th scope="col">{{ TEXT.exportDialog.conflictAction }}</th>
+            <th scope="col">{{ TEXT.exportDialog.conflictGame }}</th>
+            <th scope="col">{{ TEXT.exportDialog.conflictTool }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            v-for="{ character, conflict } in workspace.recheckStatus.conflicts"
+            :key="`${character.folderName}/${conflict.actionId}`"
+          >
+            <td>{{ characterLabel(character) }}</td>
+            <td>{{ actionLabel(conflict.actionId) }}</td>
+            <td>{{ keysOf(conflict.game) }}</td>
+            <td>{{ keysOf(conflict.tool) }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="export-dialog__choices">
+        <button type="button" @click="workspace.resolveConflicts('tool')">
+          {{ TEXT.exportDialog.useTool }}
+        </button>
+        <button type="button" @click="workspace.resolveConflicts('game')">
+          {{ TEXT.exportDialog.useGame }}
+        </button>
+      </div>
+    </template>
+
+    <UserdataDropZone
+      v-else-if="screen === 'recheck'"
+      :loading="workspace.recheckStatus.kind === 'loading'"
+      :failure="workspace.recheckStatus.kind === 'failed' ? workspace.recheckStatus.reason : null"
+      @drop="workspace.recheckDropped"
+    >
+      <p v-for="(paragraph, index) in TEXT.exportDialog.recheckGuide" :key="index">
+        <RichText :text="paragraph" />
+      </p>
+    </UserdataDropZone>
+
+    <template v-else>
+      <p v-if="recheckSummary" role="status">{{ recheckSummary }}</p>
+      <template v-if="workspace.changedCharacters.length > 0">
+        <p>{{ TEXT.exportDialog.summary(workspace.changedCharacters.length) }}</p>
+        <ul class="export-dialog__characters" :aria-label="TEXT.exportDialog.characters">
+          <li v-for="character in workspace.changedCharacters" :key="character.folderName">
+            {{ characterLabel(character) }}
+          </li>
+        </ul>
+      </template>
+      <p v-else>{{ TEXT.exportDialog.nothingToExport }}</p>
+      <p v-if="backupTime">{{ backupTime }}</p>
+      <label class="export-dialog__backup">
+        <input v-model="backupChangedOnly" type="checkbox" />
+        {{ TEXT.exportDialog.backupChangedOnly }}
+      </label>
+      <section class="export-dialog__steps" aria-labelledby="export-dialog-steps-title">
+        <h3 id="export-dialog-steps-title">{{ TEXT.exportDialog.stepsTitle }}</h3>
+        <ol>
+          <li v-for="(step, index) in TEXT.exportDialog.steps" :key="index">
+            <RichText :text="step" />
+          </li>
+          <li><RichText :text="TEXT.exportDialog.restoreStep" /></li>
+        </ol>
+      </section>
+    </template>
+
     <form method="dialog" class="export-dialog__actions">
-      <button type="button" @click="workspace.downloadExport(includeBackup)">
+      <button
+        v-if="screen === 'ready'"
+        type="button"
+        :disabled="workspace.changedCharacters.length === 0"
+        @click="workspace.downloadExport(backupChangedOnly ? 'changed' : 'all')"
+      >
         {{ TEXT.exportDialog.download }}
       </button>
       <button>{{ TEXT.exportDialog.close }}</button>

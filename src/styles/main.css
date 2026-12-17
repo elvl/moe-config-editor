@@ -26,6 +26,7 @@
 @import './components/mode-switches.css' layer(components);
 @import './components/workspace-toolbar.css' layer(components);
 @import './components/view-toggles.css' layer(components);
+@import './components/userdata-drop-zone.css' layer(components);
 @import './components/load-dialog.css' layer(components);
 @import './components/tab-bar.css' layer(components);
 @import './components/binding-grid.css' layer(components);

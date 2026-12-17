@@ -46,7 +46,7 @@ test('書き出しの確認画面に、変更したキャラと展開の手順�
     'P Llewellyn',
   )
   await expect(
-    dialog.getByRole('checkbox', { name: TEXT.exportDialog.includeBackup }),
+    dialog.getByRole('checkbox', { name: TEXT.exportDialog.backupChangedOnly }),
   ).toBeChecked()
   await expect(dialog.getByRole('region', { name: TEXT.exportDialog.stepsTitle })).toContainText(
     plainText(TEXT.exportDialog.steps[1]),
@@ -72,11 +72,18 @@ test('変更したキャラの keyconfig.ini と、元のファイルのバッ�
   expect(entries[backup ?? '']).toEqual(original)
 })
 
-test('バックアップを外すと、書き換えたファイルだけを入れる', async ({ page }) => {
+test('バックアップを編集したキャラだけにしなければ、全キャラの keyconfig.ini と user.dat を入れる', async ({
+  page,
+}) => {
   await editLlewellyn(page)
   await openButton(page).click()
-  await page.getByRole('checkbox', { name: TEXT.exportDialog.includeBackup }).uncheck()
-  expect(Object.keys(await downloadedEntries(page))).toEqual(['PEARL_L.lewellyn_/keyconfig.ini'])
+  await page.getByRole('checkbox', { name: TEXT.exportDialog.backupChangedOnly }).uncheck()
+  const entries = await downloadedEntries(page)
+  const userdata = fixtureUserdata()
+  const backups = Object.keys(entries).filter((path) => path.startsWith('backup/'))
+  expect(backups).toHaveLength(Object.keys(userdata).length)
+  const ateefah = backups.find((path) => path.endsWith('/PEARL_L.ateefah_/user.dat'))
+  expect(entries[ateefah ?? '']).toEqual(userdata['PEARL_L.ateefah_/user.dat'])
 })
 
 test('書き出した後も、変更したキャラは変更済みのまま示す', async ({ page }) => {
@@ -89,4 +96,90 @@ test('書き出した後も、変更したキャラは変更済みのまま示�
     'data-changed',
     'true',
   )
+})
+
+// 読み込んだ後にゲームで設定を変えたことにした userdata。fixtures の keyconfig.ini の1行を書き換える
+function withKeyconfigLine(folder: string, from: string, to: string) {
+  const userdata = fixtureUserdata()
+  const path = `${folder}/keyconfig.ini`
+  const original = text(userdata[path])
+  if (!original.includes(`\r\n${from}\r\n`)) throw new Error(`行がない: ${from}`)
+  const changed = original.replace(`\r\n${from}\r\n`, `\r\n${to}\r\n`)
+  return { ...userdata, [path]: Uint8Array.from(changed, (char) => char.charCodeAt(0)) }
+}
+
+test.describe('書き出しの前に、ゲームで変更されたか確かめる', () => {
+  // 最後の読み込みから2分たったことにする
+  test.beforeEach(async ({ page }) => {
+    await editLlewellyn(page)
+    await page.clock.install()
+    await page.clock.fastForward('02:00')
+    await openButton(page).click()
+  })
+
+  function exportDialog(page: Page) {
+    return page.getByRole('dialog', { name: TEXT.exportDialog.title })
+  }
+
+  async function recheckWith(page: Page, userdata: ReturnType<typeof fixtureUserdata>) {
+    const dialog = exportDialog(page)
+    await expect(dialog).toContainText(TEXT.exportDialog.askRecheck(2))
+    await dialog.getByRole('button', { name: TEXT.exportDialog.recheck }).click()
+    await dropFolder(
+      dialog.getByRole('region', { name: TEXT.userdataDropZone.label }),
+      'userdata',
+      userdata,
+    )
+  }
+
+  test('確かめずに書き出すこともできる', async ({ page }) => {
+    await exportDialog(page).getByRole('button', { name: TEXT.exportDialog.skipRecheck }).click()
+    expect(Object.keys(await downloadedEntries(page))).toContain('PEARL_L.lewellyn_/keyconfig.ini')
+  })
+
+  test('ゲームで変わった内容を取り込み、ツールでの編集を残したまま書き出す', async ({ page }) => {
+    // Lateefah は2番目のキャラ。jump=SPACE|NONE|NONE
+    await recheckWith(
+      page,
+      withKeyconfigLine('PEARL_L.ateefah_', 'jump=SPACE|NONE|NONE', 'jump=x|NONE|NONE'),
+    )
+    await expect(exportDialog(page).getByRole('status')).toHaveText(
+      TEXT.exportDialog.updated('P Lateefah'),
+    )
+    const entries = await downloadedEntries(page)
+    expect(text(entries['PEARL_L.lewellyn_/keyconfig.ini'])).toContain(
+      '\r\ntargetaction=4|5|F5\r\n',
+    )
+    await page.getByRole('dialog').getByRole('button', { name: TEXT.exportDialog.close }).click()
+    await expect(cellOf(page, 'ジャンプ', 1)).toHaveText('X')
+  })
+
+  test('ゲームとツールで同じ機能を違うキーにしていたら、どちらを使うか選ぶ', async ({ page }) => {
+    await recheckWith(
+      page,
+      withKeyconfigLine('PEARL_L.lewellyn_', 'targetaction=4|5|NONE', 'targetaction=4|5|F6'),
+    )
+    const dialog = exportDialog(page)
+    await expect(dialog.getByRole('row', { name: /Llewellyn/ })).toHaveText(
+      /ターゲットにアクション.*4 5 F6.*4 5 F5/,
+    )
+    await dialog.getByRole('button', { name: TEXT.exportDialog.useGame }).click()
+    await expect(dialog).toContainText(TEXT.exportDialog.nothingToExport)
+    await expect(dialog.getByRole('button', { name: TEXT.exportDialog.download })).toBeDisabled()
+    await dialog.getByRole('button', { name: TEXT.exportDialog.close }).click()
+    await expect(cellOf(page, 'ターゲットにアクション', 2)).toHaveText('45F6')
+  })
+
+  test('ゲームのフォルダを落とすと、userdata を落とすよう案内する', async ({ page }) => {
+    const dialog = exportDialog(page)
+    await dialog.getByRole('button', { name: TEXT.exportDialog.recheck }).click()
+    await dropFolder(
+      dialog.getByRole('region', { name: TEXT.userdataDropZone.label }),
+      'Master of Epic',
+      {
+        'MasterOfEpic.exe': new Uint8Array(),
+      },
+    )
+    await expect(dialog.getByRole('alert')).toHaveText(TEXT.userdataDropZone.gameFolder)
+  })
 })

@@ -1,0 +1,14 @@
+/* UserdataDropZone.vue。読み込みの画面と書き出しの画面で使う。落とせる場所だと一目で分かる大きな枠にする */
+.userdata-drop-zone {
+  padding: 2em;
+  border: 2px dashed var(--sys-color-on-surface);
+  border-radius: 1rem;
+}
+
+.userdata-drop-zone[data-state='dragging'] {
+  border-color: var(--sys-color-primary);
+}
+
+.userdata-drop-zone__error {
+  color: var(--sys-color-error);
+}
