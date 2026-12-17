@@ -95,8 +95,8 @@ describe('エイリアスの行の編集', () => {
 
   test('行の数と同じ番号は一番下の空いた行で、キーを入れると行が増える', () => {
     expect(setAliasKey(rows, 2, 'NPAD3')).toEqual({
-      ok: true,
-      value: [...rows, { key: 'NPAD3', label: null }],
+      rows: [...rows, { key: 'NPAD3', label: null }],
+      displaced: null,
     })
   })
 
@@ -106,28 +106,40 @@ describe('エイリアスの行の編集', () => {
 
   test('キーを入れ替える', () => {
     expect(setAliasKey(rows, 1, 'NPAD3')).toEqual({
-      ok: true,
-      value: [rows[0], { key: 'NPAD3', label: null }],
+      rows: [rows[0], { key: 'NPAD3', label: null }],
+      displaced: null,
     })
   })
 
-  test('別の行にあるキーは入れず、その行を知らせる', () => {
+  test('別の行にあるキーを入れると、その行とキーを入れ替えて、入れ替えた行を知らせる', () => {
+    // 同じキーが2行にあると表示が決まらないので、1行だけに保つ。断ると、2行のキーを入れ替えたいときに
+    // どちらも先に変えられず行き詰まる(D-048)
     expect(setAliasKey(rows, 1, 'NPAD1')).toEqual({
-      ok: false,
-      error: { kind: 'duplicate', key: 'NPAD1', row: 0 },
+      rows: [
+        { key: 'NPAD2', label: SIDE_FRONT },
+        { key: 'NPAD1', label: null },
+      ],
+      displaced: { row: 0, key: 'NPAD1', exchanged: 'NPAD2' },
+    })
+  })
+
+  test('キーのない行に別の行のキーを入れると、その行からキーを移す', () => {
+    expect(setAliasKey(rows, 2, 'NPAD1')).toEqual({
+      rows: [{ key: null, label: SIDE_FRONT }, rows[1], { key: 'NPAD1', label: null }],
+      displaced: { row: 0, key: 'NPAD1', exchanged: null },
     })
   })
 
   test('同じ行に同じキーを入れ直すのは、重複とみなさない', () => {
-    expect(setAliasKey(rows, 0, 'NPAD1')).toEqual({ ok: true, value: rows })
+    expect(setAliasKey(rows, 0, 'NPAD1')).toEqual({ rows, displaced: null })
   })
 
   test('キーも表示も空になった行は消す', () => {
-    expect(setAliasKey(rows, 1, null)).toEqual({ ok: true, value: [rows[0]] })
+    expect(setAliasKey(rows, 1, null)).toEqual({ rows: [rows[0]], displaced: null })
   })
 
   test('一番下の空いた行を空にしても、行は増えない', () => {
-    expect(setAliasKey(rows, 2, null)).toEqual({ ok: true, value: rows })
+    expect(setAliasKey(rows, 2, null)).toEqual({ rows, displaced: null })
     expect(setAliasLabel(rows, 2, null)).toEqual(rows)
   })
 

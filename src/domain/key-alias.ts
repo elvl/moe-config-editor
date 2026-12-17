@@ -1,4 +1,3 @@
-import type { Result } from '@/domain/result'
 import { describeKey, splitModifiers, type Key, type Modifier } from '@/domain/keys'
 import { TEXT } from '@/text/text'
 
@@ -67,7 +66,11 @@ export function displayKey(key: Key, aliases: AliasMap | null): KeyDisplay {
   return { modifiers, label: base ?? { kind: 'text', text: label } }
 }
 
-export type AliasKeyError = { kind: 'duplicate'; key: Key; row: number }
+// キーを入れたときに、そのキーがあった別の行。row は書き換える前の行の番号。
+// exchanged は、その行に代わりに渡したキー(入れた行の元のキー)。null なら、その行からキーを移しただけ
+export type DisplacedAlias = { row: number; key: Key; exchanged: Key | null }
+
+export type AliasKeyChange = { rows: AliasRow[]; displaced: DisplacedAlias | null }
 
 // 行を書き換える。index が行の数と同じなら、一番下の空いた行(画面にだけある行)に入れる。
 // キーも表示も空になった行は消す
@@ -82,16 +85,26 @@ function withRow(
   return replaced.filter((row) => row.key !== null || row.label !== null)
 }
 
-// 同じキーが2行にあると、どちらの表示を使うか決まらないので、別の行にあるキーは入れない
+// 同じキーが2行にあると、どちらの表示を使うか決まらないので、キーは表に1つだけにする。
+// 別の行にあるキーを入れたら、その行とキーを入れ替える。断ると、2行のキーを入れ替えたいときに
+// どちらも先に変えられず行き詰まるため(D-048)
 export function setAliasKey(
   rows: readonly AliasRow[],
   index: number,
   key: Key | null,
-): Result<AliasRow[], AliasKeyError> {
-  const other = rows.findIndex((row, i) => i !== index && row.key !== null && row.key === key)
-  if (key !== null && other !== -1)
-    return { ok: false, error: { kind: 'duplicate', key, row: other } }
-  return { ok: true, value: withRow(rows, index, (row) => ({ ...row, key })) }
+): AliasKeyChange {
+  const other = key === null ? -1 : rows.findIndex((row, i) => i !== index && row.key === key)
+  const otherRow = rows[other]
+  if (key === null || !otherRow) {
+    return { rows: withRow(rows, index, (row) => ({ ...row, key })), displaced: null }
+  }
+  const exchanged = rows[index]?.key ?? null
+  // 先に相手の行を書き換える。withRow は空になった行を消すので、番号がずれないよう、入れる行は後で書き換える
+  const swapped = rows.with(other, { ...otherRow, key: exchanged })
+  return {
+    rows: withRow(swapped, index, (row) => ({ ...row, key })),
+    displaced: { row: other, key, exchanged },
+  }
 }
 
 export function setAliasLabel(

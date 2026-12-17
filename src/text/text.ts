@@ -191,9 +191,11 @@ export const TEXT = {
     aliasesNotSaved: (message: string) => `キーのエイリアスを記憶できませんでした: ${message}`,
     savedThemeMalformed: '記憶していた画面の色が読めなかったので、OS の設定に合わせました。',
     themeNotSaved: (message: string) => `画面の色を記憶できませんでした: ${message}`,
-    // row は 1 から数えた行の番号
-    aliasDuplicate: (key: string, row: number) =>
-      `${key} はエイリアスの表の ${row} 行目にあるので、入れませんでした`,
+    // row は 1 から数えた行の番号。別の行にあったキーを入れたときに出す(D-048)
+    aliasSwapped: (key: string, row: number, exchanged: string) =>
+      `${key} はエイリアスの表の ${row} 行目にあったので、${exchanged} と入れ替えました`,
+    aliasMoved: (key: string, row: number) =>
+      `${key} はエイリアスの表の ${row} 行目にあったので、こちらに移しました`,
     pasteMalformed: '貼り付けられるのは、この表からコピーしたセルだけです。',
     pasteUnknownKey: (key: string) =>
       `ゲームのキー設定に書けないキー名があるので、貼り付けませんでした: ${key}`,

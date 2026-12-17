@@ -28,15 +28,15 @@ describe('キーのエイリアス', () => {
     expect(aliases.shown).toBeNull()
   })
 
-  test('別の行にあるキーは入れず、何行目にあるかをステータスログで知らせる', () => {
+  test('別の行にあるキーを入れると、その行と入れ替え、何行目と入れ替えたかをステータスログで知らせる', () => {
     const aliases = useAliasesStore()
     aliases.setKey(0, 'NPAD1')
     aliases.setKey(1, 'NPAD2')
     aliases.setKey(1, 'NPAD1')
-    expect(aliases.rows.map(({ key }) => key)).toEqual(['NPAD1', 'NPAD2'])
+    expect(aliases.rows.map(({ key }) => key)).toEqual(['NPAD2', 'NPAD1'])
     expect(useStatusLogStore().entries.at(-1)).toMatchObject({
-      level: 'error',
-      message: TEXT.statusLog.aliasDuplicate('NPAD1', 1),
+      level: 'info',
+      message: TEXT.statusLog.aliasSwapped('NPAD1', 1, 'NPAD2'),
     })
   })
 

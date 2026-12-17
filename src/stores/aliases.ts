@@ -72,10 +72,17 @@ export const useAliasesStore = defineStore('aliases', () => {
 
   // index が行の数と同じなら、一番下の空いた行
   function setKey(index: number, key: Key | null) {
-    const result = setAliasKey(rows.value, index, key)
-    if (result.ok) rows.value = result.value
-    else
-      statusLog.post('error', TEXT.statusLog.aliasDuplicate(result.error.key, result.error.row + 1))
+    const { rows: next, displaced } = setAliasKey(rows.value, index, key)
+    rows.value = next
+    // 別の行も書き換わったので、気づけるように知らせる
+    if (!displaced) return
+    const row = displaced.row + 1
+    statusLog.post(
+      'info',
+      displaced.exchanged === null
+        ? TEXT.statusLog.aliasMoved(displaced.key, row)
+        : TEXT.statusLog.aliasSwapped(displaced.key, row, displaced.exchanged),
+    )
   }
 
   function setLabel(index: number, label: AliasLabel | null) {

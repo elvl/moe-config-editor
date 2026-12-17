@@ -134,7 +134,9 @@ test('任意の文字を選ぶと、好きな名前を付けられる', async ({
   await expect(cellOf(page, PC_NEXT, TORIKOBOSHI).getByLabel('SHIFT+NPADMUL')).toHaveText('S親指')
 })
 
-test('マウスのボタンも記録でき、別の行にあるキーは入れずに知らせる', async ({ page }) => {
+test('マウスのボタンも記録でき、別の行にあるキーを入れると、その行から移して知らせる', async ({
+  page,
+}) => {
   await aliasTab(page).click()
   const blank = await captureInBlankRow(page)
   await blank.getByRole('button', { name: TEXT.grid.emptySlot }).click({ button: 'middle' })
@@ -142,9 +144,11 @@ test('マウスのボタンも記録でき、別の行にあるキーは入れ�
   await captureInBlankRow(page)
   await page.mouse.down({ button: 'middle' })
   await page.mouse.up({ button: 'middle' })
+  // 1行目はキーも表示もなくなったので消え、MSBTNM は1行だけに残る
   await expect(aliasTable(page).getByRole('row')).toHaveCount(3)
+  await expect(aliasTable(page).getByRole('button', { name: 'MSBTNM' })).toHaveCount(1)
   await expect(page.getByRole('log', { name: TEXT.statusLog.label })).toContainText(
-    TEXT.statusLog.aliasDuplicate('MSBTNM', 1),
+    TEXT.statusLog.aliasMoved('MSBTNM', 1),
   )
 })
 
