@@ -109,7 +109,7 @@ export const TEXT = {
     // time は時:分
     backupTime: (time: string, minutes: number) =>
       `バックアップは ${time}(${minutes} 分前)に読み込んだ時点のものです。`,
-    nothingToExport: 'ゲームのファイルがすでにツールの内容と同じなので、書き出す変更はありません。',
+    backupOnly: '変更がないので、全キャラのバックアップだけを書き出します。',
     backupChangedOnly: 'バックアップは編集したキャラのみ(外すと、全キャラのファイルを入れます)',
     backupUserDat: 'バックアップに user.dat(マクロ)も入れる',
     stepsTitle: 'ダウンロードした後の手順',

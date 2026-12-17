@@ -309,6 +309,15 @@ describe('書き出し', () => {
     expect(backupsOf(false).paths).toHaveLength(Object.keys(fixtures()).length)
   })
 
+  test('変更したキャラがいなければ、全キャラのバックアップだけを入れる', async () => {
+    // バックアップを取るためだけに書き出したい人がいる。編集したキャラだけでは空になるので、全キャラにする
+    const store = await loaded(fixtures())
+    const entries = unzipSync(store.buildExport({ backup: keyconfigOnly, exportedAt }).bytes)
+    const paths = Object.keys(entries)
+    expect(paths.every((path) => path.startsWith('backup/20261209-153004/userdata/'))).toBe(true)
+    expect(paths).toHaveLength(Object.keys(fixtures()).length)
+  })
+
   test('書き出しても、変更したキャラは変更済みのまま残す', async () => {
     // 展開したかどうかはツールから分からない。展開した後に userdata を落とし直せば最新になる(D-020)
     const store = await loaded(fixtures())

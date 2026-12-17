@@ -43,8 +43,18 @@ test.beforeEach(async ({ page }) => {
   await dropFolder(await openLoader(page), 'userdata', userdataWithMacros())
 })
 
-test('何も変更していなければ、書き出せない', async ({ page }) => {
-  await expect(openButton(page)).toBeDisabled()
+test('何も変更していなくても、全キャラのバックアップだけを書き出せる', async ({ page }) => {
+  // バックアップを取るためだけに書き出したい人がいる
+  await openButton(page).click()
+  const dialog = page.getByRole('dialog', { name: TEXT.exportDialog.title })
+  await expect(dialog).toContainText(TEXT.exportDialog.backupOnly)
+  await expect(
+    dialog.getByRole('checkbox', { name: TEXT.exportDialog.backupChangedOnly }),
+  ).toHaveCount(0)
+  const paths = Object.keys(await downloadedEntries(page))
+  expect(paths.every((path) => /^backup\/\d{8}-\d{6}\/userdata\//.test(path))).toBe(true)
+  // 全キャラの keyconfig.ini と、user.dat を置いた2キャラの user.dat
+  expect(paths).toHaveLength(Object.keys(userdataWithMacros()).length)
 })
 
 test('書き出しの確認画面に、変更したキャラと展開の手順を出す', async ({ page }) => {
@@ -195,8 +205,8 @@ test.describe('書き出しの前に、ゲームで変更されたか確かめ�
       /ターゲットにアクション.*4 5 F6.*4 5 F5/,
     )
     await dialog.getByRole('button', { name: TEXT.exportDialog.useGame }).click()
-    await expect(dialog).toContainText(TEXT.exportDialog.nothingToExport)
-    await expect(dialog.getByRole('button', { name: TEXT.exportDialog.download })).toBeDisabled()
+    // ゲームの内容を選ぶと変更がなくなるので、バックアップだけを書き出す画面になる
+    await expect(dialog).toContainText(TEXT.exportDialog.backupOnly)
     await dialog.getByRole('button', { name: TEXT.exportDialog.close }).click()
     await expect(cellOf(page, 'ターゲットにアクション', 2)).toHaveText('45F6')
   })

@@ -17,6 +17,10 @@ test('起動したときから、キャラのいない表とサンドボック�
   ])
 })
 
+test('読み込む前は、書き出せない', async ({ page }) => {
+  await expect(page.getByRole('button', { name: TEXT.exportDialog.open })).toBeDisabled()
+})
+
 test('読み込むボタンを押すと、userdata フォルダを落とす場所と、その案内を出す', async ({
   page,
 }) => {

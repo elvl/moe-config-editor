@@ -49,6 +49,9 @@ watch(
   },
 )
 
+// 変更がなくても、バックアップを取るためだけに書き出せる
+const hasChanges = computed(() => workspace.changedCharacters.length > 0)
+
 const recheckSummary = computed(() => {
   const status = workspace.recheckStatus
   if (status.kind !== 'done') return null
@@ -81,7 +84,7 @@ function keysOf(binding: Binding | null): string {
   <button
     type="button"
     class="export-dialog__open"
-    :disabled="workspace.changedCharacters.length === 0"
+    :disabled="workspace.loadedAt === null"
     @click="open"
   >
     {{ TEXT.exportDialog.open }}
@@ -144,7 +147,7 @@ function keysOf(binding: Binding | null): string {
 
     <template v-else>
       <p v-if="recheckSummary" role="status">{{ recheckSummary }}</p>
-      <template v-if="workspace.changedCharacters.length > 0">
+      <template v-if="hasChanges">
         <p>{{ TEXT.exportDialog.summary(workspace.changedCharacters.length) }}</p>
         <ul class="export-dialog__characters" :aria-label="TEXT.exportDialog.characters">
           <li v-for="character in workspace.changedCharacters" :key="character.folderName">
@@ -152,9 +155,10 @@ function keysOf(binding: Binding | null): string {
           </li>
         </ul>
       </template>
-      <p v-else>{{ TEXT.exportDialog.nothingToExport }}</p>
+      <p v-else>{{ TEXT.exportDialog.backupOnly }}</p>
       <p v-if="backupTime">{{ backupTime }}</p>
-      <label class="export-dialog__backup">
+      <!-- 変更がなければ全キャラのバックアップだけを書き出すので、範囲は選べない -->
+      <label v-if="hasChanges" class="export-dialog__backup">
         <input v-model="backupChangedOnly" type="checkbox" />
         {{ TEXT.exportDialog.backupChangedOnly }}
       </label>
@@ -165,9 +169,11 @@ function keysOf(binding: Binding | null): string {
       <section class="export-dialog__steps" aria-labelledby="export-dialog-steps-title">
         <h3 id="export-dialog-steps-title">{{ TEXT.exportDialog.stepsTitle }}</h3>
         <ol>
-          <li v-for="(step, index) in TEXT.exportDialog.steps" :key="index">
-            <RichText :text="step" />
-          </li>
+          <template v-if="hasChanges">
+            <li v-for="(step, index) in TEXT.exportDialog.steps" :key="index">
+              <RichText :text="step" />
+            </li>
+          </template>
           <li><RichText :text="TEXT.exportDialog.restoreStep" /></li>
         </ol>
       </section>
@@ -177,7 +183,6 @@ function keysOf(binding: Binding | null): string {
       <button
         v-if="screen === 'ready'"
         type="button"
-        :disabled="workspace.changedCharacters.length === 0"
         @click="
           workspace.downloadExport({
             characters: backupChangedOnly ? 'changed' : 'all',

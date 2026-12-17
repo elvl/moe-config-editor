@@ -59,8 +59,11 @@ test('サンドボックスは表のタブの最後(エイリアスのタブの�
   await cellOf(page, 'ジャンプ', 0).getByRole('button', { name: TEXT.grid.emptySlot }).click()
   await page.keyboard.press('KeyX')
   await expect(cellOf(page, 'ジャンプ', 0).getByRole('button', { name: 'x' })).toBeVisible()
-  // サンドボックスは書き出さない
-  await expect(page.getByRole('button', { name: TEXT.exportDialog.open })).toBeDisabled()
+  // サンドボックスは書き出さないので、変更したキャラとして数えない
+  await page.getByRole('button', { name: TEXT.exportDialog.open }).click()
+  await expect(page.getByRole('dialog', { name: TEXT.exportDialog.title })).toContainText(
+    TEXT.exportDialog.backupOnly,
+  )
 })
 
 test('見出しをダブルクリックして名前を付けると、次に開いたときも残っている', async ({ page }) => {

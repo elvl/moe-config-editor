@@ -580,8 +580,9 @@ export const useWorkspaceStore = defineStore('workspace', () => {
       if (!original || !edited) throw new Error(`書き出せないキャラ: ${folderName}`)
       return { original, edited }
     })
+    // 変更したキャラがいなければ、バックアップを取るためだけの書き出し。編集したキャラだけでは空になるので、全キャラにする
     const backupCharacters =
-      backup.characters === 'changed'
+      backup.characters === 'changed' && changed.length > 0
         ? changed.map(({ original }) => original)
         : baseline.toSorted((a, b) => compareCharacters(a.character, b.character))
     const backupFiles = backupCharacters.flatMap((loaded) => [
