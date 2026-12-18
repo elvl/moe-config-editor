@@ -20,19 +20,15 @@
   transition: background-color 0.2s ease;
 }
 
-/* 表の列を動かしているときに、落とすと列を移す先のタブ */
-.tab-bar__item[data-drop-target='true'] {
-  background-color: var(--sys-color-primary);
-  color: var(--sys-color-on-primary);
-}
-
 /* 開いているタブは、表の見出しと同じ面にしてつなげる */
 .tab-bar__item:has([aria-selected='true']) {
   background-color: var(--sys-color-header);
 }
 
-.tab-bar__tab[aria-selected='true'] {
-  color: var(--sys-color-on-header);
+/* 表の列を動かしているときに、落とすと列を移す先のタブ */
+.tab-bar__item[data-drop-target='true'] {
+  background-color: var(--sys-color-primary) !important;
+  color: var(--sys-color-on-primary) !important;
 }
 
 .tab-bar__add,

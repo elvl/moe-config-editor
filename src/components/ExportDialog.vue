@@ -89,7 +89,7 @@ function keysOf(binding: Binding | null): string {
   >
     {{ TEXT.exportDialog.open }}
   </button>
-  <dialog ref="dialog" class="export-dialog" aria-labelledby="export-dialog-title">
+  <dialog ref="dialog" class="popup export-dialog" aria-labelledby="export-dialog-title">
     <h2 id="export-dialog-title" class="export-dialog__title">{{ TEXT.exportDialog.title }}</h2>
 
     <template v-if="screen === 'ask' && workspace.loadedAt !== null">

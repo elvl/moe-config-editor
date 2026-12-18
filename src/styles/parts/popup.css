@@ -24,6 +24,7 @@
   background: none;
   font: inherit;
   font-size: var(--popup-item-font-size);
+  font-weight: 300;
   text-align: left;
   transition: background-color 0.2s ease-out;
 }

@@ -18,8 +18,8 @@
   --sys-color-header: var(--sys-color-surface-variant);
   --sys-color-on-header: rgb(185 190 155);
 
-  /* 沈んだ面(キーキャップ、ショトカのスロット) */
-  --sys-color-sunken: rgb(0 5 10 / 10%);
+  /* 沈んだ面(キーキャップ、ショトカのスロット、ボタン) */
+  --sys-color-sunken: rgb(0 5 10 / 15%);
   --sys-color-on-sunken: rgb(122 104 70);
   /* ショトカのスロットの中の文字 */
   --sys-color-on-slot: rgb(110 100 100);
@@ -29,14 +29,15 @@
   --sys-color-on-primary: #ffffff;
   /* primary を暗くした面。選択が一部にかかっていることや、フォーカスを示す */
   --sys-color-primary-container: rgb(10 20 26);
-  /* 下の色が透けて見える、選択の塗り */
-  --sys-color-primary-overlay: rgb(10 100 160 / 30%);
+
   /* メニューの項目などにマウスを乗せたとき */
   --sys-color-hover: rgb(from var(--sys-color-primary) r g b / 15%);
-  /* キー入力待ちのキーキャップの文字 */
+  /* 選択中のセル */
+  --sys-color-primary-overlay: rgb(from var(--sys-color-primary) r g b / 15%);
+  /* キー入力待ちのキーキャップの文字, 無効なボタン */
   --sys-color-mute: rgb(from var(--sys-color-primary) r g b / 20%);
-  /* つかんで動かしているものの影。下が透けて見える */
-  --sys-color-ghost: rgb(from var(--sys-color-primary) r g b / 10%);
+  /* セルのゴースト */
+  --sys-color-ghost: rgb(from var(--sys-color-primary) r g b / 7%);
 
   /* 目立たせる色。入力待ちのカーソル、変更済みの印、新しいキャラの印、マクロの引数 */
   --sys-color-highlight: rgb(25 255 155);
@@ -55,6 +56,6 @@
     0 1.5rem 2rem -2rem rgb(from var(--sys-color-sunken) r g b / 50%),
     0.3rem 0.5rem 1rem -0.7rem rgb(0 5 20 / 30%);
   --elevated-border-radius: 2px;
-  --sunken-border-radius: 6px;
+  --sunken-border-radius: 2px;
   --key-size: 1.8rem;
 }

@@ -29,7 +29,6 @@
   --sys-color-primary: #2f6fde;
   --sys-color-on-primary: #ffffff;
   --sys-color-primary-container: #d6e3ff;
-  --sys-color-primary-overlay: rgb(47 111 222 / 12%);
 
   /* 目立たせる色。白い面の上で見えるよう、ダークより暗くする */
   --sys-color-highlight: #1e8e3e;

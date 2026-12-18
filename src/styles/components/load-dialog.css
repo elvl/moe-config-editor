@@ -1,15 +1,16 @@
 /* LoadDialog.vue。面は .popup(parts/popup.css)。落とし先は UserdataDropZone.vue */
-.load-dialog {
+
+.popup:where(dialog) {
   padding: 1rem;
   max-width: 40rem;
   color: var(--sys-color-on-surface);
 }
 
-.load-dialog h2 {
+.popup:where(dialog) h2 {
   margin-top: 0;
 }
 
-.load-dialog__actions {
+[method='dialog'] {
   text-align: center;
   margin-top: 1rem;
 }
