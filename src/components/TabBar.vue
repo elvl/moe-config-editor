@@ -73,7 +73,7 @@ function cancelRename() {
           v-else
           type="button"
           role="tab"
-          class="tab-bar__tab inline-button"
+          class="tab-bar__tab"
           :aria-selected="isSelected(tab.id)"
           @click="selectGridTab(tab.id)"
           @dblclick="startRename(tab.id, tab.name)"
@@ -84,7 +84,7 @@ function cancelRename() {
         <button
           v-if="workspace.tabs.length > 1"
           type="button"
-          class="tab-bar__remove inline-button mark-button"
+          class="tab-bar__remove mark-button"
           :aria-label="TEXT.tabBar.remove(tab.name)"
           @click="workspace.removeTab(tab.id)"
         >
@@ -102,7 +102,7 @@ function cancelRename() {
         <button
           type="button"
           role="tab"
-          class="tab-bar__tab inline-button"
+          class="tab-bar__tab"
           :aria-selected="isSelected(workspace.sandboxTab.id)"
           @click="selectGridTab(workspace.sandboxTab.id)"
         >
@@ -117,7 +117,7 @@ function cancelRename() {
         <button
           type="button"
           role="tab"
-          class="tab-bar__tab inline-button"
+          class="tab-bar__tab"
           :aria-selected="aliases.view === 'aliases'"
           :disabled="emulator.mode === 'on'"
           @click="aliases.openEditor()"
@@ -128,7 +128,7 @@ function cancelRename() {
     </div>
     <button
       type="button"
-      class="tab-bar__add inline-button mark-button"
+      class="tab-bar__add mark-button"
       :aria-label="TEXT.tabBar.add"
       @click="workspace.addTab()"
     >

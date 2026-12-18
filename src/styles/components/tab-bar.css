@@ -1,4 +1,4 @@
-/* TabBar.vue。タブは横に並べ、入りきらなければタブの列だけを横にスクロールする。ボタンは .inline-button */
+/* TabBar.vue。タブは横に並べ、入りきらなければタブの列だけを横にスクロールする。ボタンの見た目は parts/button.css */
 .tab-bar {
   display: flex;
   align-items: stretch;

@@ -97,7 +97,7 @@ onUnmounted(close)
     <button
       ref="button"
       type="button"
-      class="alias-label-picker__button inline-button"
+      class="alias-label-picker__button"
       aria-haspopup="listbox"
       :aria-expanded="openAt !== null"
       @click="toggle"

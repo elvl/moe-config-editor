@@ -16,7 +16,7 @@
 /* 複数の画面で同じ見た目の部品 */
 @import './parts/sheet.css' layer(components);
 @import './parts/popup.css' layer(components);
-@import './parts/inline-button.css' layer(components);
+@import './parts/button.css' layer(components);
 @import './parts/key-cap.css' layer(components);
 @import './parts/mouse-icon.css' layer(components);
 @import './parts/prose.css' layer(components);

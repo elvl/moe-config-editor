@@ -58,7 +58,7 @@ function pressKey(index: number) {
             <button
               v-if="index < aliases.rows.length"
               type="button"
-              class="key-alias-table__remove-button inline-button mark-button"
+              class="key-alias-table__remove-button mark-button"
               :aria-label="TEXT.keyAlias.remove(index + 1)"
               @click="aliases.removeRow(index)"
             >
