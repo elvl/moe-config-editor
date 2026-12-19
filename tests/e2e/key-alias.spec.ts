@@ -71,7 +71,8 @@ test('エイリアスのタブを押すと、表の代わりにエイリアス�
     await expect(toolbarButton(page, name)).toBeDisabled()
   }
   await expect(duplicatesButton(page)).toBeDisabled()
-  await expect(testButton(page)).toBeDisabled()
+  // テストは押せる。押すと表のタブに戻って始める(D-049)
+  await expect(testButton(page)).toBeEnabled()
   await expect(toolbarButton(page, TEXT.loadDialog.open)).toBeEnabled()
   await expect(showAliases(page)).toBeEnabled()
   // 最初は空いた行が1つだけ
@@ -80,6 +81,21 @@ test('エイリアスのタブを押すと、表の代わりにエイリアス�
   await expect(aliasTable(page)).toBeHidden()
   await expect(page.getByRole('grid')).toBeVisible()
   await expect(firstGridTab(page)).toHaveAttribute('aria-selected', 'true')
+})
+
+test('エイリアスのタブでテストを押すと、前に開いていた表のタブに戻してテストを始める', async ({
+  page,
+}) => {
+  await aliasTab(page).click()
+  await testButton(page).click()
+  await expect(testButton(page)).toHaveText(TEXT.modeSwitches.stopTest)
+  await expect(aliasTable(page)).toBeHidden()
+  await expect(page.getByRole('grid')).toBeVisible()
+  await expect(firstGridTab(page)).toHaveAttribute('aria-selected', 'true')
+  // テストを終えても、表のタブのまま
+  await page.keyboard.press('Escape')
+  await expect(firstGridTab(page)).toHaveAttribute('aria-selected', 'true')
+  await expect(aliasTable(page)).toBeHidden()
 })
 
 test('エイリアスのタブを開いている間は、見えない表の編集を Ctrl+Z で戻さない', async ({ page }) => {

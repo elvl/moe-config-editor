@@ -9,6 +9,27 @@
   border-left: 1px solid var(--sys-color-outline);
 }
 
+/*
+ * 出入りは右から滑らせる(D-049)。欄の場所は最初から取るので、表はその瞬間に狭くなる。
+ * 幅を伸ばすと大きな表を毎フレーム組み直して重いので、動かすのは欄の絵(transform)だけにする
+ */
+.emulator-pane-enter-active,
+.emulator-pane-leave-active {
+  transition: transform 0.18s ease-out;
+}
+
+.emulator-pane-enter-from,
+.emulator-pane-leave-to {
+  transform: translateX(100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .emulator-pane-enter-active,
+  .emulator-pane-leave-active {
+    transition: none;
+  }
+}
+
 .emulator-pane__header {
   display: flex;
   align-items: center;

@@ -10,23 +10,27 @@ const emulator = useEmulatorStore()
 const aliases = useAliasesStore()
 const theme = useThemeStore()
 
+// エイリアスとテストを行き来しやすいように、エイリアスのタブからでも始められる。
+// テストは表を前提にするので、表のタブに戻してから始める(D-049)
 function toggleTest() {
-  if (emulator.mode === 'on') emulator.stop()
-  else emulator.start()
+  if (emulator.mode === 'on') {
+    emulator.stop()
+    return
+  }
+  aliases.closeEditor()
+  emulator.start()
 }
 </script>
 
 <template>
   <div class="mode-switches" role="toolbar" :aria-label="TEXT.modeSwitches.label">
     <!--
-      文字が今の状態を表すので、aria-pressed は付けない(D-039)。data-testing は、テスト中の目立つ見た目の手がかり。
-      エイリアスのタブを開いている間は、表が見えないので始められない
+      文字が今の状態を表すので、aria-pressed は付けない(D-039)。data-testing は、テスト中の目立つ見た目の手がかり
     -->
     <button
       type="button"
       class="mode-switches__test"
       :data-testing="emulator.mode === 'on'"
-      :disabled="aliases.view === 'aliases'"
       @click="toggleTest()"
     >
       {{ emulator.mode === 'on' ? TEXT.modeSwitches.stopTest : TEXT.modeSwitches.startTest }}

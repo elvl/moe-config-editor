@@ -104,7 +104,10 @@ const emulatorTarget = computed<EmulatorTarget | null>(() => {
         </template>
       </div>
     </div>
-    <EmulatorPane v-if="emulator.mode === 'on'" :target="emulatorTarget" />
+    <!-- 欄は右から滑り込ませる。消えるときも動かすので、v-if を Transition で包む -->
+    <Transition name="emulator-pane">
+      <EmulatorPane v-if="emulator.mode === 'on'" :target="emulatorTarget" />
+    </Transition>
     <!-- 位置と大きさはマウスに合わせて毎回変わるので、style で渡す。見た目は CSS で付ける -->
     <div
       v-if="grid.ghost.value"

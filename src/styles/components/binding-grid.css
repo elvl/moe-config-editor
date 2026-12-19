@@ -10,6 +10,8 @@
   grid-template-rows: auto auto auto minmax(0, 1fr);
   grid-template-columns: minmax(0, 1fr) auto;
   min-height: 0;
+  /* キーテストの欄が右から滑り込む間、画面の外にはみ出た分で横スクロールバーを出さない */
+  overflow-x: clip;
 }
 
 .binding-grid > * {
