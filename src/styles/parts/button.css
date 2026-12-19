@@ -4,115 +4,8 @@
  * とりあえずその他フォーム要素
  */
 
-:where(button):not(.key-slot, .popup-menu__item, .shortcut-window__slot) {
-  padding-inline: 0.3rem;
-  transition:
-    color 0.2s ease,
-    background-color 0.2s ease;
-}
-
-:where(button):not(.tab-bar button, .key-slot, .popup-menu__item, .shortcut-window__slot) {
-  position: relative;
-  height: var(--key-size);
-  color: rgb(from var(--sys-color-on-header) r g b / 70%);
-  border-radius: var(--sunken-border-radius);
-}
-
-:where(button):not(
-  [role='toolbar'] button,
-  .tab-bar button,
-  .key-slot,
-  .popup-menu__item,
-  .shortcut-window__slot
-) {
-  color: rgb(from var(--sys-color-on-header) r g b / 70%);
-}
-
-:where(button):not(
-    [role='toolbar'] button,
-    .tab-bar button,
-    .key-slot,
-    .popup-menu__item,
-    .shortcut-window__slot,
-    [disabled]
-  ):hover {
-  color: var(--sys-color-on-header);
-}
-
-[role='toolbar'] button {
-  color: rgb(from var(--sys-color-on-surface) r g b / 70%);
-}
-
-[role='toolbar'] button:hover {
-  color: var(--sys-color-on-surface);
-}
-
-.tab-bar__item button {
-  color: rgb(from var(--sys-color-on-header) r g b / 70%);
-}
-
-.tab-bar__item:hover button {
-  color: var(--sys-color-on-header);
-}
-
-button[disabled] {
-  color: var(--sys-color-mute) !important;
-  cursor: auto;
-}
-
-input[type='text'] {
-  height: var(--key-size);
-  padding-inline: 0.3rem;
-  border: 1px solid var(--sys-color-sunken);
-  border-radius: var(--sunken-border-radius);
-  color: var(--sys-color-on-surface);
-  background-color: var(--sys-color-sunken);
-}
-
-/*
-* 背景ありボタン
-*/
-
-:where(button):not(.tab-bar button, .key-slot, .popup-menu__item, .shortcut-window__slot) {
-  background-color: rgb(from var(--sys-color-sunken) r g b / 20%);
-  border: 1px solid var(--sys-color-sunken);
-  background-image: linear-gradient(
-    to right,
-    rgb(from var(--sys-color-highlight) r g b / 0%),
-    rgb(from var(--sys-color-highlight) r g b / 0%)
-  );
-}
-
-button:not(
-    .tab-bar button,
-    .key-slot,
-    .popup-menu__item,
-    .shortcut-window__slot,
-    [disabled]
-  )::after {
-  content: '';
-  position: absolute;
-  width: 0;
-  height: 1px;
-  bottom: 0;
-  left: 50%;
-  transform-origin: center;
-  transform: translateX(-50%);
-  transition:
-    width 0.1s ease-out,
-    background-image 0.15s ease;
-  background-image: linear-gradient(to right, transparent, transparent);
-}
-
-button:not(
-    .tab-bar button,
-    .key-slot,
-    .popup-menu__item,
-    .shortcut-window__slot,
-    [disabled]
-  ):hover::after {
-  width: 70%;
-  background-image: linear-gradient(
+:root {
+  --neon-s: linear-gradient(
     to right,
     transparent,
     rgb(from var(--sys-color-highlight) r g b / 10%) 30%,
@@ -120,17 +13,8 @@ button:not(
     rgb(from var(--sys-color-highlight) r g b / 10%) 70%,
     transparent
   );
-}
 
-button:not(
-    .tab-bar button,
-    .key-slot,
-    .popup-menu__item,
-    .shortcut-window__slot,
-    [disabled]
-  ):active::after {
-  width: 100%;
-  background-image: linear-gradient(
+  --neon-l: linear-gradient(
     to right,
     transparent,
     rgb(from var(--sys-color-highlight) r g b / 90%) 10%,
@@ -140,6 +24,122 @@ button:not(
   );
 }
 
+:where(button):not(.key-slot, .popup-menu__item, [class^='shortcut-window__']) {
+  padding-inline: 0.3rem;
+  transition:
+    color 0.2s ease,
+    background-image 0.15s ease,
+    background-size 0.15s ease,
+    background-color 0.2s ease;
+
+  &:not(.tab-bar button) {
+    position: relative;
+    height: var(--key-size);
+    background-color: rgb(from var(--sys-color-sunken) r g b / 20%);
+    border: 1px solid var(--sys-color-sunken);
+    border-radius: var(--sunken-border-radius);
+
+    &:not([role='toolbar'] button, [disabled]) {
+      color: rgb(from var(--sys-color-on-header) r g b / 70%);
+
+      &:hover {
+        color: var(--sys-color-on-header);
+      }
+    }
+
+    &:not([disabled]) {
+      background-image: linear-gradient(to right, transparent, transparent);
+      background-size: 1px 1px;
+      background-repeat: no-repeat;
+      background-position: center bottom;
+
+      &:hover {
+        background-size: 50% 1px;
+        background-image: var(--neon-s);
+      }
+
+      &:active,
+      &[data-testing='true'] {
+        background-size: 100% 1px;
+        background-image: var(--neon-l);
+      }
+
+      &[data-testing='true'] {
+        animation-duration: 0.05s;
+        animation-name: glitch;
+        animation-iteration-count: infinite;
+        animation-timing-function: steps(2);
+      }
+    }
+  }
+}
+
+@keyframes glitch {
+  0% {
+    background-image: var(--neon-l);
+  }
+  100% {
+    background-image: var(--neon-s);
+  }
+}
+
+[role='toolbar'] button {
+  color: rgb(from var(--sys-color-on-surface) r g b / 70%);
+
+  &:hover {
+    color: var(--sys-color-on-surface);
+  }
+}
+
+.tab-bar button {
+  color: rgb(from var(--sys-color-on-header) r g b / 70%);
+
+  &:hover {
+    color: var(--sys-color-on-header);
+  }
+}
+
+button[disabled] {
+  color: var(--sys-color-mute) !important;
+  cursor: auto;
+}
+
+input[type='text'] {
+  position: relative;
+  height: var(--key-size);
+  padding-inline: 0.3rem;
+  border: 1px solid var(--sys-color-sunken);
+  border-radius: var(--sunken-border-radius);
+  color: var(--sys-color-on-surface);
+  background-color: var(--sys-color-sunken);
+
+  transition:
+    background-image 0.15s ease,
+    background-size 0.15s ease;
+
+  &:not([disabled]) {
+    background-image: linear-gradient(to right, transparent, transparent);
+    background-size: 1px 1px;
+    background-repeat: no-repeat;
+    background-position: center bottom;
+
+    &:hover {
+      background-size: 50% 1px;
+      background-image: var(--neon-s);
+    }
+
+    &:focus-visible {
+      background-size: 100% 1px;
+      background-image: var(--neon-l);
+    }
+  }
+}
+
+:focus-visible {
+  outline: none;
+}
+
+/* 文字ではなく記号(+、×)を出す、丸いボタン(.mark-button) */
 .mark-button:not(.tab-bar button)::after {
   height: 100%;
   border-radius: 50%;
@@ -151,11 +151,10 @@ button:not(
   background-image: linear-gradient(to top, var(--sys-color-highlight), transparent 1.5px);
 }
 
-/* 文字ではなく記号(+、×)を出す、丸いボタン(.mark-button) */
 .mark-button {
   min-width: 1.5rem;
   height: 1.5rem !important;
-  border-radius: 50% !important;
+  border-radius: var(--sunken-border-radius);
   align-self: center;
   line-height: 1.1;
   font-size: 1.3rem;
@@ -166,26 +165,26 @@ button:not(
 }
 
 /* 縦にくっつけて積む */
-[class$='__choices'] {
+:root [class$='__choices'] {
   display: flex;
   flex-direction: column;
-}
 
-[class$='__choices'] button {
-  padding-inline: 0.6rem;
-  border-width: 0 1px 1px 1px;
-  border-radius: 0;
-}
+  & button {
+    padding-inline: 0.6rem;
+    border-width: 0 1px 1px 1px !important;
+    border-radius: 0;
 
-[class$='__choices'] button:first-of-type {
-  border-top-width: 1px;
-  border-top-left-radius: var(--sunken-border-radius);
-  border-top-right-radius: var(--sunken-border-radius);
-}
+    &:first-of-type {
+      border-top-width: 1px;
+      border-top-left-radius: var(--sunken-border-radius);
+      border-top-right-radius: var(--sunken-border-radius);
+    }
 
-[class$='__choices'] button:last-of-type {
-  border-bottom-left-radius: var(--sunken-border-radius);
-  border-bottom-right-radius: var(--sunken-border-radius);
+    &:last-of-type {
+      border-bottom-left-radius: var(--sunken-border-radius);
+      border-bottom-right-radius: var(--sunken-border-radius);
+    }
+  }
 }
 
 /* 横にくっつけて積む */
@@ -194,23 +193,23 @@ button:not(
   padding-inline: 0.6rem;
 }
 
-:is(.workspace-toolbar, .view-toggles__key-display) > button {
+:root :is(.workspace-toolbar, .view-toggles__key-display) > button {
   border-width: 1px 1px 1px 0;
   border-radius: 0;
-}
 
-:is(.workspace-toolbar, .view-toggles__key-display) > button:first-of-type {
-  border-left-width: 1px;
-  border-top-left-radius: var(--sunken-border-radius);
-  border-bottom-left-radius: var(--sunken-border-radius);
-}
+  &:first-of-type {
+    border-left-width: 1px;
+    border-top-left-radius: var(--sunken-border-radius);
+    border-bottom-left-radius: var(--sunken-border-radius);
+  }
 
-:is(.workspace-toolbar, .view-toggles__key-display) > button:last-of-type {
-  border-top-right-radius: var(--sunken-border-radius);
-  border-bottom-right-radius: var(--sunken-border-radius);
+  &:last-of-type {
+    border-top-right-radius: var(--sunken-border-radius);
+    border-bottom-right-radius: var(--sunken-border-radius);
+  }
 }
 
 .view-toggles__key-display button[aria-pressed='false'] {
-  color: rgb(from var(--sys-color-on-surface) r g b / 50%);
+  color: rgb(from var(--sys-color-on-surface) r g b / 40%);
   background-color: rgb(from var(--sys-color-sunken) r g b / 5%);
 }

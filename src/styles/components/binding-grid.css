@@ -123,6 +123,7 @@
 .binding-grid__character {
   font-size: 1rem;
   min-width: 5rem;
+  vertical-align: bottom;
 }
 
 .binding-grid__action,

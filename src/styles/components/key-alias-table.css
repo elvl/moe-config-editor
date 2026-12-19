@@ -18,12 +18,11 @@
 
 .key-alias-table th,
 .key-alias-table td {
-  border: 1px solid var(--sys-color-outline);
-  text-align: left;
+  text-align: center;
 }
 
-.key-alias-table th {
-  padding-block: 2px;
+td.key-alias-table__label {
+  text-align: left;
 }
 
 /* 消すボタンの列の見出しは、ボタンの印で分かるので見せず、読み上げにだけ残す */

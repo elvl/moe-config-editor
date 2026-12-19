@@ -14,3 +14,7 @@
   text-align: center;
   margin-top: 1rem;
 }
+
+dialog:-internal-dialog-in-top-layer::backdrop {
+  background-color: transparent;
+}
