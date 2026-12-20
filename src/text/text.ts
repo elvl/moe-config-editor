@@ -19,45 +19,45 @@ export const TEXT = {
 
   // 押すとすぐ終わる操作の帯。キーテストの間は、この帯の代わりにテスト中の知らせを出す
   toolbar: {
-    label: '操作',
+    label: 'Menu',
     undo: 'Undo',
     redo: 'Redo',
-    addColumn: '列を足す',
-    removeColumns: '選んだ列を消す',
+    addColumn: 'Insert',
+    removeColumns: 'Delete',
   },
 
   // 操作の帯と同じ行の右に置く、表の見せ方の切り替え
   viewToggles: {
-    label: '表示',
+    label: 'View',
     // 選んでいるキャラの重複キーの数。キャラを選んでいなければ null
-    duplicates: (count: number | null) => `重複 ${count ?? '–'}件`,
+    duplicates: (count: number | null) => `Duplicates: ${count ?? '–'}`,
     // キーをどちらで出すか。2つを並べ、選んでいるほうを目立たせる
-    keyNames: 'キー名',
-    aliases: 'エイリアス',
+    keyNames: 'Key',
+    aliases: 'Alias',
   },
 
   // 画面の右上の、モードの切り替え
   modeSwitches: {
-    label: 'モード',
-    startTest: '▶ テスト',
+    label: 'Mode',
+    startTest: 'Key Test',
     // テスト中の同じボタン。押すと終える
-    stopTest: '● テスト',
+    stopTest: 'Key Test',
     // 画面の色。押すたびに、今の色を表す文字が入れ替わる
-    lightTheme: 'ライト',
-    darkTheme: 'ダーク',
+    lightTheme: 'Light Mode',
+    darkTheme: 'Dark Mode',
   },
 
   // キーテストの間、操作の帯の代わりに出す知らせ
   testStatus: {
     testing: (name: string) => `${name}のテスト中：入力はシミュレーションに送られます。Esc で終了`,
-    noTarget: '表からキャラを選んでください',
+    noTarget: '設定を選んでください',
   },
 
   loadDialog: {
     open: 'Load',
     title: 'Load userdata',
     guide: [
-      [code('userdata'), ' フォルダを、ここにドラッグ & ドロップしてください。'],
+      [code('userdata'), ' フォルダを、ここにドロップしてください。'],
       ['例: ', code('C:\\Program Files (x86)\\…\\Master of Epic\\userdata')],
       [
         code('keyconfig.ini'),
@@ -71,12 +71,12 @@ export const TEXT = {
 
   // 読み込みの画面と、書き出しの前の読み直しで共通の、userdata の落とし先
   userdataDropZone: {
-    label: 'userdata の落とし先',
+    label: 'userdata のドロップゾーン',
     loading: '読み込み中…',
     notAFolder: 'フォルダではないものがドロップされました。',
     gameFolder:
       'MoE のフォルダがドロップされました。中にある userdata フォルダをドロップしてください。',
-    noCharacters: 'キャラのフォルダが見つかりませんでした。',
+    noCharacters: 'キャラクターのフォルダが見つかりませんでした。',
   },
 
   exportDialog: {
@@ -87,67 +87,58 @@ export const TEXT = {
     characters: '変更があったキャラ',
     // 最後の読み込みから時間がたっていたら、書き出す前に聞く(D-045)
     askRecheck: (minutes: number) => `前回の userdata の読み込みは ${minutes} 分前です。`,
-    askRecheckHint:
-      '読み込んだ後にゲームで設定を変えていたら、このまま書き出すと、ゲームでの変更が消えます。',
-    recheck: '編集中にゲームで変更されたか確かめる',
+    askRecheckHint: '編集中に MoE 内で設定を更新していた場合、変更が前後する可能性があります。',
+    recheck: '編集中に MoE クライアントによる更新があったかを確かめる',
     skipRecheck: 'このまま書き出す',
     recheckGuide: [
-      [code('userdata'), ' フォルダを、ここにドラッグ & ドロップしてください。'],
-      ['ツールでの編集は残したまま、ゲームでの変更を取り込みます。'],
+      [code('userdata'), ' フォルダをここにドロップしてください。'],
+      ['MoE 側での変更を取り込んで現在の編集内容にマージします。'],
     ] satisfies readonly RichText[],
-    conflicts: 'ゲームとツールの両方で、違うキーに変えた機能があります。どちらを使いますか?',
+    conflicts: 'MoE 側と Keymap Editor の変更が衝突しています。どちらを使いますか?',
     conflictCharacter: 'キャラ',
-    conflictAction: '機能',
-    conflictGame: 'ゲーム',
-    conflictTool: 'ツール',
+    conflictAction: 'アクション',
+    conflictGame: 'MoE',
+    conflictTool: 'Keymap Editor',
     // 割り当てがない(枠がすべて空き、または行がない)ときの表示
     noKeys: '—',
-    useTool: 'ツールの内容を使う',
-    useGame: 'ゲームの内容を使う',
-    updated: (names: string) => `ゲームでの変更を取り込みました(${names})。`,
-    noUpdates: '読み込んだ後のゲームでの変更は見つかりませんでした。',
+    useTool: 'Keymap Editor の値を使う',
+    useGame: 'MoE 側の値を使う',
+    updated: (names: string) => `MoE での変更を取り込みました (${names})。`,
+    noUpdates: 'MoE 側での更新は見つかりませんでした。',
     // time は時:分
     backupTime: (time: string, minutes: number) =>
-      `バックアップは ${time}(${minutes} 分前)に読み込んだ時点のものです。`,
-    backupOnly: '変更がないので、全キャラのバックアップだけを書き出します。',
-    backupChangedOnly: 'バックアップは編集したキャラのみ(外すと、全キャラのファイルを入れます)',
-    backupUserDat: 'バックアップに user.dat(マクロ)も入れる',
-    stepsTitle: 'ダウンロードした後の手順',
+      `バックアップは ${time} (${minutes} 分前) に読み込んだ時点のものです。`,
+    backupOnly:
+      'まだ何も編集されていません。必要であれば、全キャラクターのバックアップを作成できます。',
+    backupChangedOnly: 'バックアップは編集したキャラのみ',
+    backupUserDat: 'バックアップに  user.dat も入れる',
+    stepsTitle: '設定の反映',
     steps: [
-      ['ゲームを終了します。起動中のゲームが、展開したファイルを書き直すことがあるためです。'],
       [
-        'ZIP を展開します。展開の仕方は、エクスプローラーの「すべて展開」でも 7-Zip などでもかまいません。',
+        'MoE クライアントによるログアウト時の上書きを回避するため、前もってログアウトしておきます。',
       ],
-      [
-        '展開してできた ',
-        code('userdata'),
-        ' フォルダを、ゲームのフォルダ(元の ',
-        code('userdata'),
-        ' フォルダがある場所)にコピーし、上書きします。同じ名前のファイルは置き換えます。',
-      ],
-      [
-        '展開した後に ',
-        code('userdata'),
-        ' フォルダをもう一度この画面に落とすと、表示が最新になります。それまでは、変更したキャラは変更済みのまま表示します。',
-      ],
+      ['ZIP を展開します。'],
+      ['展開してできた ', code('userdata'), ' を、元の ', code('userdata'), ' に上書きします。'],
     ] satisfies readonly RichText[],
     restoreStep: [
-      '元に戻すときは、展開してできた ',
+      'バックアップを適用するときは、ZIP を展開してできた ',
       code('backup\\<日時>'),
       ' フォルダの中の ',
       code('userdata'),
-      ' フォルダで、同じように上書きします。',
+      ' を、元の ',
+      code('userdata'),
+      ' に上書きします。',
     ] satisfies RichText,
     download: 'ダウンロード',
-    close: '閉じる',
+    close: 'Close',
   },
 
   tabBar: {
-    tabs: 'タブ',
+    tabs: 'Tabs',
     // 足したタブの名前。number は何番目のタブか
-    defaultName: (number: number) => `タブ ${number}`,
-    sandbox: 'サンドボックス',
-    aliases: 'エイリアス',
+    defaultName: (number: number) => `Tab ${number}`,
+    sandbox: 'Sandbox',
+    aliases: 'Aliases',
     nameInput: 'タブの名前',
     remove: (name: string) => `${name} を消す`,
     removeMark: '×',
@@ -156,49 +147,49 @@ export const TEXT = {
   },
 
   grid: {
-    label: 'キー設定',
-    corner: '機能',
+    label: 'Keymap',
+    corner: 'Action',
     // 名前が空の架空のキャラの見出し。number はサンドボックスの左から何番目の列か
-    unnamed: (number: number) => `設定${number}`,
-    nameInput: '架空のキャラの名前',
+    unnamed: (number: number) => `Set ${number}`,
+    nameInput: '設定名',
     // 古い形式のファイルなどで、機能の行がファイルにないセル
     absent: '—',
-    absentHint: 'ファイルにない(ゲームが次のログインで既定値を足す)',
+    absentHint: 'ファイルに存在しません (MoE クライアントが次の保存で既定値を足す)',
     emptySlot: '空き',
-    keyconfigMissing: 'keyconfig.ini がない',
-    keyconfigUnreadable: (message: string) => `keyconfig.ini を読めない: ${message}`,
-    keyconfigMalformed: 'keyconfig.ini の形式が違う',
-    keyconfigDuplicate: (actionId: string) => `keyconfig.ini に同じ機能が2行ある: ${actionId}`,
+    keyconfigMissing: 'keyconfig.ini がありません',
+    keyconfigUnreadable: (message: string) => `keyconfig.ini を読めませんでした: ${message}`,
+    keyconfigMalformed: 'keyconfig.ini の形式が違います',
+    keyconfigDuplicate: (actionId: string) => `keyconfig.ini に同じ機能が2行あります: ${actionId}`,
   },
 
   statusLog: {
-    label: 'ステータスログ',
+    label: 'Status Log',
     loaded: (count: number) => `${count} キャラを読み込みました`,
     loadedWithNew: (count: number, known: number, added: number) =>
-      `${count} キャラを読み込みました(既存 ${known}、新規 ${added})`,
+      `${count} キャラを読み込みました (既存 ${known}, 新規 ${added})`,
     macrosUnreadable: (count: number, names: string) =>
-      `${count} キャラのマクロ(user.dat)を読めませんでした: ${names}`,
+      `${count} キャラの user.dat を読めませんでした: ${names}`,
     duplicatedToSandbox: (count: number) => `${count} キャラをサンドボックスに複製しました`,
-    savedLayoutMalformed: '記憶していたタブの構成が壊れていたので、既定の並びにしました。',
+    savedLayoutMalformed: '保存していたタブの構成が壊れていたので既定の並びにしました。',
     savedLayoutUnsupported:
-      '記憶していたタブの構成が、この版のツールでは読めない形式だったので、既定の並びにしました。',
-    layoutNotSaved: (message: string) => `タブの構成を記憶できませんでした: ${message}`,
+      '保存していたタブの構成が、この版の Keymap Editor では読めない形式だったので、既定の並びにしました。',
+    layoutNotSaved: (message: string) => `タブの構成を保存できませんでした: ${message}`,
     savedWindowsMalformed:
-      '記憶していたショートカットの窓の状態が読めなかったので、既定に戻しました。',
+      '保存していたショートカットの表示状態が読めなかったので既定に戻しました。',
     windowsNotSaved: (message: string) =>
-      `ショートカットの窓の状態を記憶できませんでした: ${message}`,
-    savedAliasesMalformed: '記憶していたキーのエイリアスが読めなかったので、空にしました。',
-    aliasesNotSaved: (message: string) => `キーのエイリアスを記憶できませんでした: ${message}`,
-    savedThemeMalformed: '記憶していた画面の色が読めなかったので、OS の設定に合わせました。',
-    themeNotSaved: (message: string) => `画面の色を記憶できませんでした: ${message}`,
+      `ショートカットの表示状態を保存できませんでした: ${message}`,
+    savedAliasesMalformed: '保存していたエイリアスが読めなかったので空にしました。',
+    aliasesNotSaved: (message: string) => `キーのエイリアスを保存できませんでした: ${message}`,
+    savedThemeMalformed: '保存していた画面モードが読めなかったので、OS の設定に合わせました。',
+    themeNotSaved: (message: string) => `画面モードを保存できませんでした: ${message}`,
     // row は 1 から数えた行の番号。別の行にあったキーを入れたときに出す(D-048)
     aliasSwapped: (key: string, row: number, exchanged: string) =>
-      `${key} はエイリアスの表の ${row} 行目にあったので、${exchanged} と入れ替えました`,
+      `${key} はエイリアス一覧の ${row} 行目にあったので、${exchanged} と入れ替えました`,
     aliasMoved: (key: string, row: number) =>
-      `${key} はエイリアスの表の ${row} 行目にあったので、こちらに移しました`,
+      `${key} はエイリアス一覧の ${row} 行目にあったので、こちらに移しました`,
     pasteMalformed: '貼り付けられるのは、この表からコピーしたセルだけです。',
     pasteUnknownKey: (key: string) =>
-      `ゲームのキー設定に書けないキー名があるので、貼り付けませんでした: ${key}`,
+      `MoE のキー設定に書けないキー名があるので貼り付けませんでした: ${key}`,
   },
 
   shortcutWindow: {
@@ -225,7 +216,7 @@ export const TEXT = {
   },
 
   keyAlias: {
-    table: 'キーのエイリアス',
+    table: 'Key Alias',
     guide: [
       [
         'キーのエイリアスを設定すると、ツールバーの右の [キー名 | エイリアス] で [エイリアス] を選んでいるとき、キーを異なる名前・アイコンで表示できます。',
@@ -235,9 +226,9 @@ export const TEXT = {
         'この機能は多ボタンマウスを使っている場合に特におすすめです。設定前にマウスのプロファイルの自動切り替えを一時的に停止して、手動で MoE 用のプロファイルを選択しておくと良いでしょう。',
       ],
     ] satisfies readonly RichText[],
-    keyColumn: 'キー',
-    labelColumn: '表示',
-    removeColumn: '消去',
+    keyColumn: 'Key',
+    labelColumn: 'Alias',
+    removeColumn: 'Delete',
     // まだ表示を選んでいない行のプルダウン
     choose: '選択 …',
     // プルダウンの一番下。選ぶと、好きな文字を入れる欄を出す
