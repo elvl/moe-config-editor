@@ -14,7 +14,7 @@
   background-color: var(--sys-color-surface);
   font-family: 'Fira Code', monospace;
   font-optical-sizing: auto;
-  font-size: 0.95rem;
+  font-size: var(--font-size-keycap);
   font-weight: 400;
   font-style: normal;
   white-space: nowrap;
@@ -23,7 +23,7 @@
 
 /* 修飾キーは、キー本体と見分けられるよう小さく色を変える */
 .key-cap__modifier {
-  font-size: 0.7em;
+  font-size: var(--font-size-m);
   color: var(--sys-color-primary);
 }
 

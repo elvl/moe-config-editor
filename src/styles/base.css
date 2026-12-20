@@ -1,5 +1,5 @@
 /* 本文などのフォント。@import はファイルの先頭に置く必要がある */
-@import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@300..700&family=IBM+Plex+Sans+JP:wght@200;400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@300..700&family=IBM+Plex+Sans+JP:wght@300;400&display=swap');
 
 /*
  * マウスのボタンのアイコンのフォント(tools/mouse-font)。私用領域の文字だけを持つ。
@@ -9,6 +9,7 @@
   font-family: 'MoE Mouse';
   src: url('@/assets/fonts/moe-mouse.woff2') format('woff2');
   font-display: block;
+  size-adjust: 130%;
   unicode-range: U+E000-E0FF;
 }
 
@@ -27,10 +28,16 @@ body {
   margin: 0;
   background-color: var(--sys-color-surface);
   color: var(--sys-color-on-surface);
+  font-family: 'IBM Plex Sans JP', sans-serif;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  font-size: var(--font-size-m);
+  font-weight: var(--font-weight);
 }
 
 button {
-  font-style: normal;
+  font: inherit;
   border: none;
   background: transparent;
   color: inherit;

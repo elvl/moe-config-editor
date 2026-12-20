@@ -3,11 +3,6 @@
   display: flex;
   flex-direction: column;
   height: 100vh;
-  font-family: 'IBM Plex Sans JP', sans-serif;
-  font-style: normal;
-  font-variant-numeric: tabular-nums;
-  -webkit-font-smoothing: antialiased;
-  font-size: 14px;
 }
 
 /* タイトルを左に、モードの切り替え(テスト、画面の色)を右上に置く(D-042) */

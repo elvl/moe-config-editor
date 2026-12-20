@@ -68,7 +68,7 @@
  * 機能名の列の幅は、機能名がゲームで決まっていて変わらないので、数字で持つ
  */
 .shortcut-window[data-placed='false'] {
-  --shortcut-window-row-header: 280px;
+  --shortcut-window-row-header: 300px;
   --shortcut-window-bottom: 2rem;
 }
 
@@ -129,8 +129,8 @@
   border: 1px solid var(--sys-color-outline);
   background-color: rgb(from var(--sys-color-sunken) r g b / 100%);
   color: var(--sys-color-on-slot);
-  font-size: 9px;
-  line-height: 1.1;
+  font-size: var(--font-size-xs);
+  line-height: 1.04;
   cursor: pointer;
 }
 
@@ -139,12 +139,12 @@
   color: var(--sys-color-on-primary);
 }
 
-/* ゲームと同じく、スロットの番号を左上に小さく出す */
+/* スロットの番号を小さく出す */
 .shortcut-window__number {
   position: absolute;
-  top: 0;
+  bottom: 0;
   left: 1px;
-  font-size: 8px;
+  font-size: var(--font-size-xs);
 }
 
 .shortcut-window__number,
@@ -161,7 +161,7 @@
 /* 枠の外に出すもの。窓の外にはみ出してよく、クリックは下の表に通す */
 .shortcut-window__outside {
   position: absolute;
-  font-size: 0.75rem;
+  font-size: var(--font-size-s);
   white-space: nowrap;
   pointer-events: none;
   text-shadow: 0 0 8px var(--sys-color-primary-overlay);
@@ -174,7 +174,7 @@
   padding: 0;
   background-color: transparent;
   border: none;
-  font-size: 0.95rem;
+  font-size: var(--font-size-keycap);
 }
 
 .shortcut-window[data-orientation='vertical'] .shortcut-window__outside {
@@ -195,14 +195,13 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 11px;
+  font-size: var(--font-size-ms);
 }
 
 /* ShortcutWindowMenu.vue。右クリックした位置に出す。面と項目は .popup と .popup-menu(parts/popup.css) */
 .shortcut-window-menu__header {
   margin: 0;
   padding: 0 8px var(--popup-gap);
-  font-size: var(--popup-item-font-size);
   font-weight: bold;
   color: var(--sys-color-on-header);
 }

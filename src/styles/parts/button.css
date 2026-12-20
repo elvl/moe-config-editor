@@ -84,6 +84,7 @@
 }
 
 [role='toolbar'] button {
+  font-family: 'Fira Code';
   color: rgb(from var(--sys-color-on-surface) r g b / 70%);
 
   &:hover {
@@ -157,7 +158,6 @@ input[type='text'] {
   border-radius: var(--sunken-border-radius);
   align-self: center;
   line-height: 1.1;
-  font-size: 1.3rem;
 }
 
 .tab-bar .mark-button:hover {

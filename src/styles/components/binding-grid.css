@@ -123,14 +123,14 @@
 }
 
 .binding-grid__character {
-  font-size: 1rem;
+  font-size: var(--font-size-l);
   min-width: 5rem;
   vertical-align: bottom;
 }
 
 .binding-grid__action,
 .binding-grid__server {
-  font-size: 0.8rem;
+  font-size: var(--font-size-ms);
 }
 
 .binding-grid__cell {

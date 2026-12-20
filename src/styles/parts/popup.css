@@ -3,7 +3,6 @@
  */
 .popup {
   --popup-gap: 0.3rem;
-  --popup-item-font-size: 0.8rem;
   padding: var(--popup-gap);
   border: 1px solid var(--sys-color-outline);
   border-radius: var(--elevated-border-radius);
@@ -22,9 +21,6 @@
 .popup-menu__item {
   width: 100%;
   background: none;
-  font: inherit;
-  font-size: var(--popup-item-font-size);
-  font-weight: 300;
   text-align: left;
   transition: background-color 0.2s ease-out;
 }

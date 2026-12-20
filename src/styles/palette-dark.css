@@ -55,7 +55,16 @@
   --elevated-shadow:
     0 1.5rem 2rem -2rem rgb(from var(--sys-color-sunken) r g b / 50%),
     0.3rem 0.5rem 1rem -0.7rem rgb(0 5 20 / 30%);
+
   --elevated-border-radius: 2px;
   --sunken-border-radius: 2px;
   --key-size: 1.8rem;
+
+  --font-size-xs: 0.625rem /* 10px */;
+  --font-size-s: 0.75rem /* 12px */;
+  --font-size-ms: 0.835rem /* 13.3px */;
+  --font-size-m: 0.875rem /* 14px */;
+  --font-size-keycap: 0.9375rem; /* 15px */
+  --font-size-l: 1rem; /* 16px */
+  --font-weight: 400;
 }

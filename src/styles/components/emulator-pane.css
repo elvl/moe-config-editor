@@ -38,7 +38,7 @@
 
 .emulator-pane__title {
   margin: 0.3em 0;
-  font-size: 1rem;
+  font-size: var(--font-size-l);
 }
 
 .emulator-pane__actions {
