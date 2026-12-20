@@ -3,9 +3,12 @@
   display: flex;
   flex-direction: column-reverse;
   flex-shrink: 0;
-  max-height: 5lh;
+  max-height: 4lh;
   overflow-y: auto;
   border-top: 1px solid var(--sys-color-outline);
+  padding-inline: 0.5rem;
+  font-size: var(--font-size-ms);
+  color: var(--sys-color-mute);
 }
 
 .status-log__entry {

@@ -128,7 +128,7 @@
   overflow: hidden;
   border: 1px solid var(--sys-color-outline);
   background-color: rgb(from var(--sys-color-sunken) r g b / 100%);
-  color: var(--sys-color-on-slot);
+  color: var(--sys-color-mute);
   font-size: var(--font-size-xs);
   line-height: 1.04;
   cursor: pointer;

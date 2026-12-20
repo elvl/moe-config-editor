@@ -39,7 +39,7 @@
     border: 1px solid var(--sys-color-sunken);
     border-radius: var(--sunken-border-radius);
 
-    &:not([role='toolbar'] button, [disabled]) {
+    &:not([role='toolbar'] button, .emulator-pane__actions button, [disabled]) {
       color: rgb(from var(--sys-color-on-header) r g b / 70%);
 
       &:hover {
@@ -83,9 +83,12 @@
   }
 }
 
-[role='toolbar'] button {
+[role='toolbar'] button,
+.emulator-pane button {
   font-family: 'Fira Code';
   color: rgb(from var(--sys-color-on-surface) r g b / 70%);
+  min-width: 4rem;
+  padding-inline: 0.6rem;
 
   &:hover {
     color: var(--sys-color-on-surface);
@@ -188,11 +191,6 @@ input[type='text'] {
 }
 
 /* 横にくっつけて積む */
-[role='toolbar'] button {
-  min-width: 4rem;
-  padding-inline: 0.6rem;
-}
-
 :root :is(.workspace-toolbar, .view-toggles__key-display) > button {
   border-width: 1px 1px 1px 0;
   border-radius: 0;

@@ -227,7 +227,7 @@ export const TEXT = {
       ],
     ] satisfies readonly RichText[],
     keyColumn: 'Key',
-    labelColumn: 'Alias',
+    labelColumn: 'Label',
     removeColumn: 'Delete',
     // まだ表示を選んでいない行のプルダウン
     choose: '選択 …',

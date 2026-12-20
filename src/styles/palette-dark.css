@@ -21,8 +21,6 @@
   /* 沈んだ面(キーキャップ、ショトカのスロット、ボタン) */
   --sys-color-sunken: rgb(0 5 10 / 15%);
   --sys-color-on-sunken: rgb(122 104 70);
-  /* ショトカのスロットの中の文字 */
-  --sys-color-on-slot: rgb(110 100 100);
 
   --sys-color-primary: rgb(10 150 170);
   /* primary の上に置く文字 */
@@ -34,8 +32,8 @@
   --sys-color-hover: rgb(from var(--sys-color-primary) r g b / 15%);
   /* 選択中のセル */
   --sys-color-primary-overlay: rgb(from var(--sys-color-primary) r g b / 15%);
-  /* キー入力待ちのキーキャップの文字, 無効なボタン */
-  --sys-color-mute: rgb(from var(--sys-color-primary) r g b / 20%);
+  /* 無効なボタン, ショトカのスロットの中の文字 */
+  --sys-color-mute: rgb(110 100 100);
   /* セルのゴースト */
   --sys-color-ghost: rgb(from var(--sys-color-primary) r g b / 7%);
 

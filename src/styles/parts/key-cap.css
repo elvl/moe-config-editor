@@ -59,7 +59,7 @@
 /* キー入力待ちの枠は、その場で目立たせる(D-016)。周りのセルは隠さない。下に点滅するカーソルを出す */
 .key-slot[data-state='capturing'] .key-cap {
   position: relative;
-  color: var(--sys-color-mute);
+  color: rgb(from var(--sys-color-primary) r g b / 20%);
   background-color: rgb(from var(--sys-color-sunken) r g b / 80%);
 }
 

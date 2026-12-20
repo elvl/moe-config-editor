@@ -23,8 +23,7 @@
    */
   --sys-color-sunken: rgb(200 205 215 / 60%);
   --sys-color-on-sunken: #1f1f1f;
-  /* ショトカのスロットの中の文字 */
-  --sys-color-on-slot: #3c4043;
+  --sys-color-mute: #3c4043;
 
   --sys-color-primary: #2f6fde;
   --sys-color-on-primary: #ffffff;
@@ -32,8 +31,6 @@
 
   /* 目立たせる色。白い面の上で見えるよう、ダークより暗くする */
   --sys-color-highlight: #1e8e3e;
-  --sys-color-changed: #e8a600;
-  --sys-color-new: #2e9d4f;
 
   --sys-color-warning-container: #ffd8cc;
   --sys-color-error: #b3261e;
