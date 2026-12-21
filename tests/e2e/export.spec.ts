@@ -61,9 +61,10 @@ test('書き出しの確認画面に、変更したキャラと展開の手順�
   await editLlewellyn(page)
   await openButton(page).click()
   const dialog = page.getByRole('dialog', { name: TEXT.exportDialog.title })
-  await expect(dialog.getByRole('list', { name: TEXT.exportDialog.characters })).toHaveText(
-    'P Llewellyn',
-  )
+  // サーバーごとにまとめ、変更したキャラのいないサーバーは出さない
+  const characters = dialog.getByRole('list', { name: TEXT.exportDialog.characters })
+  await expect(characters.getByRole('list')).toHaveCount(1)
+  await expect(characters.getByRole('list', { name: TEXT.servers.PEARL })).toHaveText('Llewellyn')
   await expect(
     dialog.getByRole('checkbox', { name: TEXT.exportDialog.backupChangedOnly }),
   ).toBeChecked()

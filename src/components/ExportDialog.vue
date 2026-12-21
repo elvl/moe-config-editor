@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef, watch } from 'vue'
 import { actionLabel } from '@/domain/actions'
-import { SERVER_ABBREVIATIONS, type Character } from '@/domain/character'
+import { SERVERS, SERVER_ABBREVIATIONS, SERVER_NAMES, type Character } from '@/domain/character'
 import { assignedSlots, type Binding } from '@/domain/keys'
 import RichText from '@/components/RichText.vue'
 import UserdataDropZone from '@/components/UserdataDropZone.vue'
@@ -69,6 +69,14 @@ const backupTime = computed(() => {
   })
   return TEXT.exportDialog.backupTime(time, minutesSince(loadedAt))
 })
+
+// 変更したキャラは、もうサーバー順に並んでいる。変更したキャラのいないサーバーは出さない
+const changedByServer = computed(() =>
+  SERVERS.map((server) => ({
+    server,
+    characters: workspace.changedCharacters.filter((character) => character.server === server),
+  })).filter(({ characters }) => characters.length > 0),
+)
 
 function characterLabel(character: Character): string {
   return `${SERVER_ABBREVIATIONS[character.server]} ${character.name}`
@@ -149,9 +157,15 @@ function keysOf(binding: Binding | null): string {
       <p v-if="recheckSummary" role="status">{{ recheckSummary }}</p>
       <template v-if="hasChanges">
         <p>{{ TEXT.exportDialog.summary(workspace.changedCharacters.length) }}</p>
+        <!-- サーバーごとにまとめるので、キャラ名にはサーバーの略称を付けない -->
         <ul class="export-dialog__characters" :aria-label="TEXT.exportDialog.characters">
-          <li v-for="character in workspace.changedCharacters" :key="character.folderName">
-            {{ characterLabel(character) }}
+          <li v-for="{ server, characters } in changedByServer" :key="server">
+            {{ SERVER_NAMES[server] }}
+            <ul class="export-dialog__server" :aria-label="SERVER_NAMES[server]">
+              <li v-for="character in characters" :key="character.folderName">
+                {{ character.name }}
+              </li>
+            </ul>
           </li>
         </ul>
       </template>

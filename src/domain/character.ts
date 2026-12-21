@@ -1,3 +1,5 @@
+import { TEXT } from '@/text/text'
+
 // 既定の並び順でもある(D、P、E)
 export const SERVERS = ['DIAMOND', 'PEARL', 'EMERALD'] as const
 
@@ -15,6 +17,9 @@ export const SERVER_ABBREVIATIONS = {
   PEARL: 'P',
   EMERALD: 'E',
 } as const satisfies Record<Server, string>
+
+// キャラをサーバーごとにまとめて出すときの見出し
+export const SERVER_NAMES = TEXT.servers satisfies Record<Server, string>
 
 const FOLDER_NAME = /^(DIAMOND|PEARL|EMERALD)_([^_]+)_$/
 

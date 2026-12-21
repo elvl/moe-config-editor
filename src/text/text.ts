@@ -192,6 +192,9 @@ export const TEXT = {
       `MoE のキー設定に書けないキー名があるので貼り付けませんでした: ${key}`,
   },
 
+  // 書き出しの画面で、キャラをサーバーごとにまとめるときの見出し
+  servers: { DIAMOND: 'Diamond', PEARL: 'Pearl', EMERALD: 'Emerald' },
+
   shortcutWindow: {
     // 右クリックのメニューの見出しにも出す、ゲーム内の窓の名前
     names: { menu: 'Menu', shortcut1: 'Shortcut 1', shortcut2: 'Shortcut 2' },
