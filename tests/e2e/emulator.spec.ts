@@ -164,6 +164,10 @@ test('窓は、表の領域を越えて右の欄の上にも動かせるが、�
   await testButton(page).click()
   const menu = shortcutWindow(page, TEXT.shortcutWindow.names.menu)
   const before = await boxOf(menu)
+  // 欄は右から滑り込むので(D-049)、止まってから位置を測る
+  await pane(page).evaluate((element) =>
+    Promise.all(element.getAnimations().map((animation) => animation.finished)),
+  )
   const paneBox = await boxOf(pane(page))
   await page.mouse.move(before.x + 2, before.y + 2)
   await page.mouse.down()
