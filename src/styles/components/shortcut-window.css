@@ -18,7 +18,7 @@
 }
 
 /*
- * 窓の下のぼかしと影。ゲームの窓の形の画像で、ぼかす範囲を切り抜く。
+ * 窓の下のぼかしと影。ぼかす範囲を切り抜く。
  * 横向きのときは、縦向きの画像を回して使う
  */
 .shortcut-window::before,
@@ -132,11 +132,25 @@
   font-size: var(--font-size-xs);
   line-height: 1.04;
   cursor: pointer;
+
+  background-size: 32px 0px;
+  background-repeat: no-repeat;
+  background-position: center bottom;
+  background-image: linear-gradient(to top, rgb(from var(--sys-color-highlight) r g b / 20%));
+  transition:
+    color 0.2s ease,
+    background-image 0.2s ease,
+    background-size 0.8s ease-in;
 }
 
 .shortcut-window__slot[data-pressed='true'] {
-  background-color: var(--sys-color-primary);
   color: var(--sys-color-on-primary);
+  background-size: 32px 32px;
+  background-image: linear-gradient(to top, var(--sys-color-highlight));
+  transition:
+    color 0s,
+    background-image 0s,
+    background-size 0s;
 }
 
 /* スロットの番号を小さく出す */

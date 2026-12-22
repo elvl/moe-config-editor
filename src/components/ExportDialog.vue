@@ -180,6 +180,21 @@ function keysOf(binding: Binding): string {
         <input v-model="backupUserDat" type="checkbox" />
         {{ TEXT.exportDialog.backupUserDat }}
       </label>
+
+      <form method="dialog" class="export-dialog__actions">
+        <button
+          type="button"
+          @click="
+            workspace.downloadExport({
+              characters: backupChangedOnly ? 'changed' : 'all',
+              userDat: backupUserDat,
+            })
+          "
+        >
+          {{ TEXT.exportDialog.download }}
+        </button>
+      </form>
+
       <section class="export-dialog__steps" aria-labelledby="export-dialog-steps-title">
         <h3 id="export-dialog-steps-title">{{ TEXT.exportDialog.stepsTitle }}</h3>
         <ol>
@@ -194,18 +209,6 @@ function keysOf(binding: Binding): string {
     </template>
 
     <form method="dialog" class="export-dialog__actions">
-      <button
-        v-if="screen === 'ready'"
-        type="button"
-        @click="
-          workspace.downloadExport({
-            characters: backupChangedOnly ? 'changed' : 'all',
-            userDat: backupUserDat,
-          })
-        "
-      >
-        {{ TEXT.exportDialog.download }}
-      </button>
       <button>{{ TEXT.exportDialog.close }}</button>
     </form>
   </dialog>

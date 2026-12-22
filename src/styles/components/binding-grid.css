@@ -108,6 +108,7 @@
 .binding-grid__corner {
   position: sticky;
   left: 0;
+  z-index: 1;
 }
 
 .binding-grid__character,
@@ -212,7 +213,7 @@
  * 新しいキャラの見出し(D-024)。背景は変更済みと選択の表示に使っているので、重ならないよう上端の内側の線で示す。
  */
 .binding-grid__character[data-new='true'] {
-  box-shadow: inset 0 3px 0 var(--sys-color-new);
+  box-shadow: inset 0 2px 0 var(--sys-color-new);
 }
 
 /*
@@ -283,4 +284,8 @@
   border: 1px solid var(--sys-color-outline);
   background-color: var(--sys-color-ghost);
   pointer-events: none;
+}
+
+.binding-grid__error {
+  font-size: var(--font-size-s);
 }

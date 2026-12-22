@@ -1,9 +1,8 @@
 /* EmulatorPane.vue。表の右に、上から下までの高さで置く。ログだけをスクロールさせる */
 .emulator-pane {
   display: grid;
-  grid-template-columns: subgrid;
+  /* 行だけを表の部品の行に揃える。列も subgrid にすると、その向きの width が効かなくなる */
   grid-template-rows: subgrid;
-  flex-direction: column;
   gap: 0;
   width: 20rem;
   min-height: 0;
@@ -36,12 +35,6 @@
   align-items: center;
   justify-content: space-between;
   grid-row: 1 / 2;
-  grid-column: 2;
-}
-
-.emulator-pane__title {
-  margin: 0.3em 0;
-  font-size: 1.2rem;
 }
 
 .emulator-pane__actions {
@@ -49,13 +42,11 @@
   align-items: center;
   gap: 0.5rem;
   grid-row: 2 / 3;
-  grid-column: 2;
 }
 
 /* 新しいものを DOM の先頭に置き、column-reverse で下に出す。スクロールが下端に張り付く(StatusLog.vue と同じ) */
 .emulator-pane__log {
   grid-row: 3 / 5;
-  grid-column: 2;
   display: flex;
   flex: 1;
   flex-direction: column-reverse;

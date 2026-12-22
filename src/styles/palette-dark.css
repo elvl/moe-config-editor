@@ -26,7 +26,7 @@
   /* primary の上に置く文字 */
   --sys-color-on-primary: #ffffff;
   /* primary を暗くした面。選択が一部にかかっていることや、フォーカスを示す */
-  --sys-color-primary-container: rgb(10 20 26);
+  --sys-color-primary-container: rgb(10 22 29);
 
   /* メニューの項目などにマウスを乗せたとき */
   --sys-color-hover: rgb(from var(--sys-color-primary) r g b / 15%);
@@ -46,9 +46,9 @@
 
   /* 注意を引きたいもの(重複キー。表示は作業者が直す予定) */
   --sys-color-warning-container: #ffd8cc;
-  --sys-color-error: #b3261e;
+  --sys-color-error: rgb(255 0 85);
 
-  /* 浮いた面(メニュー、プルダウン、読み込みの画面、ショトカの窓) */
+  /* 浮いた面(メニュー、プルダウン、読み込みの画面) */
   --elevated-bg: rgba(30 30 45 / 80%);
   --elevated-shadow:
     0 1.5rem 2rem -2rem rgb(from var(--sys-color-sunken) r g b / 50%),
@@ -64,5 +64,6 @@
   --font-size-m: 0.875rem /* 14px */;
   --font-size-keycap: 0.9375rem; /* 15px */
   --font-size-l: 1rem; /* 16px */
+  --font-size-xl: 1.2rem; /* 19.2px */
   --font-weight: 400;
 }

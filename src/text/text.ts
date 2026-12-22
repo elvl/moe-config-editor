@@ -17,7 +17,7 @@ export const TEXT = {
     title: 'MoE Keymap Editor',
   },
 
-  // 押すとすぐ終わる操作の帯。キーテストの間は、この帯の代わりにテスト中の知らせを出す
+  // 押すとすぐ終わる操作のツールバー。キーテストの間は、ツールバーの代わりにテスト中の文を出す
   toolbar: {
     label: 'Menu',
     undo: 'Undo',
@@ -26,7 +26,7 @@ export const TEXT = {
     removeColumns: 'Delete',
   },
 
-  // 操作の帯と同じ行の右に置く、表の見せ方の切り替え
+  // ツールバーの右に置く切り替えボタン
   viewToggles: {
     label: 'View',
     // 選んでいるキャラの重複キーの数。キャラを選んでいなければ null
@@ -36,7 +36,7 @@ export const TEXT = {
     aliases: 'Alias',
   },
 
-  // 画面の右上の、モードの切り替え
+  // 画面の右上のモードの切り替え
   modeSwitches: {
     label: 'Mode',
     startTest: 'Key Test',
@@ -47,9 +47,9 @@ export const TEXT = {
     darkTheme: 'Dark Mode',
   },
 
-  // キーテストの間、操作の帯の代わりに出す知らせ
+  // キーテストの間ツールバーの代わりに出す文
   testStatus: {
-    testing: (name: string) => `${name}のテスト中：入力はシミュレーションに送られます。Esc で終了`,
+    testing: (name: string) => `${name} のテスト中: 入力はシミュレーションに送られます。Esc で終了`,
     noTarget: '設定を選んでください',
   },
 
@@ -69,7 +69,7 @@ export const TEXT = {
     close: 'Close',
   },
 
-  // 読み込みの画面と、書き出しの前の読み直しで共通の、userdata の落とし先
+  // 読み込みの画面と書き出しの前の読み直しで共通の userdata のドロップゾーン
   userdataDropZone: {
     label: 'userdata のドロップゾーン',
     loading: '読み込み中…',
@@ -83,12 +83,12 @@ export const TEXT = {
     open: 'Export',
     title: 'Export userdata',
     summary: (count: number) =>
-      `変更があった ${count} キャラの keyconfig.ini を、ZIP にしてダウンロードします。`,
+      `変更があった ${count} キャラの設定ファイルとバックアップを ZIP にまとめてダウンロードします。`,
     characters: '変更があったキャラ',
     // 最後の読み込みから時間がたっていたら、書き出す前に聞く(D-045)
     askRecheck: (minutes: number) => `前回の userdata の読み込みは ${minutes} 分前です。`,
     askRecheckHint: '編集中に MoE 内で設定を更新していた場合、変更が前後する可能性があります。',
-    recheck: '編集中に MoE クライアントによる更新があったかを確かめる',
+    recheck: '元の設定ファイルに変更があったかを確かめる',
     skipRecheck: 'このまま書き出す',
     recheckGuide: [
       [code('userdata'), ' フォルダをここにドロップしてください。'],
@@ -104,15 +104,15 @@ export const TEXT = {
     useTool: 'Keymap Editor の値を使う',
     useGame: 'MoE 側の値を使う',
     updated: (names: string) => `MoE での変更を取り込みました (${names})。`,
-    noUpdates: 'MoE 側での更新は見つかりませんでした。',
+    noUpdates: 'MoE 側での変更は見つかりませんでした。',
     // time は時:分
     backupTime: (time: string, minutes: number) =>
       `バックアップは ${time} (${minutes} 分前) に読み込んだ時点のものです。`,
     backupOnly:
       'まだ何も編集されていません。必要であれば、全キャラクターのバックアップを作成できます。',
-    backupChangedOnly: 'バックアップは編集したキャラのみ',
+    backupChangedOnly: 'バックアップには編集したキャラのみ入れる',
     backupUserDat: 'バックアップに  user.dat も入れる',
-    stepsTitle: '設定の反映',
+    stepsTitle: '設定を反映するには',
     steps: [
       [
         'MoE クライアントによるログアウト時の上書きを回避するため、前もってログアウトしておきます。',
@@ -121,7 +121,7 @@ export const TEXT = {
       ['展開してできた ', code('userdata'), ' を、元の ', code('userdata'), ' に上書きします。'],
     ] satisfies readonly RichText[],
     restoreStep: [
-      'バックアップを適用するときは、ZIP を展開してできた ',
+      'バックアップを適用するときは ',
       code('backup\\<日時>'),
       ' フォルダの中の ',
       code('userdata'),
@@ -129,7 +129,7 @@ export const TEXT = {
       code('userdata'),
       ' に上書きします。',
     ] satisfies RichText,
-    download: 'ダウンロード',
+    download: `ダウンロード`,
     close: 'Close',
   },
 
@@ -219,10 +219,10 @@ export const TEXT = {
   keyAlias: {
     table: 'Key Alias',
     guide: [
+      ['キー名に別名やアイコンを割り当てます。'],
       [
-        'キーのエイリアスを設定すると、ツールバーの右の [キー名 | エイリアス] で [エイリアス] を選んでいるとき、キーを異なる名前・アイコンで表示できます。',
+        'キーの枠をクリックしてキーボードやマウスで入力すると、そのキーを記録します。右のプルダウンメニューから割り当てたいアイコンを選択します。',
       ],
-      ['キーの枠をクリックしてキーボードやマウスで入力すると、そのキーを記録します。'],
       [
         'この機能は多ボタンマウスを使っている場合に特におすすめです。設定前にマウスのプロファイルの自動切り替えを一時的に停止して、手動で MoE 用のプロファイルを選択しておくと良いでしょう。',
       ],

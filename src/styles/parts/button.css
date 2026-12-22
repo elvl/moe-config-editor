@@ -59,11 +59,13 @@
       }
 
       &:active,
+      &.view-toggles__duplicates[aria-pressed='true'],
       &[data-testing='true'] {
         background-size: 100% 1px;
         background-image: var(--neon-l);
       }
 
+      &.view-toggles__duplicates[aria-pressed='true'],
       &[data-testing='true'] {
         animation-duration: 0.05s;
         animation-name: glitch;
@@ -174,7 +176,7 @@ input[type='text'] {
 
   & button {
     padding-inline: 0.6rem;
-    border-width: 0 1px 1px 1px !important;
+    border-width: 0 1px 1px 1px;
     border-radius: 0;
 
     &:first-of-type {
@@ -210,4 +212,17 @@ input[type='text'] {
 .view-toggles__key-display button[aria-pressed='false'] {
   color: rgb(from var(--sys-color-on-surface) r g b / 40%);
   background-color: rgb(from var(--sys-color-sunken) r g b / 5%);
+}
+
+label:has([type='checkbox']) {
+  display: block;
+  padding-left: 1rem;
+}
+
+[type='checkbox'] {
+  accent-color: rgb(from var(--sys-color-on-header) r g b / 100%);
+  transform: scale(1.1);
+  transform-origin: center center;
+  vertical-align: middle;
+  margin-right: 0.5rem;
 }

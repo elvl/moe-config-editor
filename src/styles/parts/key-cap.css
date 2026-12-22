@@ -83,3 +83,7 @@
     box-shadow: 0 -10px 0 -2px var(--sys-color-highlight);
   }
 }
+
+.key-slot[data-duplicate='true'] .key-cap {
+  border-color: rgb(from var(--sys-color-error) r g b / 60%);
+}

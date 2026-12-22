@@ -1,0 +1,50 @@
+/* ExportDialog.vue 
+dialog 共通の見た目は LoadDialog の方にある */
+
+.export-dialog__characters {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  list-style-type: none;
+  color: var(--sys-color-on-header);
+  background-color: var(--sys-color-sunken);
+  border-radius: var(--sunken-border-radius);
+  padding: 0.5rem;
+}
+
+.export-dialog__server {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  width: calc(100% - 5rem);
+  list-style-type: none;
+  color: rgb(from var(--sys-color-on-surface) r g b / 70%);
+  font-size: var(--font-size-ms);
+}
+
+.export-dialog__conflicts {
+  margin: 1rem 0;
+  font-size: var(--font-size-ms);
+  border-collapse: collapse;
+  color: rgb(from var(--sys-color-on-surface) r g b / 70%);
+
+  th {
+    font-weight: var(--font-weight);
+  }
+
+  th,
+  td {
+    border: 1px solid rgb(from var(--sys-color-on-sunken) r g b / 50%);
+    border-width: 0 1px 1px 0;
+    padding: 0.2rem 0.5rem;
+  }
+
+  tr:last-of-type td {
+    border-bottom-width: 0;
+  }
+
+  th:last-of-type,
+  td:last-of-type {
+    border-right-width: 0;
+  }
+}
