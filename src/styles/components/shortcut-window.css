@@ -144,7 +144,7 @@
 }
 
 .shortcut-window__slot[data-pressed='true'] {
-  color: var(--sys-color-on-primary);
+  color: var(--sys-color-on-highlight);
   background-size: 32px 32px;
   background-image: linear-gradient(to top, var(--sys-color-highlight));
   transition:

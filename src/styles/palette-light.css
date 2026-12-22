@@ -1,40 +1,43 @@
 /*
- * ライトの色(D-041)。<html data-theme="light"> のときに、palette-dark.css(ダーク)の値を差し替える。
+ * ライトの色(D-041、D-052)。<html data-theme="light"> のときに、palette-dark.css(ダーク)の値を差し替える。
  * palette-dark.css と同じ変数だけを書き、ライトにしかない変数は作らない。
- * primary などから計算している変数(hover、mute、ghost、影)は、元の色を変えれば palette-dark.css の式のままついてくる。
- * 色は、最初に作ったスプレッドシート風の色を元にしている
+ * primary などから計算している変数(hover、選択の塗り、ghost)は、元の色を変えれば palette-dark.css の式のままついてくる。
+ * うすい生成りの面に、グレーを主役、オレンジを差し色にする
  */
 :root[data-theme='light'] {
   color-scheme: light;
 
   /* 面と文字 */
-  --sys-color-surface: #ffffff;
-  --sys-color-on-surface: #1f1f1f;
-  --sys-color-surface-variant: #eef0f3;
-  --sys-color-outline: #c4c7cc;
+  --sys-color-surface: rgb(235 235 223);
+  --sys-color-on-surface: rgb(48 52 50);
+  --sys-color-surface-variant: rgb(222 222 207);
+  --sys-color-outline: rgb(206 206 189);
 
   /* 見出し(表の見出し、開いているタブ、ページの見出し) */
-  --sys-color-header: var(--sys-color-surface-variant);
-  --sys-color-on-header: #3c4043;
+  --sys-color-on-header: rgb(78 82 74);
 
   /*
    * 沈んだ面(キーキャップ、ショトカのスロット)。部品の CSS が透明度を付け替えて使い、
-   * スロットでは不透明で塗るので、元の色は明るい灰色にする
+   * スロットでは不透明で塗るので、元の色は面より一段暗い生成りにする
    */
-  --sys-color-sunken: rgb(200 205 215 / 60%);
-  --sys-color-on-sunken: #1f1f1f;
-  --sys-color-mute: #3c4043;
+  --sys-color-sunken: rgb(192 192 172 / 45%);
+  --sys-color-on-sunken: rgb(62 64 56);
+  --sys-color-mute: rgb(108 106 96);
 
-  --sys-color-primary: #2f6fde;
-  --sys-color-on-primary: #ffffff;
-  --sys-color-primary-container: #d6e3ff;
+  --sys-color-primary: rgb(88 92 96);
+  --sys-color-on-primary: rgb(255 255 250);
+  --sys-color-primary-container: rgb(203 204 195);
 
-  /* 目立たせる色。白い面の上で見えるよう、ダークより暗くする */
-  --sys-color-highlight: #1e8e3e;
+  --sys-color-highlight: rgb(236 112 44);
+  /* 明るいオレンジの上でも読めるよう、文字は暗くする */
+  --sys-color-on-highlight: var(--sys-color-on-surface);
+  /* マクロの引数の文字にも使うので、読めるよう highlight より濃くする */
+  --sys-color-new: rgb(184 72 14);
 
-  --sys-color-warning-container: #ffd8cc;
-  --sys-color-error: #b3261e;
+  --sys-color-error: rgb(190 30 50);
 
-  /* 浮いた面(メニュー、プルダウン、読み込みの画面、ショトカの窓) */
-  --elevated-bg: rgb(255 255 255 / 85%);
+  /* 浮いた面(メニュー、プルダウン、読み込みの画面) */
+  --elevated-bg: rgb(244 244 234 / 88%);
+  --elevated-shadow:
+    0 1.5rem 2rem -2rem rgb(70 70 50 / 40%), 0.3rem 0.5rem 1rem -0.7rem rgb(70 70 50 / 40%);
 }

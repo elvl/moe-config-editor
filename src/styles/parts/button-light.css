@@ -1,0 +1,64 @@
+/*
+ * ライトのときの、ボタンと入力欄の動き(D-052)。button.css のネオンは明るい面では光って見えないので、
+ * 乗せると左から下線が伸び、押している間とオンの間は主役の色で塗る動きに差し替える
+ */
+:root[data-theme='light'] {
+  &
+    button:not(
+      .key-slot,
+      .popup-menu__item,
+      [class^='shortcut-window__'],
+      .tab-bar button,
+      [disabled]
+    ),
+  & :where(input[type='text']):not([disabled]) {
+    background-image: linear-gradient(var(--sys-color-highlight), var(--sys-color-highlight));
+    background-position: left bottom;
+    background-size: 0 2px;
+
+    &:hover,
+    &:focus-visible {
+      background-size: 100% 2px;
+    }
+  }
+
+  &
+    button:not(
+      .key-slot,
+      .popup-menu__item,
+      [class^='shortcut-window__'],
+      .tab-bar button,
+      [disabled]
+    ) {
+    &:active,
+    &.view-toggles__duplicates[aria-pressed='true'],
+    &[data-testing='true'] {
+      color: var(--sys-color-on-primary);
+      background-color: var(--sys-color-primary);
+      background-size: 100% 3px;
+    }
+
+    &.view-toggles__duplicates[aria-pressed='true'] {
+      animation: none;
+    }
+
+    /* テスト中は、下線がゆっくり伸び縮みする */
+    &[data-testing='true'] {
+      background-position: center bottom;
+      animation: underline-breathe 1.2s ease-in-out infinite alternate;
+
+      @media (prefers-reduced-motion: reduce) {
+        animation: none;
+      }
+    }
+  }
+}
+
+@keyframes underline-breathe {
+  from {
+    background-size: 20% 3px;
+  }
+  to {
+    background-size: 100% 3px;
+  }
+}

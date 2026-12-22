@@ -125,7 +125,7 @@ src/styles/
   palette-dark.css   @layer palette     使っている色と、形の値(角丸、影)。ダーク。色の生の値はここと palette-light.css にだけ書く
   palette-light.css  @layer palette     ライトのときに palette-dark.css の値を差し替える(D-041)
   base.css           @layer base        リセット、フォント、body、見出し、code
-  parts/             @layer components  複数の画面で同じ見た目の部品(sheet、popup、button、key-cap、mouse-icon)
+  parts/             @layer components  複数の画面で同じ見た目の部品(sheet、popup、button、key-cap、mouse-icon)。button-light.css はライトのときのボタンの動き(D-052)
   components/        @layer components  画面ごとの配置と、その画面だけの状態。ファイル名はコンポーネントに揃える
 ```
 

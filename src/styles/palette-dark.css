@@ -39,6 +39,8 @@
 
   /* 目立たせる色。入力待ちのカーソル、変更済みの印、新しいキャラの印、マクロの引数 */
   --sys-color-highlight: rgb(25 255 155);
+  /* highlight の上に置く文字 */
+  --sys-color-on-highlight: #ffffff;
   /* 読み込んだときから変えたもの */
   --sys-color-changed: var(--sys-color-highlight);
   /* 今回初めて現れたもの(新しいキャラ) */

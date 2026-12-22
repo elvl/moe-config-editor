@@ -17,6 +17,7 @@
 @import './parts/sheet.css' layer(components);
 @import './parts/popup.css' layer(components);
 @import './parts/button.css' layer(components);
+@import './parts/button-light.css' layer(components);
 @import './parts/key-cap.css' layer(components);
 @import './parts/mouse-icon.css' layer(components);
 @import './parts/prose.css' layer(components);
