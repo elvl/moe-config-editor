@@ -132,13 +132,26 @@ export function useGridInteraction(
 
   // 別の userdata を読み込んだときと、開いているタブやその並びが変わったときは、
   // 選択が指していた列が別のキャラになるので選択を解く。割り当ての編集では列は変わらないので解かない。
+  // 見る値を1つの配列にまとめて返すと、編集のたびに新しい配列になって「変わった」とみなされるので、1つずつ渡す。
   // 並びを変えたその場で解く(sync)。列を並べ替えた処理が、その後で動かした先の列を選び直せるようにするため
   watch(
-    () => [workspace.state.baseline, workspace.activeTab?.columns],
+    [() => workspace.state.baseline, () => workspace.activeTab?.columns],
     () => {
       mode.value = { kind: 'idle' }
     },
     { flush: 'sync' },
+  )
+
+  // キーキャップを押すとそのボタンにフォーカスが移り、編集でボタンが消えると、フォーカスも表の外に落ちて
+  // 矢印キーが効かなくなる。描き直す前に、消えない表そのものへフォーカスを移しておく(D-051)
+  watch(
+    () => workspace.columns,
+    () => {
+      const slot = document.activeElement?.closest('[data-slot]')
+      if (!slot || !scroller.value?.contains(slot)) return
+      slot.closest('table')?.focus({ preventScroll: true })
+    },
+    { flush: 'pre' },
   )
 
   function columnAt(column: number) {

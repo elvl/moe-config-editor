@@ -250,6 +250,51 @@ test.describe('キーボードでの操作', () => {
     await expect(cellOf(page, '後退', 2)).toHaveText('QX')
   })
 
+  // 編集するとセルのキーキャップが作り直されるので、選択とフォーカスの両方が残り、続けて矢印キーで動けること
+  test.describe('キーを入力した後も選択が残り、続けて矢印キーと Enter で次のセルに入力できる', () => {
+    async function expectNextCellCapturable(page: Page) {
+      await expect(cellOf(page, '後退', 1)).toHaveAttribute('aria-selected', 'true')
+      await page.keyboard.press('ArrowRight')
+      await expect(selectedCells(page)).toHaveCount(1)
+      await page.keyboard.press('Enter')
+      await expect(slotIn(cellOf(page, '後退', 2), 'x').first()).toHaveAttribute(
+        'data-state',
+        'capturing',
+      )
+    }
+
+    test('キーキャップをクリックして入力した後', async ({ page }) => {
+      await slotIn(cellOf(page, '後退', 1), 'b').click()
+      await page.keyboard.press('q')
+      await expect(cellOf(page, '後退', 1)).toHaveText('Q')
+      await expectNextCellCapturable(page)
+    })
+
+    test('Enter から入力した後', async ({ page }) => {
+      await clickBlank(page, cellOf(page, '後退', 1))
+      await page.keyboard.press('Enter')
+      await page.keyboard.press('q')
+      await expect(cellOf(page, '後退', 1)).toHaveText('Q')
+      await expectNextCellCapturable(page)
+    })
+
+    test('Esc で枠を空きにした後', async ({ page }) => {
+      // 1つ目の枠を空きにすると、フォーカスのある末尾の空きのキーキャップが消える
+      await cellOf(page, '後退', 1).getByRole('button').last().click({ button: 'right' })
+      await page.keyboard.press('Enter')
+      await page.keyboard.press('Escape')
+      await expect(cellOf(page, '後退', 1)).toHaveText('')
+      await expectNextCellCapturable(page)
+    })
+
+    test('キーキャップの上で右クリックして選び、Delete でクリアした後', async ({ page }) => {
+      await cellOf(page, '後退', 1).getByRole('button').last().click({ button: 'right' })
+      await page.keyboard.press('Delete')
+      await expect(cellOf(page, '後退', 1)).toHaveText('')
+      await expectNextCellCapturable(page)
+    })
+  })
+
   test('Delete で選択範囲をクリアし、Ctrl+Z で戻し、Ctrl+Y でやり直す', async ({ page }) => {
     await page.getByRole('rowheader', { name: 'ジャンプ', exact: true }).click()
     await page.keyboard.press('Delete')
