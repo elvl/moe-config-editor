@@ -53,6 +53,7 @@ import {
 import {
   assignSlot as assignKeyconfigSlot,
   parseKeyconfig,
+  blankKeyconfig,
   readBindings,
   serializeKeyconfig,
   setBinding,
@@ -78,12 +79,13 @@ import {
 import { useStatusLogStore } from '@/stores/status-log'
 import { TEXT } from '@/text/text'
 
-type FileReadError = { kind: 'missing' } | { kind: 'unreadable'; message: string }
+type UnreadableError = { kind: 'unreadable'; message: string }
 
-export type LoadError = KeyconfigParseError | FileReadError
+// keyconfig.ini がないのは失敗ではなく、すべて空きとして始める(D-050)
+export type LoadError = KeyconfigParseError | UnreadableError
 
 // マクロ(user.dat)を読めなかった理由。読めなくても、キー設定の編集はできる
-export type MacroLoadError = UserDatParseError | FileReadError
+export type MacroLoadError = UserDatParseError | UnreadableError | { kind: 'missing' }
 
 // 読み込んだときのファイルのバイト列と更新日時(ミリ秒)。バックアップにそのまま入れ、ディスクの最新と比べる(D-045)
 export type OriginalFile = { bytes: Uint8Array; modifiedAt: number }
@@ -171,7 +173,7 @@ export type BindingChange = { columnId: ColumnId; actionId: ActionId; binding: B
 export type SlotAddress = { columnId: ColumnId; actionId: ActionId; slot: SlotIndex }
 
 // 表の1列。id は列の ID(実在のキャラはフォルダ名)。
-// ok: 読み込めた実在のキャラ。ファイルに行がない機能は bindings に含まれない。
+// ok: 読み込めた実在のキャラ。bindings にない機能(ファイルに行がない機能)は空き。
 //   changedActions は、読み込んだときと割り当てが違う機能(保存せず、比べて求める)
 // error: 読み込めなかった実在のキャラ
 // sandbox: サンドボックスの架空のキャラ。bindings にない機能は空き。書き出さないので、変更済みかどうかは持たない
@@ -193,8 +195,7 @@ function changedActionsOf(
   // 編集で行が消えることはないので、編集後の側から比べれば足りる
   const changed = new Set<ActionId>()
   for (const [actionId, binding] of bindings) {
-    const original = baseline.get(actionId)
-    if (!original || !sameBinding(binding, original)) changed.add(actionId)
+    if (!sameBinding(binding, baseline.get(actionId) ?? EMPTY_BINDING)) changed.add(actionId)
   }
   return changed
 }
@@ -263,16 +264,18 @@ function keyconfigsOf(characters: readonly LoadedCharacter[]): ReadonlyMap<Colum
   )
 }
 
-// 読めたファイルを parse に渡す。読めなかったことは、parse の失敗と同じ形で返す
-function parsedFile<T, E>(
+// 読めたファイルを parse に渡す。読めなかったことは、parse の失敗と同じ形で返す。
+// ファイルがないときの扱いはファイルによって違うので、whenMissing で受け取る
+function parsedFile<T, E, M>(
   read: FileRead,
   parse: (bytes: Uint8Array) => Result<T, E>,
-): Result<T, E | FileReadError> {
+  whenMissing: Result<T, M>,
+): Result<T, E | M | UnreadableError> {
   switch (read.kind) {
     case 'found':
       return parse(read.bytes)
     case 'missing':
-      return { ok: false, error: { kind: 'missing' } }
+      return whenMissing
     case 'unreadable':
       return { ok: false, error: { kind: 'unreadable', message: read.message } }
   }
@@ -316,8 +319,8 @@ async function readCharacters(source: UserdataSource): Promise<LoadedCharacter[]
       ])
       return {
         character,
-        keyconfig: parsedFile(keyconfig, parseKeyconfig),
-        macros: parsedFile(userDat, parseUserDat),
+        keyconfig: parsedFile(keyconfig, parseKeyconfig, { ok: true, value: blankKeyconfig() }),
+        macros: parsedFile(userDat, parseUserDat, { ok: false, error: { kind: 'missing' } }),
         originals: {
           ...(keyconfig.kind === 'found' && { [KEYCONFIG_FILE_NAME]: originalOf(keyconfig) }),
           ...(userDat.kind === 'found' && { [USER_DAT_FILE_NAME]: originalOf(userDat) }),
@@ -447,6 +450,17 @@ export const useWorkspaceStore = defineStore('workspace', () => {
         ? TEXT.statusLog.loaded(present.length)
         : TEXT.statusLog.loadedWithNew(present.length, present.length - added.length, added.length),
     )
+    // 置き忘れなどの人為的なミスで、空きに見えるのはファイルがないからだと気づけるように知らせる(D-050)。
+    // 読めなかったファイルは keyconfig が失敗になっているので、ここには入らない
+    const withoutKeyconfig = baseline
+      .flatMap(({ character, keyconfig, originals }) =>
+        keyconfig.ok && !originals[KEYCONFIG_FILE_NAME] ? [character] : [],
+      )
+      .toSorted(compareCharacters)
+    if (withoutKeyconfig.length > 0) {
+      const names = withoutKeyconfig.map(({ name }) => name).join('、')
+      statusLog.post('info', TEXT.statusLog.keyconfigMissing(withoutKeyconfig.length, names))
+    }
     // マクロはエミュレーターでしか使わないので、読めなくても読み込みは失敗にせず、知らせるだけにする
     const withoutMacros = baseline
       .flatMap(({ character, macros }) => (macros.ok ? [] : [character]))

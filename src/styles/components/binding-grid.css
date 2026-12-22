@@ -147,11 +147,6 @@
   color: var(--sys-color-error);
 }
 
-/* 古い形式のファイルなどで、機能の行がファイルにないセル */
-.binding-grid__cell[data-state='absent'] {
-  color: var(--sys-color-outline);
-}
-
 /*
  * 選択中のセル。塗りは背景色(変更済みの色)の上に重ねて、両方を見せる。
  * 塗りも外周の枠も、レイアウトに影響しない描き方(background-image と box-shadow)にする。

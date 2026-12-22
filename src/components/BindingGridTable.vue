@@ -47,8 +47,6 @@ function onNameKeydown(event: KeyboardEvent) {
 
 function errorMessage(error: LoadError): string {
   switch (error.kind) {
-    case 'missing':
-      return TEXT.grid.keyconfigMissing
     case 'unreadable':
       return TEXT.grid.keyconfigUnreadable(error.message)
     case 'missing-header':

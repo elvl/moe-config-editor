@@ -16,7 +16,6 @@ export type SlotButton = { slot: SlotIndex; key: Key | null }
 
 export type GridCell =
   | { kind: 'keys'; columnId: ColumnId; slots: SlotButton[]; changed: boolean }
-  | { kind: 'absent'; columnId: ColumnId; slots: SlotButton[] }
   | { kind: 'error'; columnId: ColumnId }
 
 export type GridRow = { action: ActionDefinition; cells: GridCell[] }
@@ -33,28 +32,13 @@ function slotsOf(binding: Binding): SlotButton[] {
 // 空きのキーキャップは、空いている枠のうち最初のものに対応する(D-016)
 function cellOf(column: CharacterColumn, actionId: ActionId): GridCell {
   const columnId = column.id
-  switch (column.kind) {
-    case 'error':
-      return { kind: 'error', columnId }
-    case 'sandbox':
-      // 架空のキャラにはファイルがないので、行のない機能も「ファイルにない」ではなく空きとして見せる
-      return {
-        kind: 'keys',
-        columnId,
-        slots: slotsOf(column.bindings.get(actionId) ?? EMPTY_BINDING),
-        changed: false,
-      }
-    case 'ok': {
-      const binding = column.bindings.get(actionId)
-      // 行がない機能は、どの枠も空いている
-      if (!binding) return { kind: 'absent', columnId, slots: [{ slot: 0, key: null }] }
-      return {
-        kind: 'keys',
-        columnId,
-        slots: slotsOf(binding),
-        changed: column.changedActions.has(actionId),
-      }
-    }
+  if (column.kind === 'error') return { kind: 'error', columnId }
+  return {
+    kind: 'keys',
+    columnId,
+    // 古い形式のファイルに行がない機能も、架空のキャラと同じく空きとして見せる(D-050)
+    slots: slotsOf(column.bindings.get(actionId) ?? EMPTY_BINDING),
+    changed: column.kind === 'ok' && column.changedActions.has(actionId),
   }
 }
 

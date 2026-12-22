@@ -1,4 +1,4 @@
-import { isActionId, type ActionId } from '@/domain/actions'
+import { ACTIONS, isActionId, type ActionId } from '@/domain/actions'
 import {
   EMPTY_BINDING,
   sameBinding,
@@ -82,6 +82,24 @@ export function parseKeyconfig(bytes: Uint8Array): Result<Keyconfig, KeyconfigPa
   return { ok: true, value: { lines } }
 }
 
+// すべての機能が空きのファイル。keyconfig.ini がないキャラの、編集の始まりにする(D-050)。
+// 編集した機能の行だけを書くと、ゲームが残りを既定値で埋めて、表に見えていた空きと食い違う。
+// 行の順番はゲームが気にしないので(docs/file-formats.md)、定義表の順のまま並べる
+export function blankKeyconfig(): Keyconfig {
+  return {
+    lines: [
+      { kind: 'other', text: HEADER, lineBreak: LINE_BREAK },
+      ...ACTIONS.map(({ id }) => ({
+        kind: 'binding' as const,
+        actionId: id,
+        binding: EMPTY_BINDING,
+        lineBreak: LINE_BREAK,
+      })),
+      { kind: 'other', text: '', lineBreak: '' },
+    ],
+  }
+}
+
 export function serializeKeyconfig(keyconfig: Keyconfig): Uint8Array {
   const content = keyconfig.lines
     .map((line) => {
@@ -96,7 +114,7 @@ export function serializeKeyconfig(keyconfig: Keyconfig): Uint8Array {
   return Uint8Array.from(content, (char) => char.charCodeAt(0))
 }
 
-// 機能ごとのキー。ファイルに行がない機能(古い形式のファイルなど)は含まない。
+// 機能ごとのキー。ファイルに行がない機能(古い形式のファイルなど)は含まない。使う側は空きとみなす(D-050)。
 // 知らない機能IDの行は、行としては保持するが、ここには出さない
 export function readBindings(keyconfig: Keyconfig): ReadonlyMap<ActionId, Binding> {
   const bindings = new Map<ActionId, Binding>()

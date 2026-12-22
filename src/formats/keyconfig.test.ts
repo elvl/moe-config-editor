@@ -1,8 +1,10 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, test } from 'vitest'
+import { ACTIONS } from '@/domain/actions'
 import {
   assignSlot,
+  blankKeyconfig,
   setBinding,
   parseKeyconfig,
   readBindings,
@@ -161,6 +163,22 @@ describe('keyconfig.ini の枠の書き換え', () => {
     // 空きの行を足すと、ゲームが次のログインで既定値を入れなくなる
     const original = bytesOf('[GameKeyMap]\r\njump=SPACE|NONE|NONE\r\n')
     expect(serializeKeyconfig(assignSlot(parsed(original), 'music1', 0, null))).toEqual(original)
+  })
+})
+
+describe('まっさらな keyconfig.ini', () => {
+  test('すべての機能の行を空きで持ち、ゲームのファイルと同じ書式で書き出す', () => {
+    const lines = text(blankKeyconfig()).split('\r\n')
+    expect(lines).toEqual(['[GameKeyMap]', ...ACTIONS.map(({ id }) => `${id}=NONE|NONE|NONE`), ''])
+  })
+
+  test('機能の集合は、今の形式の実際のファイルと同じ', () => {
+    const ids = (keyconfig: Keyconfig) => [...readBindings(keyconfig).keys()].toSorted()
+    expect(ids(blankKeyconfig())).toEqual(ids(parsed(fixture('PEARL_L.lewellyn_'))))
+  })
+
+  test('書き出したものを解析すると、同じ内容に戻る', () => {
+    expect(parsed(serializeKeyconfig(blankKeyconfig()))).toEqual(blankKeyconfig())
   })
 })
 

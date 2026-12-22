@@ -112,21 +112,30 @@ test('解析できないファイルがあっても全体は止めず、その�
   await dropFolder(await openLoader(page), 'userdata', {
     ...fixtureUserdata(),
     'PEARL_B.roken_/keyconfig.ini': textBytes('壊れたファイル'),
-    'PEARL_N.okeyconfig_/user.dat': textBytes(''),
   })
   await expect(page.getByRole('columnheader', { name: /Broken/ })).toContainText(
     TEXT.grid.keyconfigMalformed,
   )
-  await expect(page.getByRole('columnheader', { name: /Nokeyconfig/ })).toContainText(
-    TEXT.grid.keyconfigMissing,
-  )
   await expect(page.getByRole('columnheader', { name: /Llewellyn/ })).not.toHaveText(/keyconfig/)
 })
 
-test('古い形式のファイルで、行のない機能は空きと区別して示す', async ({ page }) => {
+test('古い形式のファイルで、行のない機能は空きと同じに見せる', async ({ page }) => {
   await dropFolder(await openLoader(page), 'userdata', fixtureUserdata())
   // Zeephyr は12番目のキャラで、古い形式にはショートカット2 がない
-  await expect(cellOf(page, 'ショートカット2 1', 11).getByTitle(TEXT.grid.absentHint)).toBeVisible()
+  const cell = cellOf(page, 'ショートカット2 1', 11)
+  await expect(cell.getByRole('button', { name: TEXT.grid.emptySlot, exact: true })).toBeVisible()
+  await expect(cell).toHaveText('')
+})
+
+test('keyconfig.ini がないキャラは、空きの枠で始まり、キーを入れられる', async ({ page }) => {
+  await dropFolder(await openLoader(page), 'userdata', {
+    'PEARL_N.okeyconfig_/user.dat': textBytes(''),
+  })
+  const cell = cellOf(page, 'ジャンプ', 0)
+  await cell.getByRole('button', { name: TEXT.grid.emptySlot, exact: true }).click()
+  await page.keyboard.press('q')
+  await expect(cell).toHaveText('Q')
+  await expect(page.getByText(TEXT.statusLog.keyconfigMissing(1, 'Nokeyconfig'))).toBeVisible()
 })
 
 test('フォルダではないものを落とすと、読み込まずに案内する', async ({ page }) => {

@@ -71,14 +71,23 @@ describe('ディスクの最新の内容に、ツールでの編集を乗せ直�
     ])
   })
 
-  test('ゲームのファイルから行が消えた機能をツールで変えていたら、ぶつかりにし、ゲームの側は null にする', () => {
+  test('ゲームが空きの行を足しただけなら、ゲームでの変更とはみなさない', () => {
+    // 行がない機能は空きと同じ(D-050)
+    const edited = bindings([...original, ['actionscut2_1', ['1', null, null]]])
+    const latest = bindings([...original, ['actionscut2_1', [null, null, null]]])
+    const plan = planRebase(original, edited, latest)
+    expect(plan.kept).toEqual(new Map([['actionscut2_1', ['1', null, null]]]))
+    expect(plan.conflicts).toEqual([])
+  })
+
+  test('ゲームのファイルから行が消えた機能をツールで変えていたら、ゲームで空きにしたものとしてぶつかりにする', () => {
     const edited = bindings([
       ['jump', ['q', null, null]],
       ['moveforward', ['w', null, null]],
     ])
     const latest = bindings([['moveforward', ['w', null, null]]])
     expect(planRebase(original, edited, latest).conflicts).toEqual([
-      { actionId: 'jump', game: null, tool: ['q', null, null] },
+      { actionId: 'jump', game: [null, null, null], tool: ['q', null, null] },
     ])
   })
 })

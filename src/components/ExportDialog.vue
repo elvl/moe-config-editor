@@ -82,8 +82,8 @@ function characterLabel(character: Character): string {
   return `${SERVER_ABBREVIATIONS[character.server]} ${character.name}`
 }
 
-function keysOf(binding: Binding | null): string {
-  const keys = binding ? assignedSlots(binding).map(({ key }) => key) : []
+function keysOf(binding: Binding): string {
+  const keys = assignedSlots(binding).map(({ key }) => key)
   return keys.length === 0 ? TEXT.exportDialog.noKeys : keys.join(' ')
 }
 </script>

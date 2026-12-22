@@ -5,6 +5,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { ACTIONS, type ActionId } from '@/domain/actions'
 import { cellRange } from '@/domain/grid'
+import { blankKeyconfig, serializeKeyconfig } from '@/formats/keyconfig'
 import { createMemoryPreferenceStorage } from '@/io/memory-preference-storage'
 import { createMemoryUserdataSource, type MemoryUserdata } from '@/io/memory-userdata-source'
 import { useStatusLogStore } from '@/stores/status-log'
@@ -39,6 +40,14 @@ async function loaded(folders: MemoryUserdata) {
   if (store.loadStatus.kind !== 'idle')
     throw new Error(`読み込めていない: ${store.loadStatus.kind}`)
   return store
+}
+
+function okColumn(store: ReturnType<typeof useWorkspaceStore>, name: string) {
+  const column = store.columns.find(
+    (candidate) => candidate.kind === 'ok' && candidate.character.name === name,
+  )
+  if (column?.kind !== 'ok') throw new Error(`読み込めていない: ${name}`)
+  return column
 }
 
 describe('userdata の読み込み', () => {
@@ -90,7 +99,6 @@ describe('userdata の読み込み', () => {
     const store = await loaded({
       'PEARL_L.lewellyn_': fixtures()['PEARL_L.lewellyn_'] ?? {},
       'PEARL_B.roken_': brokenKeyconfig,
-      'PEARL_M.issing_': {},
     })
     expect(
       store.columns.map((column) => [
@@ -100,8 +108,20 @@ describe('userdata の読み込み', () => {
     ).toEqual([
       ['PEARL_B.roken_', 'missing-header'],
       ['PEARL_L.lewellyn_', 'ok'],
-      ['PEARL_M.issing_', 'missing'],
     ])
+  })
+
+  test('keyconfig.ini がないキャラは、すべて空きで始め、変更済みにはせず、ないことを知らせる', async () => {
+    const { 'user.dat': userDat } = fixtures()['PEARL_L.lewellyn_'] ?? {}
+    const store = await loaded({ 'PEARL_M.issing_': { 'user.dat': userDat } })
+    const missing = okColumn(store, 'Missing')
+    expect(missing.bindings.get('moveforward')).toEqual([null, null, null])
+    expect(missing.changedActions).toEqual(new Set())
+    expect(store.changedCharacters).toEqual([])
+    expect(useStatusLogStore().entries.at(-1)).toMatchObject({
+      level: 'info',
+      message: TEXT.statusLog.keyconfigMissing(1, 'Missing'),
+    })
   })
 
   test('各列は、機能ごとに割り当てたキーを持つ', async () => {
@@ -155,14 +175,6 @@ describe('枠の編集', () => {
     setActivePinia(createPinia())
   })
 
-  function okColumn(store: ReturnType<typeof useWorkspaceStore>, name: string) {
-    const column = store.columns.find(
-      (candidate) => candidate.kind === 'ok' && candidate.character.name === name,
-    )
-    if (column?.kind !== 'ok') throw new Error(`読み込めていない: ${name}`)
-    return column
-  }
-
   test('枠にキーを割り当てると、その列の割り当てが変わる', async () => {
     const store = await loaded(fixtures())
     store.assignSlot({ columnId: 'PEARL_L.lewellyn_', actionId: 'targetaction', slot: 2 }, 'a')
@@ -198,6 +210,14 @@ describe('枠の編集', () => {
     const zeephyr = okColumn(store, 'Zeephyr')
     expect(zeephyr.bindings.get('actionscut2_1')).toEqual(['q', null, null])
     expect(zeephyr.changedActions).toEqual(new Set(['actionscut2_1']))
+  })
+
+  test('ファイルに行がない機能にキーを割り当ててから空きに戻すと、変更済みではなくなる', async () => {
+    const store = await loaded(fixtures())
+    const address = { columnId: 'EMERALD_Z.eephyr_', actionId: 'actionscut2_1', slot: 0 } as const
+    store.assignSlot(address, 'q')
+    store.assignSlot(address, null)
+    expect(okColumn(store, 'Zeephyr').changedActions).toEqual(new Set())
   })
 
   test('読み込めなかったキャラの枠を書き換えようとするのはバグなので、例外にする', async () => {
@@ -324,6 +344,27 @@ describe('書き出し', () => {
     store.assignSlot({ columnId: llewellyn, actionId: 'targetaction', slot: 2 }, 'a')
     store.buildExport({ backup: keyconfigOnly, exportedAt })
     expect(store.changedCharacters.map(({ name }) => name)).toEqual(['Llewellyn'])
+  })
+})
+
+describe('keyconfig.ini がないキャラの書き出し', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+  })
+
+  test('編集したら、残りの機能も空きと書いた keyconfig.ini を入れ、バックアップには入れない', async () => {
+    const store = await loaded({ 'PEARL_M.issing_': {} })
+    store.assignSlot({ columnId: 'PEARL_M.issing_', actionId: 'jump', slot: 0 }, 'a')
+    const { bytes } = store.buildExport({
+      backup: { characters: 'changed', userDat: true },
+      exportedAt: new Date(2026, 11, 9, 15, 30, 4),
+    })
+    const files = unzipSync(bytes)
+    expect(Object.keys(files)).toEqual(['userdata/PEARL_M.issing_/keyconfig.ini'])
+    const blank = String.fromCharCode(...serializeKeyconfig(blankKeyconfig()))
+    expect(String.fromCharCode(...(files['userdata/PEARL_M.issing_/keyconfig.ini'] ?? []))).toBe(
+      blank.replace('\r\njump=NONE|NONE|NONE\r\n', '\r\njump=a|NONE|NONE\r\n'),
+    )
   })
 })
 

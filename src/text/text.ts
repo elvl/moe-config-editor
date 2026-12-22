@@ -152,11 +152,7 @@ export const TEXT = {
     // 名前が空の架空のキャラの見出し。number はサンドボックスの左から何番目の列か
     unnamed: (number: number) => `Set ${number}`,
     nameInput: '設定名',
-    // 古い形式のファイルなどで、機能の行がファイルにないセル
-    absent: '—',
-    absentHint: 'ファイルに存在しません (MoE クライアントが次の保存で既定値を足す)',
     emptySlot: '空き',
-    keyconfigMissing: 'keyconfig.ini がありません',
     keyconfigUnreadable: (message: string) => `keyconfig.ini を読めませんでした: ${message}`,
     keyconfigMalformed: 'keyconfig.ini の形式が違います',
     keyconfigDuplicate: (actionId: string) => `keyconfig.ini に同じ機能が2行あります: ${actionId}`,
@@ -167,6 +163,8 @@ export const TEXT = {
     loaded: (count: number) => `${count} キャラを読み込みました`,
     loadedWithNew: (count: number, known: number, added: number) =>
       `${count} キャラを読み込みました (既存 ${known}, 新規 ${added})`,
+    keyconfigMissing: (count: number, names: string) =>
+      `${count} キャラの keyconfig.ini がないので、空の状態で始めました: ${names}`,
     macrosUnreadable: (count: number, names: string) =>
       `${count} キャラの user.dat を読めませんでした: ${names}`,
     duplicatedToSandbox: (count: number) => `${count} キャラをサンドボックスに複製しました`,
