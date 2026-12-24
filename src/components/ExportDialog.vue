@@ -3,10 +3,14 @@ import { computed, ref, useTemplateRef, watch } from 'vue'
 import { actionLabel } from '@/domain/actions'
 import { SERVERS, SERVER_ABBREVIATIONS, SERVER_NAMES, type Character } from '@/domain/character'
 import { assignedSlots, type Binding } from '@/domain/keys'
+import KeyCardImage from '@/components/KeyCardImage.vue'
 import RichText from '@/components/RichText.vue'
 import UserdataDropZone from '@/components/UserdataDropZone.vue'
-import { useWorkspaceStore } from '@/stores/workspace'
+import { useWorkspaceStore, type NamedBindings } from '@/stores/workspace'
 import { TEXT } from '@/text/text'
+
+// cardTarget は、キー設定を画像にするキャラ。選んでいなければ null
+defineProps<{ cardTarget: NamedBindings | null }>()
 
 const workspace = useWorkspaceStore()
 const dialog = useTemplateRef('dialog')
@@ -15,9 +19,10 @@ const dialog = useTemplateRef('dialog')
 // 読み込んだ直後に毎回聞くと、読まずに押す癖がつくので
 const RECHECK_AFTER_MS = 60 * 1000
 
+// closed: 閉じている。閉じている間はカードを描かない(表の選択を動かすたびに、見えないカードを描き直さないため)。
 // ask: 確かめるかを聞く。recheck: userdata を落としてもらい、ぶつかりがあれば選んでもらう。ready: 書き出す
-type Screen = 'ask' | 'recheck' | 'ready'
-const screen = ref<Screen>('ready')
+type Screen = 'closed' | 'ask' | 'recheck' | 'ready'
+const screen = ref<Screen>('closed')
 // 経過時間の表示の基準。開いたときと、読み直したときに取り直す(表示中に刻々と変える必要はない)
 const now = ref(Date.now())
 // 開くたびに既定から始める。外すと全キャラを入れる
@@ -97,7 +102,14 @@ function keysOf(binding: Binding): string {
   >
     {{ TEXT.exportDialog.open }}
   </button>
-  <dialog ref="dialog" class="popup export-dialog" aria-labelledby="export-dialog-title">
+  <!-- 画像にするキャラは表の選択で決まるので、中を押しても選択を残す(data-keeps-selection) -->
+  <dialog
+    ref="dialog"
+    class="popup export-dialog"
+    aria-labelledby="export-dialog-title"
+    data-keeps-selection
+    @close="screen = 'closed'"
+  >
     <h2 id="export-dialog-title" class="export-dialog__title">{{ TEXT.exportDialog.title }}</h2>
 
     <template v-if="screen === 'ask' && workspace.loadedAt !== null">
@@ -153,7 +165,7 @@ function keysOf(binding: Binding): string {
       </p>
     </UserdataDropZone>
 
-    <template v-else>
+    <template v-else-if="screen === 'ready'">
       <p v-if="recheckSummary" role="status">{{ recheckSummary }}</p>
       <template v-if="hasChanges">
         <p>{{ TEXT.exportDialog.summary(workspace.changedCharacters.length) }}</p>
@@ -207,6 +219,17 @@ function keysOf(binding: Binding): string {
         </ol>
       </section>
     </template>
+
+    <!-- 画像は今の表の内容から作り、ゲームのファイルには関わらないので、読み直しを聞いている間も使える -->
+    <section
+      v-if="screen === 'ask' || screen === 'ready'"
+      class="export-dialog__card"
+      aria-labelledby="export-dialog-card-title"
+    >
+      <h3 id="export-dialog-card-title">{{ TEXT.keyCard.title }}</h3>
+      <KeyCardImage v-if="cardTarget" :target="cardTarget" />
+      <p v-else>{{ TEXT.keyCard.noTarget }}</p>
+    </section>
 
     <form method="dialog" class="export-dialog__actions">
       <button>{{ TEXT.exportDialog.close }}</button>

@@ -3,6 +3,7 @@ import { computed, nextTick, ref } from 'vue'
 import { SERVER_ABBREVIATIONS } from '@/domain/character'
 import { columnHeaderSelection, dropEdge } from '@/domain/grid'
 import type { ColumnId, Tab } from '@/domain/layout'
+import { sandboxName } from '@/domain/sandbox'
 import BindingGridRow from '@/components/BindingGridRow.vue'
 import type { GridInteraction } from '@/components/useGridInteraction'
 import { useGridRows } from '@/components/useGridRows'
@@ -131,7 +132,7 @@ const duplicates = computed(() => (props.active ? props.grid.duplicates.value : 
               記憶する名前ではなく、出すときだけの呼び名なので、列を並べ替えると番号も変わる
             -->
             <span v-else class="binding-grid__name" :data-empty="column.name === ''">{{
-              column.name === '' ? TEXT.grid.unnamed(columnIndex + 1) : column.name
+              sandboxName(column.name, columnIndex)
             }}</span>
           </template>
           <template v-else>

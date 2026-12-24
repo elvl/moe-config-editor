@@ -38,6 +38,7 @@ import {
   isBlankSandboxCharacter,
   isSandboxColumn,
   sandboxColumnId,
+  sandboxName,
   withSandboxBinding,
   type SandboxCharacter,
 } from '@/domain/sandbox'
@@ -66,6 +67,7 @@ import {
   isDirectoryEntry,
   isGameFolder,
 } from '@/io/dropped-userdata-source'
+import { writeImageToClipboard } from '@/io/clipboard-image'
 import { downloadFile } from '@/io/download'
 import { readKeyboardLayoutMap } from '@/io/keyboard-layout'
 import type { PreferenceStorage } from '@/io/preference-storage'
@@ -177,6 +179,26 @@ export type SlotAddress = { columnId: ColumnId; actionId: ActionId; slot: SlotIn
 //   changedActions は、読み込んだときと割り当てが違う機能(保存せず、比べて求める)
 // error: 読み込めなかった実在のキャラ
 // sandbox: サンドボックスの架空のキャラ。bindings にない機能は空き。書き出さないので、変更済みかどうかは持たない
+// 画面に出す名前と割り当て。エミュレーターやカードが、実在のキャラと架空のキャラを同じに扱うために使う
+export type NamedBindings = { name: string; bindings: ReadonlyMap<ActionId, Binding> }
+
+// 開いているタブの index 番目の列の、名前と割り当て。読み込めなかった列には割り当てがないので null。
+// 架空のキャラの名前は空でもよいので、空なら左から何番目かで呼ぶ
+export function namedBindingsOf(
+  column: CharacterColumn | undefined,
+  index: number,
+): NamedBindings | null {
+  switch (column?.kind) {
+    case 'ok':
+      return { name: column.character.name, bindings: column.bindings }
+    case 'sandbox':
+      return { name: sandboxName(column.name, index), bindings: column.bindings }
+    case 'error':
+    case undefined:
+      return null
+  }
+}
+
 export type CharacterColumn =
   | {
       kind: 'ok'
@@ -618,6 +640,13 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     downloadFile(fileName, bytes, 'application/zip')
   }
 
+  // カードの画像をクリップボードに入れ、結果を知らせる。見た目では入ったかどうか分からないので
+  async function copyCardImage(png: Promise<Blob>) {
+    const written = await writeImageToClipboard(png)
+    if (written.ok) statusLog.post('info', TEXT.statusLog.cardCopied)
+    else statusLog.post('error', TEXT.statusLog.cardNotCopied(written.message))
+  }
+
   // ユーザーの1操作を、履歴の1項目にする(architecture.md の 3)。
   // edit が1つもキャラを書き換えなければ、何も変わらない操作なので履歴に積まない
   function commit(edit: (document: WorkspaceDocument) => WorkspaceDocument) {
@@ -915,5 +944,6 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     redo,
     buildExport,
     downloadExport,
+    copyCardImage,
   }
 })

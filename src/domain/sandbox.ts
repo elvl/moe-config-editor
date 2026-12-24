@@ -1,6 +1,7 @@
 import type { ActionId } from '@/domain/actions'
 import { EMPTY_BINDING, sameBinding, type Binding } from '@/domain/keys'
 import type { ColumnId } from '@/domain/layout'
+import { TEXT } from '@/text/text'
 
 // サンドボックスの架空のキャラ(D-025)。ゲームのファイルには書かないので、keyconfig.ini の文字ではなく割り当てだけを持つ。
 // bindings にない機能は、すべての枠が空き
@@ -13,6 +14,11 @@ export const BLANK_SANDBOX_CHARACTER: SandboxCharacter = { name: '', bindings: n
 
 // 最初に並べる空の列の数。表計算ソフトのように、すぐ書き込める状態で始める(D-025)
 export const INITIAL_SANDBOX_COLUMNS = 10
+
+// 画面での呼び名。名前は空でもよいが、空のままだと見分けにくいので、左から何番目かで呼ぶ。index は 0 から
+export function sandboxName(name: string, index: number): string {
+  return name === '' ? TEXT.grid.unnamed(index + 1) : name
+}
 
 const PREFIX = 'sandbox/'
 

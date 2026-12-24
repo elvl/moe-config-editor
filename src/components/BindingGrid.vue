@@ -12,7 +12,7 @@ import WorkspaceToolbar from '@/components/WorkspaceToolbar.vue'
 import { useGridInteraction } from '@/components/useGridInteraction'
 import { useAliasesStore } from '@/stores/aliases'
 import { useEmulatorStore, type EmulatorTarget } from '@/stores/emulator'
-import { useWorkspaceStore } from '@/stores/workspace'
+import { namedBindingsOf, useWorkspaceStore } from '@/stores/workspace'
 import { TEXT } from '@/text/text'
 
 const workspace = useWorkspaceStore()
@@ -38,23 +38,10 @@ const emulatorTarget = computed<EmulatorTarget | null>(() => {
   const column = grid.focusColumn.value
   if (column === null) return null
   const target = workspace.columns[column]
-  switch (target?.kind) {
-    case 'ok':
-      return {
-        name: target.character.name,
-        bindings: target.bindings,
-        macros: workspace.macrosOf(target.id),
-      }
-    case 'sandbox':
-      return {
-        name: target.name === '' ? TEXT.grid.unnamed(column + 1) : target.name,
-        bindings: target.bindings,
-        macros: null,
-      }
-    case 'error':
-    case undefined:
-      return null
-  }
+  const named = namedBindingsOf(target, column)
+  if (!target || !named) return null
+  // 架空のキャラにはマクロがないので null になる
+  return { ...named, macros: workspace.macrosOf(target.id) }
 })
 </script>
 

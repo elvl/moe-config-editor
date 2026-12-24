@@ -1,0 +1,78 @@
+/*
+ * KeyCard.vue と KeyCardImage.vue。カードはそのまま画像になるので、ここの見た目がコピーした画像の見た目になる。
+ * 横幅は中身に合わせ、ダイアログの幅には縛られない
+ */
+.key-card {
+  width: max-content;
+  padding: 1rem 1.2rem;
+  background-color: var(--sys-color-surface);
+  color: var(--sys-color-on-surface);
+}
+
+.key-card__name {
+  margin: 0 0 0.6rem;
+  font-size: var(--font-size-xl);
+  color: var(--sys-color-on-surface);
+}
+
+.key-card__rows {
+  display: grid;
+  grid-template-columns: max-content max-content;
+  gap: 0.4rem 1rem;
+  align-items: center;
+  margin: 0;
+}
+
+.key-card__category {
+  font-size: var(--font-size-ms);
+  color: var(--sys-color-on-header);
+  text-align: end;
+}
+
+.key-card__keys {
+  display: flex;
+  gap: 0.25rem;
+  margin: 0;
+}
+
+.key-card__key {
+  display: flex;
+  gap: 0.3rem;
+  align-items: center;
+}
+
+/* 名前の付いたキーは、隣のキーの名前と紛れないよう間を空ける */
+.key-card__key:has(.key-card__label):not(:last-child) {
+  margin-right: 0.5rem;
+}
+
+.key-card__label {
+  font-size: var(--font-size-s);
+  color: var(--sys-color-on-header);
+}
+
+.key-card .key-cap {
+  color: var(--sys-color-on-sunken);
+  background-color: var(--sys-color-sunken);
+  border: 1px solid var(--sys-color-outline);
+  border-radius: var(--sunken-border-radius);
+}
+
+.key-card .key-cap[data-state='empty'] {
+  background-color: transparent;
+  border-style: dashed;
+}
+
+/* ダイアログの中での置き方。幅が足りなければ縮めて見せる(コピーする画像の大きさは変わらない) */
+.key-card-image {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.key-card-image__canvas {
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--sys-color-outline);
+}

@@ -133,6 +133,16 @@ export const TEXT = {
     close: 'Close',
   },
 
+  // 書き出しの画面の中の、キー設定を1枚の画像にしたカード
+  keyCard: {
+    title: '画像にしてコピー',
+    copy: '画像をコピー',
+    noTarget: '表でキャラを選んでから開くと、キー設定の一覧を画像にしてコピーできます。',
+    unsupported:
+      'このブラウザでは画像を作れません。Chrome か Edge を最新版に更新すると使えるようになります。',
+    encodeFailed: 'PNG を作れませんでした',
+  },
+
   tabBar: {
     tabs: 'Tabs',
     // 足したタブの名前。number は何番目のタブか
@@ -185,6 +195,8 @@ export const TEXT = {
       `${key} はエイリアス一覧の ${row} 行目にあったので、${exchanged} と入れ替えました`,
     aliasMoved: (key: string, row: number) =>
       `${key} はエイリアス一覧の ${row} 行目にあったので、こちらに移しました`,
+    cardCopied: 'キー設定の画像をクリップボードにコピーしました',
+    cardNotCopied: (message: string) => `画像をコピーできませんでした: ${message}`,
     pasteMalformed: '貼り付けられるのは、この表からコピーしたセルだけです。',
     pasteUnknownKey: (key: string) =>
       `MoE のキー設定に書けないキー名があるので貼り付けませんでした: ${key}`,

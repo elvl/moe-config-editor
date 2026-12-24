@@ -5,7 +5,7 @@ import ExportDialog from '@/components/ExportDialog.vue'
 import LoadDialog from '@/components/LoadDialog.vue'
 import type { GridInteraction } from '@/components/useGridInteraction'
 import { useAliasesStore } from '@/stores/aliases'
-import { useWorkspaceStore } from '@/stores/workspace'
+import { namedBindingsOf, useWorkspaceStore } from '@/stores/workspace'
 import { TEXT } from '@/text/text'
 
 // 押すとすぐ終わる操作の帯。モードを切り替えるもの(テスト、表示の切り替え)は置かない(D-042)。
@@ -19,6 +19,12 @@ const aliases = useAliasesStore()
 // エイリアスの表を開いている間は、キー設定を編集しないので、元に戻すこともしない
 const editable = computed(() => props.grid.editable.value)
 
+// 画像にするキャラ。重複キーの表示と同じく、選択の終点のセルの列のキャラ
+const cardTarget = computed(() => {
+  const column = props.grid.focusColumn.value
+  return column === null ? null : namedBindingsOf(workspace.columns[column], column)
+})
+
 // 列を足したり消したりするのは、サンドボックスの表が見えているときだけ
 const inSandbox = computed(
   () => aliases.view === 'grid' && workspace.activeTab?.id === SANDBOX_TAB_ID,
@@ -28,7 +34,7 @@ const inSandbox = computed(
 <template>
   <div class="workspace-toolbar" role="toolbar" :aria-label="TEXT.toolbar.label">
     <LoadDialog />
-    <ExportDialog />
+    <ExportDialog :card-target="cardTarget" />
     <button
       type="button"
       class="workspace-toolbar__undo"
