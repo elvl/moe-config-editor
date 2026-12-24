@@ -100,7 +100,7 @@
 
 /* マクロの本文の色分け。コマンド(/cmd など)と引数([ ] で囲んだところ)だけに色を付ける */
 .emulator-pane__token[data-token='command'] {
-  color: var(--sys-color-primary);
+  color: var(--sys-color-highlight-alt);
 }
 
 .emulator-pane__token[data-token='argument'] {

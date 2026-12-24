@@ -52,6 +52,12 @@
       }
     }
   }
+
+  & .key-slot[data-state='capturing'] .key-cap {
+    position: relative;
+    color: rgb(from var(--sys-color-primary) r g b / 50%);
+    background-color: rgb(from var(--sys-color-sunken) r g b / 100%);
+  }
 }
 
 @keyframes underline-breathe {

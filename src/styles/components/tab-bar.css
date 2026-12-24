@@ -20,15 +20,13 @@
   transition: background-color 0.2s ease;
 }
 
-/* 開いているタブは、表の見出しと同じ面にしてつなげる */
 .tab-bar__item:has([aria-selected='true']) {
   background-color: var(--sys-color-header);
 }
 
-/* 表の列を動かしているときに、落とすと列を移す先のタブ */
+/* 列のドラッグ&ドロップ対象になったタブ。色は詳細度の関係でボタンの方で */
 .tab-bar__item[data-drop-target='true'] {
   background-color: var(--sys-color-primary) !important;
-  color: var(--sys-color-on-primary) !important;
 }
 
 .tab-bar__add,
@@ -37,7 +35,7 @@
 }
 
 .tab-bar__item:has([aria-selected='false']):hover {
-  background-color: var(--sys-color-sunken);
+  background-color: rgb(from var(--sys-color-header) r g b / 50%);
 }
 
 .tab-bar__item:has([aria-selected='true']) .tab-bar__remove:hover {

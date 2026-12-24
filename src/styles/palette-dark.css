@@ -8,53 +8,55 @@
 :root {
   color-scheme: dark;
 
-  /* 面と文字 */
+  /* ベースカラー */
   --sys-color-surface: rgb(25 25 30);
   --sys-color-on-surface: rgb(210 215 195);
-  --sys-color-surface-variant: rgb(16 16 20);
-  --sys-color-outline: rgb(0 5 10 / 10%);
+  --sys-color-surface-variant: rgb(16 18 22);
 
-  /* 見出し(表の見出し、開いているタブ、ページの見出し) */
+  /* ヘッダ、タブ */
   --sys-color-header: var(--sys-color-surface-variant);
   --sys-color-on-header: rgb(185 190 155);
 
-  /* 沈んだ面(キーキャップ、ショトカのスロット、ボタン) */
+  /* キーキャップ、ショトカのスロット、ボタン */
   --sys-color-sunken: rgb(0 5 10 / 15%);
-  --sys-color-on-sunken: rgb(122 104 70);
+  /* sys-color-sunken と同じにしておくが、ダークとライトのコントラストが違うのでここで調整 */
+  --sys-color-outline: rgb(from var(--sys-color-sunken) r g b / 20%);
+  /* keycap やボタンで沢山並ぶのでうるさくならない程度にトーンを抑える */
+  --sys-color-on-sunken: rgb(137 117 87 / 90%);
+  /* ダークでは明るい文字を黒い影で浮かせる、ライトでは反転 */
+  --sys-color-text-shadow: rgb(from var(--sys-color-sunken) r g b / 80%);
 
   --sys-color-primary: rgb(10 150 170);
-  /* primary の上に置く文字 */
   --sys-color-on-primary: #ffffff;
-  /* primary を暗くした面。選択が一部にかかっていることや、フォーカスを示す */
-  --sys-color-primary-container: rgb(10 22 29);
-
-  /* メニューの項目などにマウスを乗せたとき */
-  --sys-color-hover: rgb(from var(--sys-color-primary) r g b / 15%);
   /* 選択中のセル */
   --sys-color-primary-overlay: rgb(from var(--sys-color-primary) r g b / 15%);
-  /* 無効なボタン, ショトカのスロットの中の文字 */
-  --sys-color-mute: rgb(110 100 100);
+  /* 選択されているセルと同じ行・列にあるヘッダ */
+  --sys-color-primary-container: rgb(10 22 29);
   /* セルのゴースト */
   --sys-color-ghost: rgb(from var(--sys-color-primary) r g b / 7%);
 
-  /* 目立たせる色。入力待ちのカーソル、変更済みの印、新しいキャラの印、マクロの引数 */
-  --sys-color-highlight: rgb(25 255 155);
-  /* highlight の上に置く文字 */
-  --sys-color-on-highlight: #ffffff;
-  /* 読み込んだときから変えたもの */
-  --sys-color-changed: var(--sys-color-highlight);
-  /* 今回初めて現れたもの(新しいキャラ) */
-  --sys-color-new: var(--sys-color-highlight);
+  /* メニューの項目などにマウスを乗せたとき */
+  --sys-color-hover: rgb(from var(--sys-color-primary) r g b / 15%);
+  /* 無効なボタン, ショトカのスロットの中の文字 */
+  --sys-color-mute: rgb(110 100 100);
 
-  /* 注意を引きたいもの(重複キー。表示は作業者が直す予定) */
-  --sys-color-warning-container: #ffd8cc;
+  /* 入力待ちのカーソル、変更済みの印、新しいキャラの印、マクロの引数 */
+  --sys-color-highlight: rgb(25 255 155);
+  --sys-color-on-highlight: #ffffff;
+  --sys-color-changed: var(--sys-color-highlight);
+  /* 新しいキャラ */
+  --sys-color-new: var(--sys-color-highlight);
   --sys-color-error: rgb(255 0 85);
 
-  /* 浮いた面(メニュー、プルダウン、読み込みの画面) */
+  /* メニュー、プルダウン、ダイアログ */
   --elevated-bg: rgba(30 30 45 / 80%);
   --elevated-shadow:
     0 1.5rem 2rem -2rem rgb(from var(--sys-color-sunken) r g b / 50%),
     0.3rem 0.5rem 1rem -0.7rem rgb(0 5 20 / 30%);
+
+  /* ショトカのスロット ダークとライトのコントラストが違うので(ry */
+  --sys-color-shortcut-bg: rgb(from var(--sys-color-sunken) r g b / 80%);
+  --sys-color-shortcut-fg: var(--sys-color-mute);
 
   --elevated-border-radius: 2px;
   --sunken-border-radius: 2px;

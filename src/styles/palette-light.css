@@ -7,37 +7,43 @@
 :root[data-theme='light'] {
   color-scheme: light;
 
-  /* 面と文字 */
+  /* ベースカラー */
   --sys-color-surface: rgb(235 235 223);
-  --sys-color-on-surface: rgb(48 52 50);
+  --sys-color-on-surface: rgb(0 5 50);
   --sys-color-surface-variant: rgb(222 222 207);
-  --sys-color-outline: rgb(206 206 189);
 
-  /* 見出し(表の見出し、開いているタブ、ページの見出し) */
-  --sys-color-on-header: rgb(78 82 74);
+  /* ヘッダ、タブ */
+  --sys-color-on-header: rgb(18 10 23);
 
   /*
-   * 沈んだ面(キーキャップ、ショトカのスロット)。部品の CSS が透明度を付け替えて使い、
-   * スロットでは不透明で塗るので、元の色は面より一段暗い生成りにする
+   * キーキャップ、ショトカのスロット、ボタン
+   * 部品の CSS が透明度を変えて使うので元の色は濃くしておく
    */
-  --sys-color-sunken: rgb(192 192 172 / 45%);
-  --sys-color-on-sunken: rgb(62 64 56);
-  --sys-color-mute: rgb(108 106 96);
+  --sys-color-sunken: rgb(170 170 143 / 20%);
+  --sys-color-outline: rgb(from var(--sys-color-sunken) r g b / 40%);
+  --sys-color-on-sunken: rgb(4 24 53 / 85%);
+  /* ダークでは黒い影、ライトでは文字が黒いので反転 */
+  --sys-color-text-shadow: rgb(245 255 225 / 80%);
+  --sys-color-mute: rgb(161, 156, 128);
 
   --sys-color-primary: rgb(88 92 96);
   --sys-color-on-primary: rgb(255 255 250);
   --sys-color-primary-container: rgb(203 204 195);
 
   --sys-color-highlight: rgb(236 112 44);
+  --sys-color-highlight-alt: rgb(58 158 177);
   /* 明るいオレンジの上でも読めるよう、文字は暗くする */
   --sys-color-on-highlight: var(--sys-color-on-surface);
-  /* マクロの引数の文字にも使うので、読めるよう highlight より濃くする */
+  /* マクロの引数の文字にも使うので読めるよう highlight より濃くする */
   --sys-color-new: rgb(184 72 14);
-
   --sys-color-error: rgb(190 30 50);
 
-  /* 浮いた面(メニュー、プルダウン、読み込みの画面) */
+  /* ショトカのスロット ダークとライトのコントラストが違うので(ry */
+  --sys-color-shortcut-bg: rgb(from var(--sys-color-sunken) r g b / 30%);
+  --sys-color-shortcut-fg: var(--sys-color-primary);
+
+  /* メニュー、プルダウン、ダイアログ */
   --elevated-bg: rgb(244 244 234 / 88%);
   --elevated-shadow:
-    0 1.5rem 2rem -2rem rgb(70 70 50 / 40%), 0.3rem 0.5rem 1rem -0.7rem rgb(70 70 50 / 40%);
+    0 1.5rem 2rem -2rem rgba(120 90 23 / 30%), 0.3rem 0.5rem 1rem -0.7rem rgb(90 65 10 / 30%);
 }
