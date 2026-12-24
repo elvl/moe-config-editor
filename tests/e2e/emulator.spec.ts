@@ -68,6 +68,24 @@ test('始めると右に欄と3つの窓を出し、操作の帯の代わりに�
   await expect(pane(page)).toBeHidden()
 })
 
+test('始めても終えても、右上のボタンと表示の切り替えの位置は変わらない', async ({ page }) => {
+  // テストのボタンは文字が変わると幅も変わりうるので、右端と上端で比べる
+  async function corners() {
+    const boxes = await Promise.all([
+      boxOf(testButton(page)),
+      boxOf(page.getByRole('toolbar', { name: TEXT.viewToggles.label })),
+    ])
+    return boxes.map(({ x, y, width }) => ({ right: Math.round(x + width), top: Math.round(y) }))
+  }
+  const before = await corners()
+  await testButton(page).click()
+  await expect(pane(page)).toBeVisible()
+  expect(await corners()).toEqual(before)
+  await testButton(page).click()
+  await expect(pane(page)).toBeHidden()
+  expect(await corners()).toEqual(before)
+})
+
 test('選んだキャラの名前を出し、スロットにマクロの名前と、枠の外にキーを出す', async ({ page }) => {
   await startWithLlewellyn(page)
   await expect(page.getByText(TEXT.testStatus.testing('Llewellyn'))).toBeVisible()

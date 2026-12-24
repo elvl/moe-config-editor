@@ -1,13 +1,13 @@
 /*
- * BindingGrid.vue。上からタイトルの行、操作の帯の行、タブを置き、その下の表だけをスクロールさせる。
+ * BindingGrid.vue。上に操作の帯の行とタブを置き、その下の表だけをスクロールさせる。
  * エイリアスのタブを開いている間は、表の場所にエイリアスの表を出す。
- * エミュレーターの間は、右の列に専用の欄を、タイトルの行から表の下端までの高さで出す。
- * 右寄せのもの(モードの切り替えと表示の切り替え)が、欄の左で縦に揃う(D-042)
+ * エミュレーターの間は、右の列に専用の欄を、タブの行から表の下端までの高さで出す。
+ * 操作の帯の行はいつも画面の幅いっぱいにし、欄が出入りしてもボタンの位置を変えない(D-054)
  */
 .binding-grid {
   display: grid;
   flex: 1;
-  grid-template-rows: auto auto auto minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
   grid-template-columns: minmax(0, 1fr) auto;
   min-height: 0;
   /* キーテストの欄が右から滑り込む間、画面の外にはみ出た分で横スクロールバーを出さない */
@@ -18,8 +18,12 @@
   grid-column: 1;
 }
 
+.binding-grid > .binding-grid__bar {
+  grid-column: 1 / -1;
+}
+
 .binding-grid > .emulator-pane {
-  grid-row: 1 / -1;
+  grid-row: 2 / -1;
   grid-column: 2;
 }
 
@@ -41,8 +45,8 @@
  * 開いているタブの枠を一番上にするので、クリックはいつも開いているタブに届く
  */
 .binding-grid__sheets {
-  /* タイトル、操作の帯、タブの並びの下の行 */
-  grid-row: 4;
+  /* 操作の帯とタブの並びの下の行 */
+  grid-row: 3;
   display: grid;
   flex: 1;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
