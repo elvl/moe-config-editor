@@ -29,11 +29,12 @@
   --sys-color-primary: rgb(88 92 96);
   --sys-color-on-primary: rgb(255 255 250);
   --sys-color-primary-container: rgb(203 204 195);
+  /* primary まんまだと濁るので */
+  --sys-color-primary-overlay: rgb(88 98 90 / 13%);
 
   --sys-color-highlight: rgb(236 112 44);
   --sys-color-highlight-alt: rgb(58 158 177);
-  /* マクロの引数の文字にも使うので読めるよう highlight より濃くする */
-  --sys-color-new: rgb(184 72 14);
+  --sys-color-highlight-readable: rgb(184 72 14);
   --sys-color-error: rgb(190 30 50);
 
   /* ショトカのスロット ダークとライトのコントラストが違うので(ry */

@@ -34,14 +34,14 @@
 
 .shortcut-window::before {
   z-index: -1;
-  backdrop-filter: blur(5px);
+  backdrop-filter: blur(2.5px);
   mask-image: url('@/assets/images/shortcut-mask.png');
 }
 
 .shortcut-window::after {
   z-index: -2;
   opacity: 0.3;
-  background-image: url('@/assets/images/shortcut-mask.png');
+  background-image: url('@/assets/images/shortcut-mask2.png');
 }
 
 .shortcut-window[data-orientation='vertical']::before {

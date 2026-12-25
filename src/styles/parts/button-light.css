@@ -70,6 +70,11 @@
     color: rgb(from var(--sys-color-primary) r g b / 50%);
     background-color: rgb(from var(--sys-color-sunken) r g b / 100%);
   }
+
+  .shortcut-window::after {
+    filter: sepia(1);
+    opacity: 0.2;
+  }
 }
 
 @keyframes morph-prime {

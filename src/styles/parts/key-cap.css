@@ -84,5 +84,5 @@
 }
 
 .key-slot[data-duplicate='true'] .key-cap {
-  border-color: rgb(from var(--sys-color-error) r g b / 60%);
+  border-color: rgb(from var(--sys-color-highlight) r g b / 100%);
 }

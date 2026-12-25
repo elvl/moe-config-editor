@@ -4,13 +4,14 @@
 /*
  * マウスのボタンのアイコンのフォント(tools/mouse-font)。私用領域の文字だけを持つ。
  * 当てるのはアイコンを包む .mouse-icon だけ(parts/mouse-icon.css)
+ * unicode-range は書かない。スペースを含まない範囲を書くと、行の高さとベースラインが OS の既定のフォントで決まり、
+ * アイコンが環境ごとに違うだけ上下にずれる
  */
 @font-face {
   font-family: 'MoE Mouse';
   src: url('@/assets/fonts/moe-mouse.woff2') format('woff2');
   font-display: block;
   size-adjust: 130%;
-  unicode-range: U+E000-E0FF;
 }
 
 /* 最低限のリセットと、ページの背景色・文字色 */

@@ -40,12 +40,11 @@
   /* 無効なボタン */
   --sys-color-mute: rgb(110 100 100);
 
-  /* 入力待ちのカーソル、変更済みの印、新しいキャラの印、マクロの引数 */
+  /* 入力待ちのカーソル、変更済み、新しいキャラ、重複、マクロの引数 */
   --sys-color-highlight: rgb(25 255 155);
+  --sys-color-highlight-readable: var(--sys-color-highlight);
   --sys-color-highlight-alt: var(--sys-color-primary);
   --sys-color-changed: var(--sys-color-highlight);
-  /* 新しいキャラ */
-  --sys-color-new: var(--sys-color-highlight);
   --sys-color-error: rgb(255 0 85);
 
   /* メニュー、プルダウン、ダイアログ */
