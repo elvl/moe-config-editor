@@ -1,4 +1,4 @@
-/* ViewToggles.vue。操作の帯と同じ行の右に、重複キーと、キー名 | エイリアスを並べる */
+/* ViewToggles.vue。ツールバーの右に並べる */
 .view-toggles {
   display: flex;
   align-items: center;

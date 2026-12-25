@@ -1,4 +1,4 @@
-/* UserdataDropZone.vue。読み込みの画面と書き出しの画面で使う。落とせる場所だと一目で分かる大きな枠にする */
+/* UserdataDropZone.vue。読み込みの画面と書き出しの画面で使う。ドロップ対象だと一目で分かる大きな枠にする */
 .userdata-drop-zone {
   padding: 2em;
   border: 2px dashed var(--sys-color-on-surface);

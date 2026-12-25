@@ -2,7 +2,7 @@
  * ライトの色(D-041、D-052)。<html data-theme="light"> のときに、palette-dark.css(ダーク)の値を差し替える。
  * palette-dark.css と同じ変数だけを書き、ライトにしかない変数は作らない。
  * primary などから計算している変数(hover、選択の塗り、ghost)は、元の色を変えれば palette-dark.css の式のままついてくる。
- * うすい生成りの面に、グレーを主役、オレンジを差し色にする
+ * うすい生成りの背景色にグレーとオレンジをアクセントにする
  */
 :root[data-theme='light'] {
   color-scheme: light;
@@ -32,8 +32,6 @@
 
   --sys-color-highlight: rgb(236 112 44);
   --sys-color-highlight-alt: rgb(58 158 177);
-  /* 明るいオレンジの上でも読めるよう、文字は暗くする */
-  --sys-color-on-highlight: var(--sys-color-on-surface);
   /* マクロの引数の文字にも使うので読めるよう highlight より濃くする */
   --sys-color-new: rgb(184 72 14);
   --sys-color-error: rgb(190 30 50);

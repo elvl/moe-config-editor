@@ -1,54 +1,66 @@
 /*
- * ライトのときの、ボタンと入力欄の動き(D-052)。button.css のネオンは明るい面では光って見えないので、
- * 乗せると左から下線が伸び、押している間とオンの間は主役の色で塗る動きに差し替える
+ * ライトのときの、ボタンと入力欄の動き(D-052)
  */
+
 :root[data-theme='light'] {
-  &
-    button:not(
-      .key-slot,
-      .popup-menu__item,
-      [class^='shortcut-window__'],
-      .tab-bar button,
-      [disabled]
-    ),
-  & :where(input[type='text']):not([disabled]) {
-    background-image: linear-gradient(var(--sys-color-highlight), var(--sys-color-highlight));
-    background-position: left bottom;
-    background-size: 0 2px;
+  input[type='text'],
+  button:not(
+    .key-slot,
+    .popup-menu__item,
+    [class^='shortcut-window__'],
+    .tab-bar button,
+    [disabled]
+  ) {
+    position: relative;
+    animation: none in !important;
+    background-size: 1px 2px;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      margin: auto auto 0 auto;
+      width: 100%;
+      height: 2px;
+      opacity: 0;
+      background-image: linear-gradient(to right, transparent);
+      transition: all 0.2s ease;
+    }
+
+    --color-stripe: rgb(from var(--sys-color-highlight) r g b / 35%);
 
     &:hover,
     &:focus-visible {
       background-size: 100% 2px;
+      background-image: linear-gradient(to right, var(--color-stripe));
     }
-  }
 
-  &
-    button:not(
-      .key-slot,
-      .popup-menu__item,
-      [class^='shortcut-window__'],
-      .tab-bar button,
-      [disabled]
-    ) {
-    &:active,
+    &:active {
+      background-size: 100% 2px;
+      background-image: linear-gradient(to right, var(--sys-color-highlight));
+    }
+
+    /* 疑似要素にしないとちゃんとアニメーションしなかったので */
     &.view-toggles__duplicates[aria-pressed='true'],
     &[data-testing='true'] {
-      color: var(--sys-color-on-primary);
-      background-color: var(--sys-color-primary);
-      background-size: 100% 3px;
-    }
+      background-image: linear-gradient(to right, transparent);
 
-    &.view-toggles__duplicates[aria-pressed='true'] {
-      animation: none;
-    }
+      &::after {
+        width: 100%;
+        height: 100%;
+        background-image:
+          repeating-linear-gradient(to right, transparent 0 13px, var(--color-stripe) 13px 17px),
+          repeating-linear-gradient(to right, transparent 0 21px, var(--color-stripe) 21px 29px),
+          repeating-linear-gradient(to right, transparent 0 31px, var(--color-stripe) 31px 43px);
+        animation: morph-prime;
+        animation-duration: 1000s;
+        animation-iteration-count: infinite;
+        animation-timing-function: linear;
+        opacity: 0.5;
 
-    /* テスト中は、下線がゆっくり伸び縮みする */
-    &[data-testing='true'] {
-      background-position: center bottom;
-      animation: underline-breathe 1.2s ease-in-out infinite alternate;
-
-      @media (prefers-reduced-motion: reduce) {
-        animation: none;
+        @media (prefers-reduced-motion: reduce) {
+          animation: none !important;
+        }
       }
     }
   }
@@ -60,11 +72,14 @@
   }
 }
 
-@keyframes underline-breathe {
+@keyframes morph-prime {
   from {
-    background-size: 20% 3px;
+    background-position-x: 0, 0, 0;
   }
   to {
-    background-size: 100% 3px;
+    background-position-x:
+      21199px,
+      10600px,
+      -5300px;
   }
 }

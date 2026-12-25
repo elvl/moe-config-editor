@@ -1,6 +1,6 @@
 /*
- * ボタン全般の見た目。キーキャップ、メニューの項目、ショートカットの窓のスロットは、
- * 見た目が別の部品なので除く。記号(+、×)を出す丸いボタンは .mark-button。
+ * ボタン全般の見た目。キーキャップ、メニュー、ショートカットのスロットは
+ * 別の部品なので除く。記号(+、×)を出す丸いボタンは .mark-button。
  * とりあえずその他フォーム要素
  */
 
@@ -32,20 +32,42 @@
     background-size 0.15s ease,
     background-color 0.2s ease;
 
+  color: rgb(from var(--sys-color-on-surface) r g b / 70%);
+  &:hover {
+    color: var(--sys-color-on-surface);
+  }
+
+  .sheet &,
+  .tab-bar & {
+    color: rgb(from var(--sys-color-on-header) r g b / 70%);
+
+    &:hover {
+      color: var(--sys-color-on-header);
+    }
+  }
+
+  .tab-bar [data-drop-target='true'] & {
+    color: var(--sys-color-on-primary);
+  }
+
+  [role='toolbar'] &,
+  .emulator-pane & {
+    font-family: 'Fira Code';
+    min-width: 4rem;
+    padding-inline: 0.6rem;
+  }
+
+  &[disabled] {
+    color: var(--sys-color-mute) !important;
+    cursor: auto;
+  }
+
   &:not(.tab-bar button) {
     position: relative;
     height: var(--key-size);
     background-color: rgb(from var(--sys-color-sunken) r g b / 20%);
     border: 1px solid var(--sys-color-outline);
     border-radius: var(--sunken-border-radius);
-
-    &:not([role='toolbar'] button, .emulator-pane__actions button, [disabled]) {
-      color: rgb(from var(--sys-color-on-header) r g b / 70%);
-
-      &:hover {
-        color: var(--sys-color-on-header);
-      }
-    }
 
     &:not([disabled]) {
       background-image: linear-gradient(to right, transparent, transparent);
@@ -85,35 +107,6 @@
   }
 }
 
-[role='toolbar'] button,
-.emulator-pane button {
-  font-family: 'Fira Code';
-  color: rgb(from var(--sys-color-on-surface) r g b / 70%);
-  min-width: 4rem;
-  padding-inline: 0.6rem;
-
-  &:hover {
-    color: var(--sys-color-on-surface);
-  }
-}
-
-.tab-bar button {
-  color: rgb(from var(--sys-color-on-header) r g b / 70%);
-
-  &:hover {
-    color: var(--sys-color-on-header);
-  }
-}
-
-.tab-bar [data-drop-target='true'] button {
-  color: var(--sys-color-on-primary);
-}
-
-button[disabled] {
-  color: var(--sys-color-mute) !important;
-  cursor: auto;
-}
-
 input[type='text'] {
   position: relative;
   height: var(--key-size);
@@ -149,7 +142,7 @@ input[type='text'] {
   outline: none;
 }
 
-/* 記号(+、×)を出す、丸いボタン (.mark-button) */
+/* 記号(+、×)を出す丸いボタン */
 .mark-button:not(.tab-bar button)::after {
   height: 100%;
   border-radius: 50%;

@@ -1,4 +1,4 @@
-/* StatusLog.vue。画面の一番下に、数行分の高さで置く。新しい知らせを下に出す(StatusLog.vue の説明) */
+/* StatusLog.vue。画面の一番下に数行分の高さで置く。新しい通知を下に出す */
 .status-log {
   display: flex;
   flex-direction: column-reverse;

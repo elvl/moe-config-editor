@@ -1,8 +1,8 @@
 /*
- * 使っている色と、形の値(角丸、影)。色の生の値は、このファイルと palette-light.css にだけ書く(D-037)
+ * カラーテーマ。色はこのファイルと palette-light.css に書く(D-037)
  *
  * 部品の CSS は、ここの変数を直接使う。部品ごとに言い換えるだけの変数は作らない。
- * これはダーク(何も選んでいないときの色)。ライトは palette-light.css で同じ変数の値を差し替える(D-041)。
+ * これはダーク(デフォルト)。ライトは palette-light.css で差し替える(D-041)。
  * 変数を足すときは、両方のファイルに書く
  */
 :root {
@@ -20,7 +20,7 @@
   /* キーキャップ、ショトカのスロット、ボタン */
   --sys-color-sunken: rgb(0 5 10 / 15%);
   /* sys-color-sunken と同じにしておくが、ダークとライトのコントラストが違うのでここで調整 */
-  --sys-color-outline: rgb(from var(--sys-color-sunken) r g b / 20%);
+  --sys-color-outline: rgb(from var(--sys-color-sunken) r g b / 15%);
   /* keycap やボタンで沢山並ぶのでうるさくならない程度にトーンを抑える */
   --sys-color-on-sunken: rgb(137 117 87 / 90%);
   /* ダークでは明るい文字を黒い影で浮かせる、ライトでは反転 */
@@ -37,12 +37,12 @@
 
   /* メニューの項目などにマウスを乗せたとき */
   --sys-color-hover: rgb(from var(--sys-color-primary) r g b / 15%);
-  /* 無効なボタン, ショトカのスロットの中の文字 */
+  /* 無効なボタン */
   --sys-color-mute: rgb(110 100 100);
 
   /* 入力待ちのカーソル、変更済みの印、新しいキャラの印、マクロの引数 */
   --sys-color-highlight: rgb(25 255 155);
-  --sys-color-on-highlight: #ffffff;
+  --sys-color-highlight-alt: var(--sys-color-primary);
   --sys-color-changed: var(--sys-color-highlight);
   /* 新しいキャラ */
   --sys-color-new: var(--sys-color-highlight);
