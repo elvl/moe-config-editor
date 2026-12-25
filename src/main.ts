@@ -5,6 +5,7 @@ import { STORAGE_KEYS, createLocalPreferenceStorage } from '@/io/preference-stor
 import { useAliasesStore } from '@/stores/aliases'
 import { useEmulatorStore } from '@/stores/emulator'
 import { useThemeStore } from '@/stores/theme'
+import { useWelcomeStore } from '@/stores/welcome'
 import { useWorkspaceStore } from '@/stores/workspace'
 import { TEXT } from '@/text/text'
 import './styles/main.css'
@@ -22,6 +23,8 @@ useWorkspaceStore().connectStorage(createLocalPreferenceStorage(STORAGE_KEYS.wor
 useEmulatorStore().connectStorage(createLocalPreferenceStorage(STORAGE_KEYS.emulator))
 // キーのエイリアスも、使う人の機器に合わせた好みなので別に記憶する(D-036)
 useAliasesStore().connectStorage(createLocalPreferenceStorage(STORAGE_KEYS.aliases))
+// 初めて開いた人への案内を読んだか(D-055)
+useWelcomeStore().connectStorage(createLocalPreferenceStorage(STORAGE_KEYS.welcome))
 
 // 画面の色は <html> の data-theme で palette を差し替える(D-041)。
 // 描く前に付けておく。でないと、開いた瞬間にもう一方の色が見える

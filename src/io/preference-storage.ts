@@ -12,6 +12,7 @@ export const STORAGE_KEYS = {
   emulator: 'moe-config-editor/emulator',
   aliases: 'moe-config-editor/aliases',
   theme: 'moe-config-editor/theme',
+  welcome: 'moe-config-editor/welcome',
 } as const
 
 export function createLocalPreferenceStorage(

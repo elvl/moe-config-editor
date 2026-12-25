@@ -53,6 +53,15 @@ export const TEXT = {
     noTarget: '設定を選んでください',
   },
 
+  // 初めて開いた人への案内。label は読み上げ用で、画面には出ない
+  welcomeDialog: {
+    label: 'はじめに',
+    start: 'Load から読みこんで始めるよ。',
+    mouseProfile:
+      '一時的にマウスの専用ソフトのプロファイルの自動切り替えを止めて、MoE 用のプロファイルにしてから設定してね。',
+    close: 'わかった',
+  },
+
   loadDialog: {
     open: 'Load',
     title: 'Load userdata',
@@ -190,6 +199,8 @@ export const TEXT = {
     aliasesNotSaved: (message: string) => `キーのエイリアスを保存できませんでした: ${message}`,
     savedThemeMalformed: '保存していた画面モードが読めなかったので、OS の設定に合わせました。',
     themeNotSaved: (message: string) => `画面モードを保存できませんでした: ${message}`,
+    welcomeNotSaved: (message: string) =>
+      `案内を読んだことを保存できませんでした。次に開いたときにまた表示されます: ${message}`,
     // row は 1 から数えた行の番号。別の行にあったキーを入れたときに出す(D-048)
     aliasSwapped: (key: string, row: number, exchanged: string) =>
       `${key} はエイリアス一覧の ${row} 行目にあったので、${exchanged} と入れ替えました`,

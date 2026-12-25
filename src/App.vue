@@ -2,6 +2,7 @@
 import BindingGrid from '@/components/BindingGrid.vue'
 import ModeSwitches from '@/components/ModeSwitches.vue'
 import StatusLog from '@/components/StatusLog.vue'
+import WelcomeDialog from '@/components/WelcomeDialog.vue'
 import { TEXT } from '@/text/text'
 </script>
 
@@ -14,5 +15,6 @@ import { TEXT } from '@/text/text'
     <!-- 起動したときから、記憶していたタブとサンドボックスで表を出す。読み込みはツールバーから(D-030) -->
     <BindingGrid />
     <StatusLog />
+    <WelcomeDialog />
   </main>
 </template>

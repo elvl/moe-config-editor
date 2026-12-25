@@ -1,5 +1,8 @@
 import process from 'node:process'
 import { defineConfig, devices } from '@playwright/test'
+import { STORAGE_KEYS } from './src/io/preference-storage'
+
+const baseURL = process.env.CI ? 'http://localhost:4173' : 'http://localhost:5173'
 
 // 利用者のブラウザは Chromium 系だけなので(D-003)、テストも Chromium だけで行う
 export default defineConfig({
@@ -14,7 +17,12 @@ export default defineConfig({
   // 失敗時にレポートのサーバーが立ち上がると、検証コマンドが終わらなくなるので開かない
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
-    baseURL: process.env.CI ? 'http://localhost:4173' : 'http://localhost:5173',
+    baseURL,
+    // 初めて開いた人への案内(D-055)が画面を覆って操作できないので、読んだ状態から始める。案内そのものは welcome.spec.ts で確かめる
+    storageState: {
+      cookies: [],
+      origins: [{ origin: baseURL, localStorage: [{ name: STORAGE_KEYS.welcome, value: 'read' }] }],
+    },
     trace: 'on-first-retry',
   },
   projects: [
