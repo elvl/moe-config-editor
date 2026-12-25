@@ -12,3 +12,9 @@
   justify-content: space-between;
   margin: 0 0.5rem;
 }
+
+/* タイトルはリポジトリへのリンク。見た目は普通の見出しのままにする(作業者) */
+.app__repository-link {
+  color: inherit;
+  text-decoration: none;
+}
