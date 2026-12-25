@@ -1,7 +1,12 @@
-import type { ActionId } from '@/domain/actions'
+import { ACTIONS, type ActionId } from '@/domain/actions'
 import { assignedSlots, EMPTY_BINDING, type Binding, type Key } from '@/domain/keys'
 import { SLOTS_PER_PAGE } from '@/domain/macro'
-import { SHORTCUT_WINDOW_NAMES, slotActionOf, type ShortcutWindowId } from '@/domain/shortcut'
+import {
+  SHORTCUT_WINDOW_NAMES,
+  shortcutCommandOf,
+  slotActionOf,
+  type ShortcutWindowId,
+} from '@/domain/shortcut'
 
 // キー設定の一覧を1枚の画像にしたカード(spec の「キー設定のカード」)に、何をどう並べるか
 
@@ -28,11 +33,26 @@ function slotsOf(window: ShortcutWindowId): CardCategory {
   }
 }
 
+function pagesOf(window: ShortcutWindowId): CardCategory {
+  return {
+    name: `Pages`,
+    empty: 'skip',
+    items: ACTIONS.flatMap(({ id }): CardItem[] => {
+      const command = shortcutCommandOf(id)
+      if (command === null || command.window !== window) return []
+      if (command.kind === 'select-page') return [{ action: id, label: `${command.page}` }]
+      if (command.kind === 'step-page')
+        return [{ action: id, label: command.delta === 1 ? '>>' : '<<' }]
+      return []
+    }),
+  }
+}
+
 // カードに出す機能の表。上から順に1行ずつ並ぶ。ここにない機能は、重要ではないとみなして出さない。
 // 出すものを変えるときは、この表だけを書き換える。action は domain/actions.ts の ID
 export const CARD_CATEGORIES: readonly CardCategory[] = [
   {
-    name: '移動',
+    name: 'Move',
     empty: 'skip',
     items: [
       // w a s d の順
@@ -42,55 +62,58 @@ export const CARD_CATEGORIES: readonly CardCategory[] = [
       { action: 'turnright' },
       { action: 'moveleft', label: '左平行' },
       { action: 'moveright', label: '右平行' },
+      { action: 'faceup', label: 'up' },
+      { action: 'facedown', label: 'down' },
     ],
   },
   {
-    name: '動作',
+    name: 'Action',
     empty: 'skip',
     items: [
       { action: 'jump', label: 'ジャンプ' },
       { action: 'sitdown', label: '座る' },
-      { action: 'autobattle', label: '自動戦闘' },
+      { action: 'walkmode', label: '歩く' },
       { action: 'automove', label: '自動前進' },
+      { action: 'targetaction', label: 'アクション' },
+    ],
+  },
+  {
+    name: 'Camera',
+    empty: 'skip',
+    items: [
+      { action: 'locktarget', label: 'ロックタゲ' },
+      { action: 'camera_viewchange1', label: 'M1' },
+      { action: 'camera_viewchange2', label: 'M2' },
+      { action: 'camera_viewchange3', label: 'M1<>2' },
+      { action: 'camera_moveforward', label: '前' },
+      { action: 'camera_moveback', label: '後' },
+      { action: 'camera_turnleft', label: '左' },
+      { action: 'camera_turnright', label: '右' },
+      { action: 'camera_pitchup', label: 'up' },
+      { action: 'camera_pitchdown', label: 'down' },
+      { action: 'camera_reset', label: 'リセット' },
+      { action: 'return_def_picth', label: '水平' },
     ],
   },
   slotsOf('menu'),
+  pagesOf('menu'),
   slotsOf('shortcut1'),
+  pagesOf('shortcut1'),
   slotsOf('shortcut2'),
+  pagesOf('shortcut2'),
   {
-    name: 'ページ',
+    name: 'Target',
     empty: 'skip',
     items: [
-      { action: 'menu_page_up', label: 'Menu +' },
-      { action: 'menu_page_down', label: 'Menu -' },
-      { action: 'sc_page_up', label: 'SC1 +' },
-      { action: 'sc_page_down', label: 'SC1 -' },
-      { action: 'sc2_page_up', label: 'SC2 +' },
-      { action: 'sc2_page_down', label: 'SC2 -' },
-    ],
-  },
-  {
-    name: 'ターゲット',
-    empty: 'skip',
-    items: [
-      { action: 'targettoggle', label: 'トグル' },
-      { action: 'targetaction', label: 'アクション' },
-      { action: 'target_myplayer', label: '自分' },
-      { action: 'targetnearpcnext', label: '近いPC' },
-      { action: 'targetnearnpcnext', label: '近いNPC' },
-      { action: 'targetnearnopetpcnext', label: '近いNPC(ペット以外)' },
+      { action: 'target_myplayer', label: 'my' },
+      { action: 'targettoggle', label: 'tgl' },
+      { action: 'targetlt', label: 'lt' },
+      { action: 'targetlst', label: 'lst' },
+      { action: 'targetnearchara', label: 'pc' },
+      { action: 'targetnearnpcnext', label: 'npc' },
+      { action: 'targetnearnopetpcnext', label: 'nopet' },
+      { action: 'targetnearcps', label: 'cps' },
       { action: 'usertargetcancel', label: '解除' },
-    ],
-  },
-  {
-    name: 'ウィンドウ',
-    empty: 'skip',
-    items: [
-      { action: 'tgl_status', label: 'ステータス' },
-      { action: 'tgl_item', label: 'アイテム' },
-      { action: 'tgl_technic', label: 'テクニック' },
-      { action: 'tgl_skill', label: 'スキル' },
-      { action: 'tgl_map', label: 'マップ' },
     ],
   },
 ]
